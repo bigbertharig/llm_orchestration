@@ -26,7 +26,7 @@ This command is read-only. It does not reserve a card or prove that a model
 is placed there. Explicit AMD and mixed-vendor loads now pass through the rig-local
 managed lifecycle, with leases and verified placement; see
 [the live managed receipt](MANAGED_AMD_LIFECYCLE_20261202.md). The calibrated
-automatic Manager fit and offer path remains NVIDIA-only.
+automatic Manager fit now admits AMD and mixed candidates; the default policy still chooses among available fits.
 
 ## Runtime characterization
 
@@ -44,3 +44,19 @@ Orchestration before describing those surveys as portable. Apple will need its
 own Orchestration discovery and Metal telemetry implementation and a unified
 memory capability model. The workload and scoring code can then reuse this
 contract.
+
+
+### Managed model requests
+
+Benchmarking's scripts/integration/managed_model.py calls the authenticated
+Orchestration control service. A normal fit/load request names only the model,
+use, and settings. A controlled card experiment adds optional
+--gpu-ids 3816,5864 or a card count. Those IDs are Orchestration inventory
+identities, never driver or runtime selections. The response records the
+chosen cards and backend; Benchmarking then sends its workloads to the
+returned ready endpoint. Unload the returned profile after the run.
+
+The client reads a configured command from
+BENCHMARK_ORCHESTRATION_CONTROL_COMMAND (a JSON argv array, default
+["rig-control"]). Orchestration authentication is supplied to that command
+through its normal environment; Benchmarking stores no token.

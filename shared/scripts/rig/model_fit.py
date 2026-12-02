@@ -127,10 +127,7 @@ def preview(request: dict, *, library: Any, cards: list[dict], free: list[dict],
         raise ModelFitError("invalid", "exclude_gpu_ids must list distinct card indices")
     if excluded and ids:
         raise ModelFitError("invalid", "exclude_gpu_ids applies only to automatic placement")
-    if ids and any(card["index"] in ids and card.get("vendor") == "amd" for card in cards):
-        raise ModelFitError("unsupported", "AMD model-fit calibration is not registered; use an explicit local lifecycle profile")
-    free = [card for card in free if card["index"] not in excluded and card.get("vendor") != "amd"]
-    cards = [card for card in cards if card.get("vendor") != "amd"]
+    free = [card for card in free if card["index"] not in excluded]
     snapshot, r = _selected_model(library, request)
     policy = request.get("placement_policy") or ("fastest_fit" if request.get("use") == "chat" else "smallest_fit")
     if policy not in fit.PLACEMENT_POLICIES:
@@ -208,6 +205,11 @@ def preview(request: dict, *, library: Any, cards: list[dict], free: list[dict],
                                    "rig: measured response speed" if result.get("performance_basis") else
                                    "policy: fastest available fit" if policy == "fastest_fit" else
                                    "policy: smallest available fit")
+    selected_vendors = {card.get("vendor") or "nvidia" for card in cards
+                        if card["index"] in result.get("gpus", [])}
+    if result.get("backend") != "strata" and selected_vendors:
+        result["runtime_backend"] = ("cuda_vulkan" if len(selected_vendors) > 1 else
+                                     "vulkan" if "amd" in selected_vendors else "cuda")
     result.update(registry_profile=r["profile"], status=r["status"], use=request.get("use", "benchmark"),
                   gguf_path=r["gguf_path"], placement_policy=policy,
                   source_sha256=snapshot["source_sha256"])

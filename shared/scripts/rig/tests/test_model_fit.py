@@ -132,6 +132,30 @@ class ModelFitTests(unittest.TestCase):
         self.assertTrue(result["fits"])
         self.assertEqual(result["gpus"], [1])
 
+    def test_auto_fit_uses_amd_when_it_is_the_available_card(self):
+        shape = fit.Shape("m", "llama", 16384, 8, [1024**3], [1024.0],
+                          [None], [0], 0, 0)
+        amd = {"index": 3816, "total_mb": 8176, "used_mb": 0, "vendor": "amd"}
+        with patch.object(fit, "shape_for", return_value=shape):
+            result = model_fit.preview({"model": "m", "use": "chat"}, library=Library(),
+                                       cards=[*CARDS, amd], free=[amd],
+                                       unavailable={0: "leased", 1: "leased"},
+                                       host_available=8192)
+        self.assertEqual(result["gpus"], [3816])
+        self.assertEqual(result["runtime_backend"], "vulkan")
+
+    def test_explicit_mixed_fit_reports_backend_for_managed_load(self):
+        shape = fit.Shape("m", "llama", 16384, 8, [1024**3], [1024.0],
+                          [None], [0], 0, 0)
+        amd = {"index": 3816, "total_mb": 8176, "used_mb": 0, "vendor": "amd"}
+        with patch.object(fit, "shape_for", return_value=shape):
+            result = model_fit.preview({"model": "m", "use": "benchmark",
+                                        "gpu_ids": [0, 3816]}, library=Library(),
+                                       cards=[*CARDS, amd], free=[*CARDS, amd],
+                                       unavailable={}, host_available=8192)
+        self.assertEqual(result["gpus"], [0, 3816])
+        self.assertEqual(result["runtime_backend"], "cuda_vulkan")
+
     def test_excluded_card_is_not_chosen_for_alternative_fit(self):
         shape = fit.Shape("m", "llama", 16384, 8, [1024**3], [1024.0],
                           [None], [0], 0, 0)

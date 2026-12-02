@@ -1032,7 +1032,9 @@ class Manager:
                  "backend": plan_.get("backend", "llama"),
                  **({"strata": r["strata"]} if plan_.get("backend") == "strata" else {}),
                  "extra_args": [*r.get("extra_args", []), *(extra_args or [])],
-                "image": r.get("image"), "use": use, "registry_profile": r["profile"],
+                "runtime_backend": plan_.get("runtime_backend", "cuda"),
+                "image": r.get("image") if plan_.get("runtime_backend", "cuda") == "cuda" else None,
+                "use": use, "registry_profile": r["profile"],
                 **({"tensor_split": plan_["tensor_split"]} if plan_.get("tensor_split") else {})}
         guard = (await self.observe(fresh=True)).get("guard") or {}
         cache_mib = (0 if plan_.get("placement") in ("ram", "strata") else

@@ -10,7 +10,7 @@ The existing integer rig lease IDs remain NVIDIA indices. AMD IDs occupy a separ
 
 An explicit local profile selects `runtime_backend: vulkan` for AMD-only or `runtime_backend: cuda_vulkan` for a mixed selection. The managed launcher exposes only selected render nodes and NVIDIA device requests, sets the llama device order, and labels containers with rig lease IDs. The AMD-only image is the pinned upstream Vulkan image. The mixed image `llama-mixed-runtime:20261202` is a local package of the tested CUDA+Vulkan binary; its packaging Dockerfile is versioned, but the image itself is not yet a published portable artifact. NVIDIA-only loads retain their existing CUDA launch path.
 
-Automatic `model_fit` and fit-based lease requests still consider only calibrated NVIDIA cards. The AMD tests use explicit card IDs, context, model, and tensor split. AMD power limits are checked against the installed rig profile before launch. The always-on guard now includes AMD edge and junction temperatures, power draw, utilization, and the two 180 W caps in its samples and total power line.
+The initial local lifecycle tests used explicit AMD card IDs, context, model, and tensor split; the managed model-fit follow-up below adds AMD to automatic candidate selection. AMD power limits are checked against the installed rig profile before launch. The always-on guard now includes AMD edge and junction temperatures, power draw, utilization, and the two 180 W caps in its samples and total power line.
 
 ## Live lifecycle checks
 
@@ -26,6 +26,42 @@ The managed placement receipt maps `CUDA0` and `Vulkan0` or `Vulkan0` and `Vulka
 
 ## Remaining work
 
-The Pi Manager cannot yet choose AMD automatically or publish AMD-backed offers from model-fit evidence. The local mixed image needs a repeatable build and distribution path before use on another rig. The current site still uses integer lease IDs, with PCI-qualified identity carried in inventory; a versioned vendor-qualified ID contract would remove the need for the AMD numeric range. Cross-boot recovery and managed 35B/74B loads were not exercised in this pass. The guard reports AMD edge temperature for its shared threshold and records junction temperature separately; thresholds should be calibrated from longer AMD stress runs.
+The Pi Manager now admits AMD and mixed model-fit candidates. The local mixed image needs a repeatable build and distribution path before use on another rig. The current site still uses integer lease IDs, with PCI-qualified identity carried in inventory; a versioned vendor-qualified ID contract would remove the need for the AMD numeric range. Cross-boot recovery and managed 35B/74B loads were not exercised in this pass. The guard reports AMD edge temperature for its shared threshold and records junction temperature separately; thresholds should be calibrated from longer AMD stress runs.
 
 Verification on the Pi: 129 rig hardware tests and 151 control-plane tests passed. The existing runtime-lock fixture was updated to install the explicit 100 W test power profile required by the earlier portable power-policy change.
+
+
+## Managed model selection follow-up (2026-12-02)
+
+The rig-owned model-fit candidate pool now includes AMD cards. It labels each fit
+with runtime_backend (cuda, vulkan, or cuda_vulkan), and the Pi Manager
+passes that backend into its leased load spec. For Vulkan and mixed loads the
+Manager leaves the CUDA registry image unset so the rig selects its tested
+runtime image. Gateway and Harness callers continue to request a model and
+settings without card IDs. The default placement policy may still select a
+NVIDIA card when it is free; AMD is now eligible when it fits and is the
+preferred available placement. A deterministic fit test covers AMD-only
+availability. The runtime remains protected by lease admission and by
+llama.cpp's post-load full-offload verification.
+
+Benchmarking may optionally pass Orchestration rig IDs in gpu_ids to
+manager.fit_model and manager.load_model. This constrains an experiment;
+Orchestration still checks availability, fit, power, runtime backend, leases,
+launch, and observed card placement. The load receipt includes actual gpus,
+ctx, tensor_split, estimate, and measured. Benchmarking uses its
+hardware-neutral endpoint runner after Orchestration returns a ready port.
+
+The Pi control catalog had an older Benchmarking source SHA than the rig
+catalog. The rig's newer imported catalog differed in only two model profile
+settings; after review, the Pi Benchmarking registry/export and Orchestration catalog/offer
+were synchronized to that rig revision. The importer --check now passes. The
+previous Pi snapshots are backed up under
+~/.local/state/llm_orchestration/managed_auto_20261202/.
+
+Verification: 52 focused Orchestration tests passed. Authenticated Manager
+fit previews succeeded for Vega 3816, Vega pair 3816+5864, and RTX 0+Vega 3816
+at 8K context. Manager loads reached Ready for Qwen2.5 Coder 7B on Vega 3816
+and Qwen2.5 Coder 14B on RTX 0+Vega 3816; both were unloaded and their
+leases released. Automatic AMD fallback was tested with a free-AMD-only
+inventory fixture; a live default route was not forced to prefer AMD while
+free NVIDIA cards were available.

@@ -1,6 +1,6 @@
 {
   "_comment": "Imported by tools/generate_profiles.py from the benchmarking model library. Do not edit; the Orchestration reads models only from here. Re-run the importer to take in new lessons.",
-  "source_sha256": "d99d294da047764064d3be0285814f2ab28c8a5b9991784b0422d2821e7724ca",
+  "source_sha256": "6a195b6bc7f6f0249ae8a4cc5dff91f000b4ff9eeb511c30b9c54c12a16ad077",
   "registry_updated": "2026-11-06",
   "roles_updated": "2026-11-27",
   "image": "llama-runtime:b11669",
@@ -2128,7 +2128,7 @@
             "max_tokens": 512
           },
           "runtime": {
-            "ctx_size": 16384,
+            "ctx_size": 32768,
             "batch_size": 64,
             "parallel": 1,
             "n_gpu_layers": 999
@@ -2138,7 +2138,7 @@
             "last_tuned_at": null,
             "benchmark_suite": "import_prep"
           },
-          "notes": "Interactive remote use (coder-30b); aligned with the validated GPU 0 single-chat 16K loading stage.",
+          "notes": "Interactive remote use (coder-30b); runtime fields replace the default profile's.",
           "context_bounds": {
             "min": 8192,
             "max": 262144,
@@ -2518,8 +2518,8 @@
             "max_tokens": 512
           },
           "runtime": {
-            "ctx_size": 16384,
-            "batch_size": 128,
+            "ctx_size": 65536,
+            "batch_size": 512,
             "parallel": 1,
             "n_gpu_layers": 999
           },
@@ -2532,7 +2532,7 @@
             "last_tuned_at": null,
             "benchmark_suite": "agent_reliability"
           },
-          "notes": "Interactive remote use (chat-27b); aligned with the validated GPU 0 single-chat 16K loading stage.",
+          "notes": "Interactive remote use (chat-27b); runtime fields replace the default profile's.",
           "context_bounds": {
             "min": 8192,
             "max": 262144,
@@ -2540,7 +2540,8 @@
           },
           "good_for": [
             "chatbot"
-          ]
+          ],
+          "tensor_split": "4,1"
         },
         "orchestration": {
           "schedule": {
