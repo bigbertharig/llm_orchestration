@@ -1,0 +1,6 @@
+# Package a separately built llama.cpp bin/ directory from the same source commit.
+# Build context is that bin/ directory; the CUDA/Vulkan toolchain image is local to this rig.
+ARG BASE_IMAGE=llama-mixed-build:20261202
+FROM ${BASE_IMAGE}
+COPY . /app/
+ENV LD_LIBRARY_PATH=/app:/usr/local/cuda/lib64

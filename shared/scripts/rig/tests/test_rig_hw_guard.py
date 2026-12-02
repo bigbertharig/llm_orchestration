@@ -111,5 +111,22 @@ class MemoryActionTests(unittest.TestCase):
         self.assertFalse(hw_guard.memory_action_due({"mem_available_mb": None}, LIMITS, 0.0, 1000.0))
 
 
+class AmdSensorTests(unittest.TestCase):
+    def test_amd_sensor_sample_uses_rig_id_and_edge_temperature(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            d = root / "0000:13:00.0"
+            h = d / "hwmon" / "hwmon1"
+            h.mkdir(parents=True)
+            for name, value in {"temp1_input": "60000", "temp2_input": "80000",
+                                "power1_input": "170000000", "power1_cap": "180000000"}.items():
+                (h / name).write_text(value)
+            (d / "gpu_busy_percent").write_text("91")
+            cards = [{"index": 5864, "pci_bus": "0000:13:00.0"}]
+            row, = hw_guard.amd_gpu_sample(cards, root)
+            self.assertEqual((row["index"], row["temp_c"], row["junction_c"]), (5864, 60.0, 80.0))
+            self.assertEqual((row["power_w"], row["power_limit_w"], row["util_pct"]), (170.0, 180.0, 91.0))
+
+
 if __name__ == "__main__":
     unittest.main()

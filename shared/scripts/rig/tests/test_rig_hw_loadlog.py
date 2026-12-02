@@ -43,6 +43,20 @@ class LoadLogTests(unittest.TestCase):
         self.assertFalse(info["full_offload"])
         self.assertIn("only 33/34 layers", hw_loadlog.summary(info))
 
+    def test_mixed_cuda_vulkan_receipt_maps_both_rig_ids(self):
+        log = """0.01 I common_params_fit_impl:   - CUDA0 (RTX)        : 24112 total, 2302 used, 21515 free vs. target of 1024
+0.01 I common_params_fit_impl:   - Vulkan0 (Vega): 8176 total, 2424 used, 5737 free vs. target of 1024
+0.02 I load_tensors: offloaded 29/29 layers to GPU
+0.02 I load_tensors: CUDA0 model buffer size = 1995.47 MiB
+0.02 I load_tensors: Vulkan0 model buffer size = 2172.62 MiB
+0.02 I llama_context: n_ctx = 2048
+"""
+        info = hw_loadlog.parse(log, [0, 5864], ["CUDA0", "Vulkan0"])
+        self.assertTrue(info["full_offload"])
+        self.assertEqual([c["gpu"] for c in info["cards"]], [0, 5864])
+        self.assertEqual([p["gpu"] for p in info["projection"]], [0, 5864])
+        self.assertEqual(info["n_ctx"], 2048)
+
     def test_empty_log(self):
         info = hw_loadlog.parse("", [0])
         self.assertIsNone(info["offloaded"])

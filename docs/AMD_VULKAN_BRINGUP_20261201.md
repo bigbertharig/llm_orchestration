@@ -2,7 +2,7 @@
 
 This is an experimental hardware/runtime acceptance result. It does not make AMD cards available to the managed Orchestration controller or Gateway offers.
 
-Update (2026-12-02): [mixed AMD/NVIDIA card behavior](MIXED_GPU_CARD_BEHAVIOR_20261202.md) now demonstrates one native Vulkan llama process using both vendors, plus independent chats on isolated cards. The implementation steps below describe the original 2026-12-01 bringup state; managed cross-vendor admission is still pending.
+Update (2026-12-02): [mixed AMD/NVIDIA card behavior](MIXED_GPU_CARD_BEHAVIOR_20261202.md) now demonstrates one native Vulkan llama process using both vendors, plus independent chats on isolated cards. The implementation steps below describe the original 2026-12-01 bringup state; explicit managed AMD and cross-vendor lifecycle loads now pass; see [the managed lifecycle receipt](MANAGED_AMD_LIFECYCLE_20261202.md). Automatic Manager fit remains pending.
 
 ## Host and runtime
 

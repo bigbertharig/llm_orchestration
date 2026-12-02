@@ -8,7 +8,7 @@ routes. Gateway remains optional for standalone Harness use.
 
 ## Current backend
 
-Orchestration is NVIDIA/CUDA-focused today. `rig.py`, fit and observation logic, power/thermal controls,
+The calibrated automatic path remains NVIDIA/CUDA-focused. Explicit local lifecycle profiles now support managed AMD Vulkan and mixed CUDA/Vulkan loads on the test rig. `rig.py`, fit and observation logic, power/thermal controls,
 load-log parsing, `llama_runtime`, container preparation, health checks, and several experiments use
 `nvidia-smi`, CUDA device naming, CUDA memory overheads, or NVIDIA container behavior. GPU count is discovered, so each
 NVIDIA layout is calibrated without hard-coding Big Bertha's card indices. AMD/ROCm and Apple
@@ -89,4 +89,4 @@ Benchmarking registry. The independent `rig-control` service also serves local
 requests. The November 25 Pi/GPU handoff passed live NVIDIA loading and recovery.
 See [standalone operations](STANDALONE.md) and the [control-plane guide](CONTROL_PLANE.md).
 
-Experimental AMD Vulkan bringup on two RX Vega 64 cards passed on 2026-12-01; the managed adapter remains Planned. See [the live bringup receipt](AMD_VULKAN_BRINGUP_20261201.md).
+Experimental AMD Vulkan bringup passed on 2026-12-01. Explicit managed AMD and CUDA/Vulkan lifecycle loads passed on 2026-12-02; automatic Manager fit and offers remain NVIDIA-only. See [the live bringup receipt](AMD_VULKAN_BRINGUP_20261201.md) and [managed lifecycle checks](MANAGED_AMD_LIFECYCLE_20261202.md).

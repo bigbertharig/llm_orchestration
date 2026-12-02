@@ -10,12 +10,15 @@ Required:
   --name NAME                 Container name
   --model GGUF_PATH           GGUF path mounted from /mnt/shared/models
   --port PORT                 Host port on 127.0.0.1
-  --gpus GPU_SPEC             docker --gpus value, for example:
+  --gpus GPU_SPEC             docker --gpus value or none for AMD-only, for example:
                               device=1
                               all
 
 Optional:
   --image IMAGE               Default: the model library runtime_image
+  --render-node PATH          Repeatable AMD /dev/dri/renderD* node
+  --runtime-devices CSV       Explicit llama CUDA/Vulkan device order
+  --managed-gpu-ids CSV       Rig lease IDs for audit and container occupancy
   --host HOST                 Default: 127.0.0.1
   --ctx-size N|auto           Default: 2048. auto: left unset, llama.cpp --fit picks the largest
                               context that fits the cards (floor --fit-ctx, via --extra-arg)
@@ -85,6 +88,9 @@ NAME=""
 MODEL=""
 PORT=""
 GPUS=""
+RUNTIME_DEVICES=""
+MANAGED_GPU_IDS=""
+RENDER_NODES=()
 DOCKER_GPUS_ARG=""
 TENSOR_SPLIT=""
 MEMORY_LIMIT=""
@@ -125,6 +131,9 @@ while [ $# -gt 0 ]; do
     --model) MODEL="${2:?}"; shift 2 ;;
     --port) PORT="${2:?}"; shift 2 ;;
     --gpus) GPUS="${2:?}"; shift 2 ;;
+    --render-node) RENDER_NODES+=("${2:?}"); shift 2 ;;
+    --runtime-devices) RUNTIME_DEVICES="${2:?}"; shift 2 ;;
+    --managed-gpu-ids) MANAGED_GPU_IDS="${2:?}"; shift 2 ;;
     --image) IMAGE_TAG="${2:?}"; shift 2 ;;
     --host) HOST="${2:?}"; shift 2 ;;
     --ctx-size) CTX_SIZE="${2:?}"; shift 2 ;;
@@ -175,7 +184,19 @@ if [[ "${GPUS}" == device=* ]] && [[ "${GPUS#device=}" == *,* ]]; then
   DOCKER_GPUS_ARG="\"${GPUS}\""
 fi
 
-GPU_DOCKER_ARGS=(--gpus "${DOCKER_GPUS_ARG}")
+GPU_DOCKER_ARGS=()
+if [ "${GPUS}" != "none" ]; then
+  GPU_DOCKER_ARGS=(--gpus "${DOCKER_GPUS_ARG}")
+fi
+for node in "${RENDER_NODES[@]}"; do
+  if ! [[ "${node}" =~ ^/dev/dri/renderD[0-9]+$ ]]; then
+    echo "Invalid AMD render node: ${node}" >&2; exit 64
+  fi
+  GPU_DOCKER_ARGS+=(--device "${node}:${node}")
+done
+if [ -n "${MANAGED_GPU_IDS}" ] && ! [[ "${MANAGED_GPU_IDS}" =~ ^[0-9]+(,[0-9]+)*$ ]]; then
+  echo "Invalid managed GPU IDs" >&2; exit 64
+fi
 if [[ "${GPUS}" == device=* ]]; then
   if [[ "${GPUS#device=}" == *,* ]]; then
     IFS=',' read -r -a HOST_GPU_IDS <<< "${GPUS#device=}"
@@ -207,6 +228,14 @@ fi
 #                  "load_tensors: offloaded N/N layers to GPU" line. gpu_llama.py
 #                  _assert_full_gpu_offload() requires it; without it every load
 #                  times out at the readiness budget. (2026-10-06)
+if [ -n "${RUNTIME_DEVICES}" ]; then
+  IFS=',' read -r -a LLAMA_VISIBLE_DEVICES <<< "${RUNTIME_DEVICES}"
+  for dev in "${LLAMA_VISIBLE_DEVICES[@]}"; do
+    if ! [[ "${dev}" =~ ^(CUDA|Vulkan)[0-9]+$ ]]; then
+      echo "Invalid runtime device: ${dev}" >&2; exit 64
+    fi
+  done
+fi
 DOCKER_MEMORY_ARGS=(--oom-score-adj 500)
 if [ -n "${MEMORY_LIMIT}" ]; then
   DOCKER_MEMORY_ARGS+=(--memory "${MEMORY_LIMIT}")
@@ -217,17 +246,30 @@ if [ -n "${MEMORY_SWAP}" ]; then
   DOCKER_MEMORY_ARGS+=(--memory-swap "${MEMORY_SWAP}")
 fi
 
+SERVER_ENTRY_ARGS=()
+SERVER_CMD_ARGS=(llama-server)
+if [ "${#RENDER_NODES[@]}" -gt 0 ]; then
+  SERVER_ENTRY_ARGS=(--entrypoint /app/llama-server)
+  SERVER_CMD_ARGS=()
+fi
+GPU_ENV_ARGS=()
+if [ "${#RENDER_NODES[@]}" -gt 0 ] && [ "${GPUS}" != "none" ]; then
+  GPU_ENV_ARGS=(-e NVIDIA_DRIVER_CAPABILITIES=compute,utility)
+fi
 CMD=(
   "${DOCKER_BIN}" run --detach
   --name "${NAME}"
   --label "${RUNTIME_LABEL}=1"
   --label "${RUNTIME_LABEL}.health=http://${HOST}:${PORT}/health"
+  --label "org.llm-orchestration.gpu-ids=${MANAGED_GPU_IDS}"
   "${GPU_DOCKER_ARGS[@]}"
+  "${GPU_ENV_ARGS[@]}"
+  "${SERVER_ENTRY_ARGS[@]}"
   "${DOCKER_MEMORY_ARGS[@]}"
   --network host
   -v "$(dirname "${MODEL}")":"$(dirname "${MODEL}")":ro
   "${IMAGE_TAG}"
-  llama-server
+  "${SERVER_CMD_ARGS[@]}"
   --model "${MODEL}"
   --host "${HOST}"
   --port "${PORT}"
@@ -320,7 +362,7 @@ exec 9>>"${LOAD_LOCK}"
 chmod 666 "${LOAD_LOCK}" 2>/dev/null || true
 log "waiting for the model-load lock (${LOAD_LOCK})"
 # Power limits: nvidia-smi caps reset at reboot; rig-power.service sets them, this is the double check.
-if [ "${LLAMA_POWER_CHECK:-on}" != "off" ] && [ -f "${POWER_SCRIPT}" ] && [ "${DRY_RUN}" -eq 0 ]; then
+if [ "${GPUS}" != "none" ] && [ "${LLAMA_POWER_CHECK:-on}" != "off" ] && [ -f "${POWER_SCRIPT}" ] && [ "${DRY_RUN}" -eq 0 ]; then
   POWER_GPUS="${GPUS#device=}"
   if ! python3 "${POWER_SCRIPT}" check --gpus "${POWER_GPUS}" --repair; then
     log "power limits are off plan on GPU ${POWER_GPUS}; not starting this load"
@@ -346,7 +388,7 @@ fi
 # Lease audit (audit only): which lease this load runs under and whether it holds its GPUs and port.
 audit_lease() {
   local verdict
-  verdict="$(LEASE="${LEASE}" GPUS="${GPUS}" PORT="${PORT}" python3 - "${LEASE_RECORD}" <<'PY' 2>/dev/null || echo "audit-error"
+  verdict="$(MANAGED_GPU_IDS="${MANAGED_GPU_IDS}" LEASE="${LEASE}" GPUS="${GPUS}" PORT="${PORT}" python3 - "${LEASE_RECORD}" <<'PY' 2>/dev/null || echo "audit-error"
 import json, os, sys
 lease_id = os.environ["LEASE"]
 if not lease_id:
@@ -358,7 +400,7 @@ except Exception:
 lease = next((l for l in leases if l.get("lease_id") == lease_id), None)
 if lease is None:
     print("unknown-lease"); sys.exit()
-spec = os.environ["GPUS"].removeprefix("device=")
+spec = os.environ["MANAGED_GPU_IDS"] or os.environ["GPUS"].removeprefix("device=")
 gpus = {int(g) for g in spec.split(",") if g.strip().isdigit()}
 problems = []
 if not gpus <= set(lease.get("gpu_ids", [])):

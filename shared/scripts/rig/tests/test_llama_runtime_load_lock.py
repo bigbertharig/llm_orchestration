@@ -92,6 +92,7 @@ class RuntimeLoadLockTests(unittest.TestCase):
         self.state = self.tmp / "state"
         self.bin.mkdir()
         self.state.mkdir()
+        (self.tmp / "power.json").write_text('{"by_model":{"GTX 1060":100},"by_index":{}}')
         for name, body in (("docker", FAKE_DOCKER), ("curl", FAKE_CURL), ("nvidia-smi", FAKE_NVIDIA_SMI)):
             path = self.bin / name
             path.write_text(body, encoding="utf-8", newline="\n")

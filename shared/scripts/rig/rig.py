@@ -39,6 +39,8 @@ import hw_state  # noqa: E402  (rig-side lease and claim record, beside this fil
 import hw_guard  # noqa: E402  (rig-side power/thermal/memory guard and load admission, beside this file)
 import hw_plan  # noqa: E402  (active controller + queue of what to do next; rig-plan.service works through it)
 import hw_loadlog  # noqa: E402  (what a load actually got: llama.cpp fit projection, offload, ctx, buffers)
+import accelerator_inventory  # noqa: E402  (AMD PCI and render-node discovery)
+import hw_power  # noqa: E402  (rig-local power policy)
 import model_fit  # noqa: E402  (rig-owned model memory and placement fit)
 import schedule_preview  # noqa: E402  (read-only workload placement alternatives)
 import observations  # noqa: E402  (rig-owned fit calibration receipts)
@@ -216,6 +218,9 @@ def gpu_check() -> dict:
         errors = [f"nvidia-smi exited {proc.returncode}"]
     if not visible and not errors:
         errors = ["no GPU visible"]
+    for card in accelerator_inventory.amd_cards():
+        card.update(pci_route(card["bus"]))
+        visible.append(card)
     ids = {g["index"] for g in visible}
     layout = read_layout()
     return {"ok": not errors, "visible": visible, "ids": sorted(ids), "errors": errors[:5],
@@ -265,7 +270,8 @@ def cmd_scan(_args) -> int:
         "errors": g["errors"],
         "notes": gpu_notes(g),
         "cards": [{k: card.get(k) for k in ("index", "uuid", "name", "total_mb", "bus",
-                                               "link_gen", "link_width", "root_port", "via")}
+                                               "link_gen", "link_width", "root_port", "via",
+                                               "vendor", "pci_bus", "render_node")}
                   for card in g["visible"]],
     }
     write_atomic(INVENTORY_PATH, json.dumps(inventory, indent=2) + "\n")
@@ -349,6 +355,9 @@ def llama_containers(include_stopped: bool = False) -> list[dict]:
         if not any("llama-server" in x for x in cmd + [str(x) for x in (cfg.get("Entrypoint") or [])]):
             continue
         gpus: set[int] = set()
+        label_ids = (cfg.get("Labels") or {}).get("org.llm-orchestration.gpu-ids")
+        if label_ids:
+            gpus.update(int(d) for d in label_ids.split(",") if d.isdigit())
         for req in (c.get("HostConfig") or {}).get("DeviceRequests") or []:
             for dev in req.get("DeviceIDs") or []:
                 gpus.update(int(d) for d in str(dev).split(",") if d.strip().isdigit())
@@ -492,6 +501,8 @@ def spec_profile(pid: str, spec: dict) -> dict:
         budget = cfg.get("resident_budget_gib")
         if budget is not None and not (0 < float(budget) <= 26):
             raise RigError("Strata resident_budget_gib must be 0..26")
+    if spec.get("runtime_backend", "cuda") not in {"cuda", "vulkan", "cuda_vulkan"}:
+        raise RigError("runtime_backend must be cuda, vulkan, or cuda_vulkan")
     config = json.loads(CONFIG_PATH.read_text(encoding="utf-8")) if CONFIG_PATH.is_file() else {}
     return {"batch_size": 64, "parallel": 1, "extra_args": [], **spec, "id": pid, "spec": True,
             "gguf_path": str(resolve_hotset_gguf(spec["gguf_path"], config))}
@@ -543,20 +554,53 @@ def launch_profile(p: dict, gpus: list[int], port: int, lease: str | None = None
         return "strata"
     name = REMOTE_CONTAINER_PREFIX + p["id"]
     run(["docker", "rm", "-f", name], check=False)
+    selected = {card["index"]: card for card in gpu_check()["visible"]}
+    if any(g not in selected for g in gpus):
+        raise RigError("selected GPU disappeared before launch", EXIT_NO_CAPACITY)
+    cards = [selected[g] for g in gpus]
+    nvidia = [card for card in cards if card.get("vendor", "nvidia") != "amd"]
+    amd = [card for card in cards if card.get("vendor") == "amd"]
+    backend = p.get("runtime_backend", "cuda")
+    if backend == "cuda" and amd or backend == "vulkan" and nvidia or backend == "cuda_vulkan" and not (amd and nvidia):
+        raise RigError(f"{backend} runtime does not match selected accelerator vendors")
+    if amd:
+        rules = hw_power.load_rules()
+        power_cards = {card["pci_bus"]: card for card in hw_power.amd_cards()}
+        for card in amd:
+            power = power_cards.get(card["pci_bus"])
+            if power is None or abs(power["limit_w"] - hw_power.planned_amd(power, rules)) >= 0.5:
+                raise RigError(f"AMD power cap unavailable or off plan on {card['pci_bus']}", EXIT_LOCKED)
+    cuda_ids = [str(card["index"]) for card in nvidia]
+    amd_order = sorted(amd, key=lambda card: card["pci_bus"])
+    runtime_devices = []
+    for card in cards:
+        if card.get("vendor") == "amd":
+            runtime_devices.append("Vulkan" + str(amd_order.index(card)))
+        else:
+            runtime_devices.append("CUDA" + str(nvidia.index(card)))
+    image = p.get("image")
+    if backend == "vulkan":
+        image = image or "ghcr.io/ggml-org/llama.cpp@sha256:7c03885f657cc7a4bdf0202f57fde8d5419ab3f1ce409a3a2d631cd689778660"
+    elif backend == "cuda_vulkan":
+        image = image or "llama-mixed-runtime:20261202"
     cmd = [
         str(RUN_RUNTIME), "--name", name, "--model", p["gguf_path"],
-        "--port", str(port), "--gpus", "device=" + ",".join(map(str, gpus)),
+        "--port", str(port), "--gpus", "device=" + ",".join(cuda_ids) if cuda_ids else "none",
+        "--runtime-devices", ",".join(runtime_devices),
+        "--managed-gpu-ids", ",".join(map(str, gpus)),
         "--ctx-size", str(p["ctx_size"]), "--batch-size", str(p["batch_size"]),
         "--parallel", str(p["parallel"]), "--memory-limit", REMOTE_MEMORY_LIMIT,
     ]
+    for card in amd:
+        cmd += ["--render-node", card["render_node"]]
+    if image:
+        cmd += ["--image", image]
     if p.get("allow_partial_offload"):
         cmd += ["--memory-swap", REMOTE_MEMORY_LIMIT]  # no disk swap for CPU layers
     if p.get("n_gpu_layers") is not None:
         cmd += ["--n-gpu-layers", str(p["n_gpu_layers"])]
     if p.get("tensor_split"):
         cmd += ["--tensor-split", p["tensor_split"]]
-    if p.get("image"):
-        cmd += ["--image", p["image"]]
     for a in p.get("extra_args", []):
         cmd += ["--extra-arg", a]
     if lease:
@@ -679,7 +723,14 @@ def claim_remote(requested: list[str], force: bool, placement: dict | None = Non
         # the model serves, and observers (the Pi manager) need to see the load while it waits.
         loaded[pid] = {"model": p["model"], "port": port, "gpus": gpus, "ctx_size": p["ctx_size"],
                        "state": "loading", "container": REMOTE_CONTAINER_PREFIX + pid,
-                       "backend": p.get("backend", "llama"), "since": now_iso(),
+                       "backend": p.get("backend", "llama"),
+                       "runtime_backend": p.get("runtime_backend", "cuda"),
+                       "runtime_devices": [
+                           ("Vulkan" + str(sorted([x for x in gpus if x >= accelerator_inventory.AMD_ID_BASE]).index(g))
+                            if g >= accelerator_inventory.AMD_ID_BASE else
+                            "CUDA" + str([x for x in gpus if x < accelerator_inventory.AMD_ID_BASE].index(g)))
+                           for g in gpus],
+                       "since": now_iso(),
                        "from": caller(), "lease": (placement or {}).get("lease"),
                        **({"spec": True, "tensor_split": p.get("tensor_split"),
                             "allow_partial_offload": bool(p.get("allow_partial_offload")),
@@ -748,6 +799,12 @@ def wait_remote(pid: str) -> str | None:
                     with Lock():
                         drop_remote_profile(read_state(), pid, error=err[:800])
                     return err
+            elif entry.get("runtime_backend") != "cuda" and (
+                    not info["full_offload"] or len(info["cards"]) != len(entry["gpus"])):
+                err = f"{pid}: mixed/AMD placement unverified: {hw_loadlog.summary(info)}"
+                with Lock():
+                    drop_remote_profile(read_state(), pid, error=err[:800])
+                return err
             elif info["offloaded"] is not None and not info["full_offload"]:
                 err = f"{pid}: refused, not fully on the GPUs: {hw_loadlog.summary(info)}"
                 with Lock():
@@ -782,7 +839,8 @@ def wait_remote(pid: str) -> str | None:
 def load_info(entry: dict) -> dict:
     """What the runtime's llama.cpp reported at load (hw_loadlog), GPU ids in the load's order."""
     logs = run(["docker", "logs", entry["container"]], check=False, timeout=30)
-    return hw_loadlog.parse(logs.stdout + logs.stderr, entry.get("gpus"))
+    return hw_loadlog.parse(logs.stdout + logs.stderr, entry.get("gpus"),
+                            entry.get("runtime_devices"))
 
 
 def detach_remote(pid: str, args) -> int:
@@ -884,7 +942,7 @@ def status_payload() -> dict:
     g = gpu_check()
     profiles = [
         {"id": pid, **{k: e.get(k) for k in ("model", "port", "gpus", "ctx_size", "state", "since", "from", "lease",
-                                            "backend", "upstream_model")}}
+                                            "backend", "runtime_backend", "runtime_devices", "fit", "upstream_model")}}
         for pid, e in st.get("profiles", {}).items()
     ]
     return {
@@ -1009,7 +1067,8 @@ def admit_lease_spec(spec: dict, hs: hw_state.HardwareState) -> dict:
                 (type(req["max_vram_mb"]) is not int or req["max_vram_mb"] < req["min_vram_mb"]))
                 for req in requirements):
             raise hw_state.StateError("invalid", "gpus_needed requires positive VRAM bounds per card")
-        pool = sorted(free, key=lambda card: (card["total_mb"], card["index"]))
+        pool = sorted((card for card in free if card.get("vendor") != "amd"),
+                      key=lambda card: (card["total_mb"], card["index"]))
         options = {
             pos: [card["index"] for card in pool if req["min_vram_mb"] <= card["total_mb"]
                   <= req.get("max_vram_mb", 1 << 30)]

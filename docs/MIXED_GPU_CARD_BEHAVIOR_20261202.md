@@ -1,6 +1,6 @@
 # Mixed GPU card behavior on Bryan's rig (2026-12-02)
 
-These are direct llama.cpp experiments on the GPU host. They establish runtime capability and card behavior, not managed Orchestration admission. The host-native Vulkan build uses llama.cpp commit `7d58ebd90fb169f49ef5c55c953ef8c8e1413096` on Ubuntu 25.10. AMD RX Vega 64 cards at PCI `0b:00.0` and `13:00.0` were capped at 180 W by the versioned rig power profile. GPU indices below are llama Vulkan indices for this boot, not stable identities.
+These are direct llama.cpp experiments on the GPU host. They establish runtime capability and card behavior; later [managed lifecycle checks](MANAGED_AMD_LIFECYCLE_20261202.md) exercise explicit Orchestration admission, launch, and cleanup. The host-native Vulkan build uses llama.cpp commit `7d58ebd90fb169f49ef5c55c953ef8c8e1413096` on Ubuntu 25.10. AMD RX Vega 64 cards at PCI `0b:00.0` and `13:00.0` were capped at 180 W by the versioned rig power profile. GPU indices below are llama Vulkan indices for this boot, not stable identities.
 
 The [compact result summary](evidence/mixed_gpu_20261202/mixed_gpu_summary_20261202.json) contains exact commands, per-card memory placement, endpoint timings, and sensor summaries. The [compressed raw evidence](evidence/mixed_gpu_20261202/mixed_gpu_evidence_20261202.tar.gz) contains each server log, request result, quarter-second card samples, and experiment scripts. Raw files also remain on the GPU host under `~/.local/state/llm_orchestration/mixed_vulkan_native/`.
 

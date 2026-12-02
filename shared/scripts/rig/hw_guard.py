@@ -19,7 +19,7 @@ benchmark measurements). For memory it also acts: when available RAM reads criti
 llama runtime holding the most host RAM, at most once per cooldown. On 2026-10-17 RAM filled with
 nothing freeing it (earlyoom had been disarmed by extra swap) and the rig hung until a hard reset;
 losing one runtime is the better outcome. Limits are in DEFAULT_LIMITS, overridable in the
-rig-local guard.json. Total GPU power follows the cards' own limits (`nvidia-smi` power.limit, read
+rig-local guard.json. Total GPU power follows the cards' own limits (NVIDIA and AMD, read
 every sample): warn at their sum, the most the cards are set to draw together, critical 10% above it
 (spikes past the limits). Explicit warn/critical numbers in guard.json replace that. The rig runs this whether or not the controller (the Pi) is reachable;
 `rig observe` reports the state for the controller's benefit.
@@ -49,6 +49,8 @@ EVENTS_PATH = HW_DIR / "guard_events.log"
 LIMITS_PATH = HW_DIR / "guard.json"
 sys.path.insert(0, str(LOCAL / "scripts"))
 from startup_thermal_monitor import cpu_temperatures, process_snapshot  # noqa: E402  (same sensors)
+sys.path.insert(0, str(LOCAL / "scripts" / "rig"))
+import accelerator_inventory  # noqa: E402  (AMD PCI identity and render-node presence)
 
 # Resets on 2026-10-15/16 came at 650-750 W sampled GPU draw (3090 busy plus 1060s, dual-PSU wiring
 # suspect). The PSU wiring was fixed after that (operator, 2026-10-18), so power now follows the cards'
@@ -105,6 +107,34 @@ def _num(text: str) -> float | None:
         return None
 
 
+def amd_gpu_sample(cards: list[dict] | None = None,
+                   sysfs_root: Path = Path("/sys/bus/pci/devices")) -> list[dict]:
+    """Read AMD edge/junction temperature, board power and the saved cap."""
+    if cards is None:
+        cards = accelerator_inventory.amd_cards(sysfs_root)
+    out = []
+    for card in cards:
+        device = sysfs_root / card["pci_bus"]
+        sensors = sorted(device.glob("hwmon/hwmon*"))
+        sensor = sensors[0] if len(sensors) == 1 else None
+
+        def reading(path: Path | None, divisor: float = 1) -> float | None:
+            try:
+                return round(int(path.read_text()) / divisor, 2) if path else None
+            except (OSError, ValueError):
+                return None
+
+        edge = reading(sensor / "temp1_input" if sensor else None, 1000)
+        junction = reading(sensor / "temp2_input" if sensor else None, 1000)
+        power = reading(sensor / "power1_input" if sensor else None, 1000000)
+        cap = reading(sensor / "power1_cap" if sensor else None, 1000000)
+        out.append({"index": card["index"], "vendor": "amd", "pci_bus": card["pci_bus"],
+                    "temp_c": edge, "junction_c": junction, "power_w": power,
+                    "power_limit_w": cap, "power_instant_w": power,
+                    "util_pct": reading(device / "gpu_busy_percent")})
+    return out
+
+
 def gpu_sample() -> list[dict]:
     fields = "index,temperature.gpu,power.draw,power.limit,power.draw.instant,utilization.gpu"
     for query in (fields, fields.replace(",power.draw.instant", "")):
@@ -122,8 +152,8 @@ def gpu_sample() -> list[dict]:
             gpus.append({"index": int(p[0]), "temp_c": _num(p[1]), "power_w": _num(p[2]),
                          "power_limit_w": _num(p[3]), "power_instant_w": instant, "util_pct": _num(p[-1])})
         if gpus:
-            return gpus
-    return []
+            return gpus + amd_gpu_sample()
+    return amd_gpu_sample()
 
 
 def memory_sample() -> dict:

@@ -55,6 +55,24 @@ class LlamaRuntimeScriptTests(unittest.TestCase):
         out = self._dry_run("device=2")
         self.assertIn(expected, out)
 
+    def test_amd_only_dry_run_exposes_only_selected_render_node(self):
+        out = self._dry_run("none", "--render-node", "/dev/dri/renderD135",
+                            "--runtime-devices", "Vulkan0", "--managed-gpu-ids", "5864",
+                            "--image", "vulkan-test")
+        self.assertNotIn("--gpus", out)
+        self.assertIn("--device /dev/dri/renderD135:/dev/dri/renderD135", out)
+        self.assertIn("--entrypoint /app/llama-server", out)
+        self.assertIn("--device Vulkan0", out)
+        self.assertIn("org.llm-orchestration.gpu-ids=5864", out)
+
+    def test_mixed_dry_run_exposes_cuda_and_vulkan(self):
+        out = self._dry_run("device=0", "--render-node", "/dev/dri/renderD135",
+                            "--runtime-devices", "CUDA0,Vulkan0",
+                            "--managed-gpu-ids", "0,5864", "--image", "mixed-test")
+        self.assertIn("--gpus device=0", out)
+        self.assertIn("NVIDIA_DRIVER_CAPABILITIES=compute", out)
+        self.assertIn(r"--device CUDA0\,Vulkan0", out)
+
     def test_host_prompt_cache_is_off_by_default(self):
         self.assertIn("--cache-ram 0", self._dry_run("device=2"))
 

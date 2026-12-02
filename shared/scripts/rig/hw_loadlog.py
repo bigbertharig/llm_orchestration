@@ -6,7 +6,7 @@ against llama.cpp's own numbers:
 - layers offloaded (`load_tensors: offloaded N/M layers to GPU`): fewer than all means part of the
   model runs on the CPU, which the rig refuses;
 - the context it allocated (`llama_context: n_ctx`) and the model, KV and compute buffers per device.
-CUDA device numbers in the log are positions in the container's device list (the load's GPUs in order).
+CUDA and Vulkan device names are mapped to the explicit runtime device order for managed loads.
 """
 
 from __future__ import annotations
@@ -14,27 +14,29 @@ from __future__ import annotations
 import re
 from typing import Any
 
-_PROJ = re.compile(r"common_params_fit_impl:\s+- CUDA(\d+) \(.*?\):\s+(\d+) total,\s+(\d+) used,\s+(-?\d+) free")
-_BUF = re.compile(r"(CUDA\d+|CPU_Mapped|CUDA_Host) (model|KV|compute) buffer size =\s+([\d.]+) MiB")
+_PROJ = re.compile(r"common_params_fit_impl:\s+- (CUDA|Vulkan)(\d+) \(.*?\)\s*:\s+(\d+) total,\s+(\d+) used,\s+(-?\d+) free")
+_BUF = re.compile(r"(CUDA\d+|Vulkan\d+|CPU_Mapped|CUDA_Host) (model|KV|compute) buffer size =\s+([\d.]+) MiB")
 _OFFLOAD = re.compile(r"offloaded (\d+)/(\d+) layers to GPU")
 _CTX = re.compile(r"llama_context: n_ctx\s+=\s+(\d+)")
 _ERR = re.compile(r"( E |error|failed|out of memory|cannot meet)", re.IGNORECASE)
 
 
-def parse(log: str, gpus: list[int] | None = None) -> dict[str, Any]:
+def parse(log: str, gpus: list[int] | None = None,
+          runtime_devices: list[str] | None = None) -> dict[str, Any]:
     """{offloaded, layers, full_offload, n_ctx, projection[], cards[], host_mb, errors[]}."""
     gpus = list(gpus or [])
-    name = lambda dev: gpus[dev] if dev < len(gpus) else dev  # noqa: E731  (device position -> GPU id)
+    mapping = dict(zip(runtime_devices or [f"CUDA{i}" for i in range(len(gpus))], gpus))
+    name = lambda dev: mapping.get(dev, dev)  # noqa: E731  (runtime device -> rig GPU id)
     projection, buffers, errors = [], {}, []
     first_projection_seen = set()
     for line in log.splitlines():
         m = _PROJ.search(line)
         if m:
-            dev = int(m.group(1))
+            dev = m.group(1) + m.group(2)
             if dev not in first_projection_seen:  # the projection with the requested parameters
                 first_projection_seen.add(dev)
-                projection.append({"gpu": name(dev), "total_mb": int(m.group(2)), "projected_mb": int(m.group(3)),
-                                   "free_mb": int(m.group(4))})
+                projection.append({"gpu": name(dev), "total_mb": int(m.group(3)),
+                                   "projected_mb": int(m.group(4)), "free_mb": int(m.group(5))})
             continue
         for dev_name, kind, mib in _BUF.findall(line):
             buffers.setdefault(dev_name, {})[kind] = buffers.setdefault(dev_name, {}).get(kind, 0.0) + float(mib)
@@ -43,9 +45,11 @@ def parse(log: str, gpus: list[int] | None = None) -> dict[str, Any]:
     off = _OFFLOAD.search(log)
     ctxs = _CTX.findall(log)
     cards = []
-    for dev_name in sorted((d for d in buffers if d.startswith("CUDA") and d != "CUDA_Host"), key=lambda d: int(d[4:])):
-        b = buffers[dev_name]
-        cards.append({"gpu": name(int(dev_name[4:])), "model_mb": round(b.get("model", 0)),
+    for dev_name in (runtime_devices or sorted((d for d in buffers if re.fullmatch(r"(CUDA|Vulkan)\d+", d)))):
+        b = buffers.get(dev_name, {})
+        if not b:
+            continue
+        cards.append({"gpu": name(dev_name), "model_mb": round(b.get("model", 0)),
                       "kv_mb": round(b.get("KV", 0)), "compute_mb": round(b.get("compute", 0)),
                       "total_mb": round(sum(b.values()))})
     host = sum(v for d in ("CPU_Mapped", "CUDA_Host") for v in buffers.get(d, {}).values())

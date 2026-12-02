@@ -23,10 +23,10 @@ power; each sample names its `power_source`. AMD render-node paths are
 Orchestration details. An unknown selected device fails the command.
 
 This command is read-only. It does not reserve a card or prove that a model
-is placed there. The existing NVIDIA admission path remains authoritative;
-the AMD Vulkan loads to date were direct experiments. Managed AMD admission,
-Vulkan launch, and simultaneous AMD/NVIDIA inference remain to be implemented
-and verified.
+is placed there. Explicit AMD and mixed-vendor loads now pass through the rig-local
+managed lifecycle, with leases and verified placement; see
+[the live managed receipt](MANAGED_AMD_LIFECYCLE_20261202.md). The calibrated
+automatic Manager fit and offer path remains NVIDIA-only.
 
 ## Runtime characterization
 

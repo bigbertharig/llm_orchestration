@@ -127,7 +127,10 @@ def preview(request: dict, *, library: Any, cards: list[dict], free: list[dict],
         raise ModelFitError("invalid", "exclude_gpu_ids must list distinct card indices")
     if excluded and ids:
         raise ModelFitError("invalid", "exclude_gpu_ids applies only to automatic placement")
-    free = [card for card in free if card["index"] not in excluded]
+    if ids and any(card["index"] in ids and card.get("vendor") == "amd" for card in cards):
+        raise ModelFitError("unsupported", "AMD model-fit calibration is not registered; use an explicit local lifecycle profile")
+    free = [card for card in free if card["index"] not in excluded and card.get("vendor") != "amd"]
+    cards = [card for card in cards if card.get("vendor") != "amd"]
     snapshot, r = _selected_model(library, request)
     policy = request.get("placement_policy") or ("fastest_fit" if request.get("use") == "chat" else "smallest_fit")
     if policy not in fit.PLACEMENT_POLICIES:
