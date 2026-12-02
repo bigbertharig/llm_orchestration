@@ -63,5 +63,8 @@ fit previews succeeded for Vega 3816, Vega pair 3816+5864, and RTX 0+Vega 3816
 at 8K context. Manager loads reached Ready for Qwen2.5 Coder 7B on Vega 3816
 and Qwen2.5 Coder 14B on RTX 0+Vega 3816; both were unloaded and their
 leases released. Automatic AMD fallback was tested with a free-AMD-only
-inventory fixture; a live default route was not forced to prefer AMD while
-free NVIDIA cards were available.
+inventory fixture and a live no-card-ID Manager load. For the live test, all
+NVIDIA cards were temporarily reserved with a five-minute claim. A normal
+Qwen2.5 Coder 7B request with model, use, and 8K context chose Vega 3816,
+launched Vulkan, and reached Ready. The profile was unloaded and the
+temporary claim removed.
