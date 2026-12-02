@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GPU power limits: set each card's board-power cap at boot. Rig-side, runs as root (rig-power.service).
+"""NVIDIA and AMD GPU power caps at boot. Rig-side, runs as root (rig-power.service).
 
     hw_power.py apply [--dry-run]     set every card to its planned limit (needs root)
     hw_power.py show [--json]         current, default, planned limit per card
@@ -7,24 +7,17 @@
                                       exit 0 when those cards run at their planned limit; --repair
                                       re-applies once (sudo -n systemctl restart rig-power.service)
 
-`nvidia-smi -pl` does not survive a reboot, so the rig sets the caps at every boot, after
-nvidia-persistenced, and run_runtime.sh checks the cards of every load against the plan before
-starting it (the double check: a load on a card at the wrong limit is refused). Caps go by card model
-and default limit, not index (indices moved when the risers were re-cabled): GTX 1060s with a 120 W
-default run at 100 W, measured 2026-08-09 to keep about 98% of decode speed for 17% less energy and
-5 C cooler (benchmarking results/runtime_experiments/gtx1060_power_cap_100w_20260809.json,
-gpu4_120w_vs_100w_sustained_decode_20260809.json). The factory-overclocked ones (156 W default) run at
-100 W too (2026-10-21 sweep: 3.4% below their uncapped decode, 2.3% below 120 W; both board types,
-gtx1060_power_cap_sweep_20261021.json). The RTX 3090 Ti runs at 350 W (2026-10-21 sweep with qwen3.6:27b: 97% of
-decode and 96% of prompt speed at 450 W, least energy per token; 300 W lost 20% of decode; benchmarking
-results/runtime_experiments/rtx3090ti_power_cap_sweep_20261021.json). Cards without a rule keep their
-default. A planned value outside the card's min/max range is clamped.
+`nvidia-smi -pl` and AMD `power1_cap` do not survive a reboot. The enabled
+rig-power.service applies the installed rig-local `brain/hw/power.json` at boot.
+See power_profiles/README.md to create and install a profile for a new rig.
+If no policy is installed, cards retain their factory defaults.
 
-Override in rig-local `brain/hw/power.json`: {"by_model": {"GTX 1060": {"156": 120, "120": 100}},
-"by_index": {"0": 400}}. A by_model value is watts, or watts per card default limit; by_index wins.
-A temporary override until the next boot goes in /run/rig/power_override.json (same shape, read on
-top): /run is cleared at boot, so a crash or reboot brings the caps back (used for stress tests).
-The rig guard reads the resulting limits every sample: its power warn line is their sum.
+NVIDIA rules may use by_model and by_index (the latter wins). AMD rules use
+by_amd_device (PCI vendor:device:subsystem-vendor:subsystem-device) or
+by_amd_pci (full PCI bus address; wins). Values are watts and are clamped
+to each card's supported range. Temporary overrides go in
+/run/rig/power_override.json and are cleared at boot. NVIDIA managed loads
+re-check their selected caps; AMD managed admission is still pending.
 """
 
 from __future__ import annotations
@@ -42,7 +35,7 @@ LOCAL = Path(__file__).resolve().parents[2]
 _HW = Path(os.getenv("RIG_HW_DIR") or str(LOCAL / "brain" / "hw"))
 CONFIG_PATH = _HW / "power.json"
 OVERRIDE_PATH = Path(os.getenv("RIG_POWER_OVERRIDE") or "/run/rig/power_override.json")
-DEFAULT_RULES = {"by_model": {"GTX 1060": 100, "RTX 3090 Ti": 350}, "by_index": {}}
+DEFAULT_RULES = {"by_model": {}, "by_index": {}, "by_amd_device": {}, "by_amd_pci": {}}
 
 
 def load_rules(path: Path = CONFIG_PATH, override: Path | None = None) -> dict:
@@ -68,6 +61,38 @@ def cards() -> list[dict]:
     return rows
 
 
+def amd_cards(sysfs_root: Path = Path("/sys/bus/pci/devices")) -> list[dict]:
+    """Discover AMD GPUs with a writable hwmon PPT cap, using PCI identity, not render-node order."""
+    rows = []
+    for device in sorted(sysfs_root.glob("*")):
+        try:
+            vendor = (device / "vendor").read_text().strip().removeprefix("0x")
+            if vendor != "1002" or not any(device.glob("drm/renderD*")):
+                continue
+            caps = list(device.glob("hwmon/hwmon*/power1_cap"))
+            if len(caps) != 1:
+                continue
+            card_id = ":".join((vendor, (device / "device").read_text().strip().removeprefix("0x"),
+                                (device / "subsystem_vendor").read_text().strip().removeprefix("0x"),
+                                (device / "subsystem_device").read_text().strip().removeprefix("0x")))
+            cap = caps[0]
+            rows.append({"pci_bus": device.name, "device_key": card_id, "cap_path": cap,
+                         "limit_w": int(cap.read_text()) / 1e6,
+                         "default_w": int((cap.parent / "power1_cap_default").read_text()) / 1e6,
+                         "min_w": int((cap.parent / "power1_cap_min").read_text()) / 1e6,
+                         "max_w": int((cap.parent / "power1_cap_max").read_text()) / 1e6})
+        except (OSError, ValueError):
+            continue
+    return rows
+
+
+def planned_amd(card: dict, rules: dict) -> float:
+    want = rules.get("by_amd_pci", {}).get(card["pci_bus"])
+    if want is None:
+        want = rules.get("by_amd_device", {}).get(card["device_key"], card["default_w"])
+    return max(card["min_w"], min(card["max_w"], float(want)))
+
+
 def planned(card: dict, rules: dict) -> float:
     """The limit this card should run at (pure)."""
     want = rules.get("by_index", {}).get(str(card["index"]))
@@ -83,14 +108,19 @@ def planned(card: dict, rules: dict) -> float:
 
 def cmd_show(args) -> int:
     rules = load_rules()
-    rows = [{**c, "planned_w": planned(c, rules)} for c in cards()]
+    nvidia = [{**c, "planned_w": planned(c, rules)} for c in cards()]
+    amd = [{k: v for k, v in c.items() if k != "cap_path"} | {"vendor": "amd", "planned_w": planned_amd(c, rules)}
+           for c in amd_cards()]
     if args.json:
-        print(json.dumps(rows, indent=2))
+        print(json.dumps(nvidia + amd, indent=2))
     else:
-        for r in rows:
+        for r in nvidia:
             print(f"GPU{r['index']} {r['name']:<28} now {r['limit_w']:.0f} W  planned {r['planned_w']:.0f} W  "
                   f"(default {r['default_w']:.0f}, range {r['min_w']:.0f}-{r['max_w']:.0f})")
-        print(f"sum planned {sum(r['planned_w'] for r in rows):.0f} W (the guard's power warn line)")
+        for r in amd:
+            print(f"AMD {r['pci_bus']} {r['device_key']} now {r['limit_w']:.0f} W  "
+                  f"planned {r['planned_w']:.0f} W (default {r['default_w']:.0f})")
+        print(f"sum planned GPU caps {sum(r['planned_w'] for r in nvidia + amd):.0f} W")
     return 0
 
 
@@ -110,6 +140,23 @@ def cmd_apply(args) -> int:
         failed += not ok
         print(f"GPU{c['index']} {c['name']}: {c['limit_w']:.0f} -> {want:.0f} W {'ok' if ok else 'FAILED'}"
               + ("" if ok else f": {(proc.stdout + proc.stderr).strip()[-200:]}"))
+    for c in amd_cards():
+        want = planned_amd(c, rules)
+        if abs(c["limit_w"] - want) < 0.5:
+            print(f"AMD {c['pci_bus']}: {want:.0f} W (already)")
+            continue
+        if args.dry_run:
+            print(f"would write {want:.0f} W to {c['cap_path']}")
+            continue
+        try:
+            c["cap_path"].write_text(f"{want * 1e6:.0f}\n")
+            actual = int(c["cap_path"].read_text()) / 1e6
+            ok = abs(actual - want) < 0.5
+            detail = "" if ok else f": read back {actual:.0f} W"
+        except (OSError, ValueError) as exc:
+            ok, detail = False, f": {exc}"
+        failed += not ok
+        print(f"AMD {c['pci_bus']}: {c['limit_w']:.0f} -> {want:.0f} W {'ok' if ok else 'FAILED'}{detail}")
     return 1 if failed else 0
 
 

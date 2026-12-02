@@ -1,0 +1,12 @@
+{
+  "schema": "rig-power-policy/1",
+  "by_model": {
+    "GTX 1060": 100,
+    "RTX 3090 Ti": 350
+  },
+  "by_index": {},
+  "by_amd_device": {
+    "1002:687f:1002:0b36": 180
+  },
+  "by_amd_pci": {}
+}

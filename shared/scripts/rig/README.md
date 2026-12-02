@@ -13,7 +13,7 @@ hardware. It keeps working when the controller or the network is gone.
 | `hw_state.py` | the GPU lease and claim record (rig-local `shared/brain/hw/gpus/`), A claim may cover busy cards (a split reserving its cards while it waits). Every claim has a TTL (default 10 minutes, maximum 1 hour) and belongs to the current rig boot. Long-running owners renew claims; expired or previous-boot claims are dropped and logged in `gpus/claims_expired.log` (Orchestration CONTROL_PLANE.md, "Reservations") |
 | `hw_guard.py` | always-on power, thermal and memory guard (`rig-guard.service`) and load admission |
 | `hw_loadlog.py` | what a load actually got, from llama-server's startup log: llama.cpp's fit projection per card, layers offloaded, context, buffers per card |
-| `hw_power.py` | GPU power limits: set at boot by `rig-power.service` (GTX 1060s 100 W, the overclocked 156 W boards 120 W, others their default; rig-local `brain/hw/power.json` overrides), and re-checked by `run_runtime.sh` for the cards of every load |
+| `hw_power.py` | Generic NVIDIA and AMD power-cap application from the installed rig-local `brain/hw/power.json` profile; NVIDIA managed loads re-check their selected caps |
 | `hw_plan.py` | the active controller and the plan queue (rig-local `brain/hw/plan.json`); `rig-plan.service` works through it |
 | `systemd/` | units: `rig-boot`, `rig-guard`, `rig-plan`, `rig-power`, `rig-performance-tune`, the stack modes; `earlyoom.default` (tracked `/etc/default/earlyoom`) |
 | `rig-performance-tune.sh` | boot tuning (`/usr/local/sbin`): CPU governor performance, swappiness 10, GPU persistence mode |
@@ -51,15 +51,20 @@ also accepted for operator-pinned loads.
 `rig-guard.service` samples every 2 s: CPU package temperature, per-GPU temperature, instant power
 and utilization, available RAM and swap. The worst reading over 10 s sets `ok` / `warn` / `critical`
 (limits in `hw_guard.py` DEFAULT_LIMITS, overrides in rig-local `brain/hw/guard.json`).
-Total GPU power follows the cards themselves: warn at the sum of their `nvidia-smi` power limits
-(850 W with every card capped), critical 10% above; fixed numbers in `guard.json` replace that.
+The NVIDIA guard's GPU power warning threshold follows the sum of NVIDIA
+`nvidia-smi` limits; critical is 10% above. It does not yet include AMD
+driver power, which the Pi witness records separately. Fixed values in
+`guard.json` replace the NVIDIA threshold.
 
-Power limits: `nvidia-smi -pl` resets at every reboot, so `rig-power.service` (root, oneshot, after
-nvidia-persistenced) runs `hw_power.py apply` at boot. Caps go by card model and default limit, not index: GTX
-1060s at 100 W, both the 120 W and the factory-overclocked 156 W boards (2026-08-09 and 2026-10-21 tests: 2 to
-3.4% decode speed for 17% less energy and 5 C cooler), the 3090 Ti at 350 W (measured 2026-10-21). `run_runtime.sh` checks the cards of every load (`hw_power.py check`),
-re-applies once if a card is off plan, and refuses the load if it still is. `hw_power.py show` lists
-current and planned limits.
+Power limits: both NVIDIA `nvidia-smi -pl` and AMD `power1_cap` reset at reboot.
+`rig-power.service` applies the installed rig-local `brain/hw/power.json` at boot.
+See [power_profiles/README.md](power_profiles/README.md) for the editable template,
+this rig's versioned policy, installation, and validation. The current profile
+sets GTX 1060s to 100 W, the RTX 3090 Ti to 350 W, and RX Vega 64s to 180 W.
+Other cards keep their factory caps. `hw_power.py show` lists current and
+planned limits. `run_runtime.sh` checks NVIDIA caps for every managed load,
+re-applies once if a selected card is off plan, and refuses the load if it
+still is. AMD per-load checks await the managed AMD adapter.
 
 | Level | Loads | Running work |
 |---|---|---|
