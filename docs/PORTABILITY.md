@@ -84,3 +84,5 @@ admission, loads the runtime and observes or stops it without Gateway or a
 Benchmarking registry. The independent `rig-control` service also serves local
 requests. The November 25 Pi/GPU handoff passed live NVIDIA loading and recovery.
 See [standalone operations](STANDALONE.md) and the [control-plane guide](CONTROL_PLANE.md).
+
+Experimental AMD Vulkan bringup on two RX Vega 64 cards passed on 2026-12-01; the managed adapter remains Planned. See [the live bringup receipt](AMD_VULKAN_BRINGUP_20261201.md).
