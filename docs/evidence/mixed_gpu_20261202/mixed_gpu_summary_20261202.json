@@ -1,0 +1,2747 @@
+{
+  "schema": "mixed-gpu-card-study/1",
+  "date": "2026-12-02",
+  "runtime": {
+    "llama_cpp_commit": "7d58ebd90fb169f49ef5c55c953ef8c8e1413096",
+    "backend": "native Vulkan",
+    "nvidia_driver": "580.159.03",
+    "amd_power_cap_w": 180
+  },
+  "runs": [
+    {
+      "tag": "35b_35b_1070_amd_long",
+      "model": "/mnt/shared/models/qwen3.5-35b-a3b/Qwen3.5-35B-A3B-Q4_K_M.gguf",
+      "devices": "Vulkan3,Vulkan2,Vulkan4",
+      "ctx_size": "8192",
+      "tensor_split": "1,1,1",
+      "ready": true,
+      "error": null,
+      "load_s": 85.26,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 2422,
+        "prompt_ms": 10315.245,
+        "prompt_per_token_ms": 4.258978117258464,
+        "prompt_per_second": 234.79810707355955,
+        "predicted_n": 256,
+        "predicted_ms": 11346.719,
+        "predicted_per_token_ms": 44.49693725490196,
+        "predicted_per_second": 22.47345686449096
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.787.006 I llama_prepare_model_devices: using device Vulkan3 (NVIDIA GeForce GTX 1070) (0000:0f:00.0) - 8329 MiB free",
+        "0.00.787.385 I llama_prepare_model_devices: using device Vulkan2 (AMD Radeon RX Vega (RADV VEGA10)) (0000:0b:00.0) - 8161 MiB free",
+        "0.00.787.750 I llama_prepare_model_devices: using device Vulkan4 (AMD Radeon RX Vega (RADV VEGA10)) (0000:13:00.0) - 8161 MiB free",
+        "0.01.922.028 I load_tensors: offloaded 41/41 layers to GPU",
+        "0.01.922.032 I load_tensors:   CPU_Mapped model buffer size =   515.31 MiB",
+        "0.01.922.033 I load_tensors:      Vulkan2 model buffer size =  7022.05 MiB",
+        "0.01.922.034 I load_tensors:      Vulkan3 model buffer size =  7028.68 MiB",
+        "0.01.922.034 I load_tensors:      Vulkan4 model buffer size =  6419.60 MiB",
+        "1.24.752.870 I llama_kv_cache:    Vulkan2 KV buffer size =    64.00 MiB",
+        "1.24.758.360 I llama_kv_cache:    Vulkan3 KV buffer size =    48.00 MiB",
+        "1.24.759.770 I llama_kv_cache:    Vulkan4 KV buffer size =    48.00 MiB",
+        "1.24.809.711 I sched_reserve:    Vulkan3 compute buffer size =   149.58 MiB",
+        "1.24.809.715 I sched_reserve:    Vulkan2 compute buffer size =   113.56 MiB",
+        "1.24.809.715 I sched_reserve:    Vulkan4 compute buffer size =   113.56 MiB",
+        "1.24.809.716 I sched_reserve: Vulkan_Host compute buffer size =    72.09 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 22.19,
+            "peak": 165.0
+          },
+          "edge_c": {
+            "mean": 38.25,
+            "peak": 41.0
+          },
+          "junction_c": {
+            "mean": 42.1,
+            "peak": 55.0
+          },
+          "vram_mib": {
+            "mean": 7240.33,
+            "peak": 7241.69
+          },
+          "busy_pct": {
+            "mean": 29.55,
+            "peak": 99.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 24.19,
+            "peak": 166.0
+          },
+          "edge_c": {
+            "mean": 40.25,
+            "peak": 43.0
+          },
+          "junction_c": {
+            "mean": 42.93,
+            "peak": 58.0
+          },
+          "vram_mib": {
+            "mean": 6619.97,
+            "peak": 6621.53
+          },
+          "busy_pct": {
+            "mean": 25.97,
+            "peak": 99.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 23.23,
+            "peak": 23.41
+          },
+          "edge_c": {
+            "mean": 53.0,
+            "peak": 53.0
+          },
+          "vram_mib": {
+            "mean": 64.0,
+            "peak": 64.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.67,
+            "peak": 7.55
+          },
+          "edge_c": {
+            "mean": 43.0,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 64.71,
+            "peak": 92.66
+          },
+          "edge_c": {
+            "mean": 60.0,
+            "peak": 62.0
+          },
+          "vram_mib": {
+            "mean": 7268.0,
+            "peak": 7268.0
+          },
+          "busy_pct": {
+            "mean": 40.51,
+            "peak": 100.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.37,
+            "peak": 5.16
+          },
+          "edge_c": {
+            "mean": 34.0,
+            "peak": 34.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "35b_35b_1070_amd_short",
+      "model": "/mnt/shared/models/qwen3.5-35b-a3b/Qwen3.5-35B-A3B-Q4_K_M.gguf",
+      "devices": "Vulkan3,Vulkan2,Vulkan4",
+      "ctx_size": "2048",
+      "tensor_split": "1,1,1",
+      "ready": true,
+      "error": null,
+      "load_s": 88.15,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 82,
+        "prompt_ms": 5077.836,
+        "prompt_per_token_ms": 61.92482926829268,
+        "prompt_per_second": 16.148611337585535,
+        "predicted_n": 256,
+        "predicted_ms": 11306.491,
+        "predicted_per_token_ms": 44.33918039215686,
+        "predicted_per_second": 22.55341644016698
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.934.371 I llama_prepare_model_devices: using device Vulkan3 (NVIDIA GeForce GTX 1070) (0000:0f:00.0) - 8330 MiB free",
+        "0.00.934.783 I llama_prepare_model_devices: using device Vulkan2 (AMD Radeon RX Vega (RADV VEGA10)) (0000:0b:00.0) - 8161 MiB free",
+        "0.00.935.154 I llama_prepare_model_devices: using device Vulkan4 (AMD Radeon RX Vega (RADV VEGA10)) (0000:13:00.0) - 8161 MiB free",
+        "0.02.018.275 I load_tensors: offloaded 41/41 layers to GPU",
+        "0.02.018.279 I load_tensors:   CPU_Mapped model buffer size =   515.31 MiB",
+        "0.02.018.280 I load_tensors:      Vulkan2 model buffer size =  7022.05 MiB",
+        "0.02.018.280 I load_tensors:      Vulkan3 model buffer size =  7028.68 MiB",
+        "0.02.018.282 I load_tensors:      Vulkan4 model buffer size =  6419.60 MiB",
+        "1.24.930.739 I llama_kv_cache:    Vulkan2 KV buffer size =    16.00 MiB",
+        "1.24.934.548 I llama_kv_cache:    Vulkan3 KV buffer size =    12.00 MiB",
+        "1.24.936.220 I llama_kv_cache:    Vulkan4 KV buffer size =    12.00 MiB",
+        "1.24.989.776 I sched_reserve:    Vulkan3 compute buffer size =   125.58 MiB",
+        "1.24.989.779 I sched_reserve:    Vulkan2 compute buffer size =    89.56 MiB",
+        "1.24.989.780 I sched_reserve:    Vulkan4 compute buffer size =    89.56 MiB",
+        "1.24.989.780 I sched_reserve: Vulkan_Host compute buffer size =    48.09 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 14.73,
+            "peak": 32.0
+          },
+          "edge_c": {
+            "mean": 36.75,
+            "peak": 40.0
+          },
+          "junction_c": {
+            "mean": 40.12,
+            "peak": 42.0
+          },
+          "vram_mib": {
+            "mean": 7164.18,
+            "peak": 7164.27
+          },
+          "busy_pct": {
+            "mean": 30.16,
+            "peak": 99.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 19.61,
+            "peak": 41.0
+          },
+          "edge_c": {
+            "mean": 40.02,
+            "peak": 42.0
+          },
+          "junction_c": {
+            "mean": 42.16,
+            "peak": 44.0
+          },
+          "vram_mib": {
+            "mean": 6555.63,
+            "peak": 6555.72
+          },
+          "busy_pct": {
+            "mean": 28.76,
+            "peak": 83.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 22.92,
+            "peak": 23.12
+          },
+          "edge_c": {
+            "mean": 49.24,
+            "peak": 50.0
+          },
+          "vram_mib": {
+            "mean": 64.0,
+            "peak": 64.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.65,
+            "peak": 7.45
+          },
+          "edge_c": {
+            "mean": 43.0,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 55.29,
+            "peak": 82.01
+          },
+          "edge_c": {
+            "mean": 53.08,
+            "peak": 55.0
+          },
+          "vram_mib": {
+            "mean": 7206.24,
+            "peak": 7209.0
+          },
+          "busy_pct": {
+            "mean": 18.49,
+            "peak": 100.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.38,
+            "peak": 5.59
+          },
+          "edge_c": {
+            "mean": 34.0,
+            "peak": 34.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "35b_35b_mixed_long",
+      "model": "/mnt/shared/models/qwen3.5-35b-a3b/Qwen3.5-35B-A3B-Q4_K_M.gguf",
+      "devices": "Vulkan0,Vulkan2,Vulkan4",
+      "ctx_size": "8192",
+      "tensor_split": "2,1,1",
+      "ready": true,
+      "error": null,
+      "load_s": 50.79,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 2422,
+        "prompt_ms": 17109.703,
+        "prompt_per_token_ms": 7.064286952931462,
+        "prompt_per_second": 141.55710359203778,
+        "predicted_n": 256,
+        "predicted_ms": 11556.416,
+        "predicted_per_token_ms": 45.319278431372545,
+        "predicted_per_second": 22.065664648970756
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.757.735 I llama_prepare_model_devices: using device Vulkan0 (NVIDIA GeForce RTX 3090 Ti) (0000:01:00.0) - 24286 MiB free",
+        "0.00.758.136 I llama_prepare_model_devices: using device Vulkan2 (AMD Radeon RX Vega (RADV VEGA10)) (0000:0b:00.0) - 8161 MiB free",
+        "0.00.758.522 I llama_prepare_model_devices: using device Vulkan4 (AMD Radeon RX Vega (RADV VEGA10)) (0000:13:00.0) - 8161 MiB free",
+        "0.01.826.942 I load_tensors: offloaded 41/41 layers to GPU",
+        "0.01.826.946 I load_tensors:   CPU_Mapped model buffer size =   515.31 MiB",
+        "0.01.826.947 I load_tensors:      Vulkan0 model buffer size = 10539.70 MiB",
+        "0.01.826.948 I load_tensors:      Vulkan2 model buffer size =  5021.43 MiB",
+        "0.01.826.949 I load_tensors:      Vulkan4 model buffer size =  4909.19 MiB",
+        "0.50.197.036 I llama_kv_cache:    Vulkan0 KV buffer size =    80.00 MiB",
+        "0.50.198.280 I llama_kv_cache:    Vulkan2 KV buffer size =    32.00 MiB",
+        "0.50.199.494 I llama_kv_cache:    Vulkan4 KV buffer size =    48.00 MiB",
+        "0.50.251.059 I sched_reserve:    Vulkan0 compute buffer size =   149.58 MiB",
+        "0.50.251.063 I sched_reserve:    Vulkan2 compute buffer size =   113.56 MiB",
+        "0.50.251.064 I sched_reserve:    Vulkan4 compute buffer size =   113.56 MiB",
+        "0.50.251.066 I sched_reserve: Vulkan_Host compute buffer size =    72.09 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 16.8,
+            "peak": 181.0
+          },
+          "edge_c": {
+            "mean": 37.24,
+            "peak": 42.0
+          },
+          "junction_c": {
+            "mean": 40.62,
+            "peak": 57.0
+          },
+          "vram_mib": {
+            "mean": 5202.32,
+            "peak": 5204.81
+          },
+          "busy_pct": {
+            "mean": 16.58,
+            "peak": 100.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 18.63,
+            "peak": 178.0
+          },
+          "edge_c": {
+            "mean": 39.79,
+            "peak": 42.0
+          },
+          "junction_c": {
+            "mean": 41.89,
+            "peak": 61.0
+          },
+          "vram_mib": {
+            "mean": 5102.01,
+            "peak": 5104.65
+          },
+          "busy_pct": {
+            "mean": 18.83,
+            "peak": 100.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 57.26,
+            "peak": 129.74
+          },
+          "edge_c": {
+            "mean": 52.34,
+            "peak": 55.0
+          },
+          "vram_mib": {
+            "mean": 10898.6,
+            "peak": 10905.0
+          },
+          "busy_pct": {
+            "mean": 14.29,
+            "peak": 100.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.7,
+            "peak": 7.47
+          },
+          "edge_c": {
+            "mean": 43.0,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 9.87,
+            "peak": 10.95
+          },
+          "edge_c": {
+            "mean": 51.0,
+            "peak": 51.0
+          },
+          "vram_mib": {
+            "mean": 8.0,
+            "peak": 8.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.37,
+            "peak": 5.93
+          },
+          "edge_c": {
+            "mean": 34.0,
+            "peak": 34.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "35b_35b_mixed_short",
+      "model": "/mnt/shared/models/qwen3.5-35b-a3b/Qwen3.5-35B-A3B-Q4_K_M.gguf",
+      "devices": "Vulkan0,Vulkan2,Vulkan4",
+      "ctx_size": "2048",
+      "tensor_split": "2,1,1",
+      "ready": true,
+      "error": null,
+      "load_s": 339.26,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 82,
+        "prompt_ms": 12546.546,
+        "prompt_per_token_ms": 153.00665853658538,
+        "prompt_per_second": 6.535663281352493,
+        "predicted_n": 256,
+        "predicted_ms": 12500.127,
+        "predicted_per_token_ms": 49.020105882352944,
+        "predicted_per_second": 20.39979273810578
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.933.335 I llama_prepare_model_devices: using device Vulkan0 (NVIDIA GeForce RTX 3090 Ti) (0000:01:00.0) - 24288 MiB free",
+        "0.00.933.709 I llama_prepare_model_devices: using device Vulkan2 (AMD Radeon RX Vega (RADV VEGA10)) (0000:0b:00.0) - 8161 MiB free",
+        "0.00.934.074 I llama_prepare_model_devices: using device Vulkan4 (AMD Radeon RX Vega (RADV VEGA10)) (0000:13:00.0) - 8161 MiB free",
+        "4.44.806.268 I load_tensors: offloaded 41/41 layers to GPU",
+        "4.44.806.989 I load_tensors:   CPU_Mapped model buffer size =   515.31 MiB",
+        "4.44.806.990 I load_tensors:      Vulkan0 model buffer size = 10539.70 MiB",
+        "4.44.806.991 I load_tensors:      Vulkan2 model buffer size =  5021.43 MiB",
+        "4.44.806.992 I load_tensors:      Vulkan4 model buffer size =  4909.19 MiB",
+        "5.33.622.142 I llama_kv_cache:    Vulkan0 KV buffer size =    20.00 MiB",
+        "5.33.633.399 I llama_kv_cache:    Vulkan2 KV buffer size =     8.00 MiB",
+        "5.33.634.090 I llama_kv_cache:    Vulkan4 KV buffer size =    12.00 MiB",
+        "5.33.694.617 I sched_reserve:    Vulkan0 compute buffer size =   125.58 MiB",
+        "5.33.694.622 I sched_reserve:    Vulkan2 compute buffer size =    89.56 MiB",
+        "5.33.694.623 I sched_reserve:    Vulkan4 compute buffer size =    89.56 MiB",
+        "5.33.694.623 I sched_reserve: Vulkan_Host compute buffer size =    48.09 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 10.38,
+            "peak": 63.0
+          },
+          "edge_c": {
+            "mean": 36.73,
+            "peak": 39.0
+          },
+          "junction_c": {
+            "mean": 39.55,
+            "peak": 44.0
+          },
+          "vram_mib": {
+            "mean": 5151.26,
+            "peak": 5151.45
+          },
+          "busy_pct": {
+            "mean": 15.3,
+            "peak": 77.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 13.49,
+            "peak": 28.0
+          },
+          "edge_c": {
+            "mean": 38.6,
+            "peak": 41.0
+          },
+          "junction_c": {
+            "mean": 40.62,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 5038.79,
+            "peak": 5038.95
+          },
+          "busy_pct": {
+            "mean": 19.0,
+            "peak": 94.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 48.8,
+            "peak": 107.42
+          },
+          "edge_c": {
+            "mean": 53.69,
+            "peak": 55.0
+          },
+          "vram_mib": {
+            "mean": 10801.77,
+            "peak": 10814.0
+          },
+          "busy_pct": {
+            "mean": 16.47,
+            "peak": 100.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.67,
+            "peak": 7.57
+          },
+          "edge_c": {
+            "mean": 43.0,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 9.5,
+            "peak": 11.53
+          },
+          "edge_c": {
+            "mean": 45.0,
+            "peak": 45.0
+          },
+          "vram_mib": {
+            "mean": 7.0,
+            "peak": 7.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.39,
+            "peak": 5.93
+          },
+          "edge_c": {
+            "mean": 34.0,
+            "peak": 34.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "74b_74b_mixed4_long",
+      "model": "/mnt/shared/models/nemotron-3.5-bolt-74b-a9b/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-UD-Q3_K_XL.gguf",
+      "devices": "Vulkan0,Vulkan2,Vulkan3,Vulkan4",
+      "ctx_size": "8192",
+      "tensor_split": "4,1,1,1",
+      "ready": true,
+      "error": null,
+      "load_s": 512.38,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 2428,
+        "prompt_ms": 23912.739,
+        "prompt_per_token_ms": 9.848739291598024,
+        "prompt_per_second": 101.5358382826827,
+        "predicted_n": 256,
+        "predicted_ms": 23009.979,
+        "predicted_per_token_ms": 90.23521176470588,
+        "predicted_per_second": 11.082148314868084
+      },
+      "finish": "length",
+      "placement": [
+        "0.01.374.029 I llama_prepare_model_devices: using device Vulkan0 (NVIDIA GeForce RTX 3090 Ti) (0000:01:00.0) - 24283 MiB free",
+        "0.01.374.404 I llama_prepare_model_devices: using device Vulkan2 (AMD Radeon RX Vega (RADV VEGA10)) (0000:0b:00.0) - 8161 MiB free",
+        "0.01.374.811 I llama_prepare_model_devices: using device Vulkan3 (NVIDIA GeForce GTX 1070) (0000:0f:00.0) - 8329 MiB free",
+        "0.01.375.196 I llama_prepare_model_devices: using device Vulkan4 (AMD Radeon RX Vega (RADV VEGA10)) (0000:13:00.0) - 8161 MiB free",
+        "4.05.620.634 I load_tensors: offloaded 89/89 layers to GPU",
+        "4.05.621.287 I load_tensors:   CPU_Mapped model buffer size =   544.00 MiB",
+        "4.05.621.289 I load_tensors:      Vulkan0 model buffer size = 20326.64 MiB",
+        "4.05.621.311 I load_tensors:      Vulkan2 model buffer size =  4426.77 MiB",
+        "4.05.621.313 I load_tensors:      Vulkan3 model buffer size =  5266.54 MiB",
+        "4.05.621.314 I load_tensors:      Vulkan4 model buffer size =  6647.69 MiB",
+        "8.30.557.326 I llama_kv_cache:    Vulkan0 KV buffer size =    40.00 MiB",
+        "8.30.591.566 I llama_kv_cache:    Vulkan2 KV buffer size =     8.00 MiB",
+        "8.30.593.000 I llama_kv_cache:    Vulkan3 KV buffer size =     8.00 MiB",
+        "8.30.594.143 I llama_kv_cache:    Vulkan4 KV buffer size =     8.00 MiB",
+        "8.30.691.777 I sched_reserve:    Vulkan0 compute buffer size =   254.41 MiB",
+        "8.30.691.781 I sched_reserve:    Vulkan2 compute buffer size =   178.40 MiB",
+        "8.30.691.782 I sched_reserve:    Vulkan3 compute buffer size =   178.40 MiB",
+        "8.30.691.782 I sched_reserve:    Vulkan4 compute buffer size =   178.40 MiB",
+        "8.30.691.818 I sched_reserve: Vulkan_Host compute buffer size =   112.06 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 15.35,
+            "peak": 176.0
+          },
+          "edge_c": {
+            "mean": 36.18,
+            "peak": 40.0
+          },
+          "junction_c": {
+            "mean": 39.78,
+            "peak": 54.0
+          },
+          "vram_mib": {
+            "mean": 4656.12,
+            "peak": 4657.18
+          },
+          "busy_pct": {
+            "mean": 15.21,
+            "peak": 99.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 16.83,
+            "peak": 181.0
+          },
+          "edge_c": {
+            "mean": 37.86,
+            "peak": 40.0
+          },
+          "junction_c": {
+            "mean": 40.27,
+            "peak": 58.0
+          },
+          "vram_mib": {
+            "mean": 6872.75,
+            "peak": 6874.23
+          },
+          "busy_pct": {
+            "mean": 11.59,
+            "peak": 100.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 80.74,
+            "peak": 158.28
+          },
+          "edge_c": {
+            "mean": 53.9,
+            "peak": 58.0
+          },
+          "vram_mib": {
+            "mean": 20837.57,
+            "peak": 20847.0
+          },
+          "busy_pct": {
+            "mean": 23.03,
+            "peak": 100.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.67,
+            "peak": 7.53
+          },
+          "edge_c": {
+            "mean": 43.0,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 40.34,
+            "peak": 123.49
+          },
+          "edge_c": {
+            "mean": 53.63,
+            "peak": 57.0
+          },
+          "vram_mib": {
+            "mean": 5501.75,
+            "peak": 5504.0
+          },
+          "busy_pct": {
+            "mean": 30.29,
+            "peak": 100.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.37,
+            "peak": 4.72
+          },
+          "edge_c": {
+            "mean": 34.18,
+            "peak": 35.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "74b_74b_mixed4_short",
+      "model": "/mnt/shared/models/nemotron-3.5-bolt-74b-a9b/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-UD-Q3_K_XL.gguf",
+      "devices": "Vulkan0,Vulkan2,Vulkan3,Vulkan4",
+      "ctx_size": "2048",
+      "tensor_split": "4,1,1,1",
+      "ready": true,
+      "error": null,
+      "load_s": 713.49,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 88,
+        "prompt_ms": 13328.893,
+        "prompt_per_token_ms": 151.46469318181818,
+        "prompt_per_second": 6.602198697221142,
+        "predicted_n": 256,
+        "predicted_ms": 17856.246,
+        "predicted_per_token_ms": 70.02449411764705,
+        "predicted_per_second": 14.280717234742399
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.801.314 I llama_prepare_model_devices: using device Vulkan0 (NVIDIA GeForce RTX 3090 Ti) (0000:01:00.0) - 24286 MiB free",
+        "0.00.801.761 I llama_prepare_model_devices: using device Vulkan2 (AMD Radeon RX Vega (RADV VEGA10)) (0000:0b:00.0) - 8161 MiB free",
+        "0.00.802.201 I llama_prepare_model_devices: using device Vulkan3 (NVIDIA GeForce GTX 1070) (0000:0f:00.0) - 8329 MiB free",
+        "0.00.802.638 I llama_prepare_model_devices: using device Vulkan4 (AMD Radeon RX Vega (RADV VEGA10)) (0000:13:00.0) - 8161 MiB free",
+        "5.50.732.165 I load_tensors: offloaded 89/89 layers to GPU",
+        "5.50.732.803 I load_tensors:   CPU_Mapped model buffer size =   544.00 MiB",
+        "5.50.732.804 I load_tensors:      Vulkan0 model buffer size = 20326.64 MiB",
+        "5.50.732.813 I load_tensors:      Vulkan2 model buffer size =  4426.77 MiB",
+        "5.50.732.814 I load_tensors:      Vulkan3 model buffer size =  5266.54 MiB",
+        "5.50.732.815 I load_tensors:      Vulkan4 model buffer size =  6647.69 MiB",
+        "11.50.358.630 I llama_kv_cache:    Vulkan0 KV buffer size =    10.00 MiB",
+        "11.50.389.544 I llama_kv_cache:    Vulkan2 KV buffer size =     2.00 MiB",
+        "11.50.390.097 I llama_kv_cache:    Vulkan3 KV buffer size =     2.00 MiB",
+        "11.50.391.112 I llama_kv_cache:    Vulkan4 KV buffer size =     2.00 MiB",
+        "11.50.493.103 I sched_reserve:    Vulkan0 compute buffer size =   230.41 MiB",
+        "11.50.493.109 I sched_reserve:    Vulkan2 compute buffer size =   154.40 MiB",
+        "11.50.493.111 I sched_reserve:    Vulkan3 compute buffer size =   154.40 MiB",
+        "11.50.493.112 I sched_reserve:    Vulkan4 compute buffer size =   154.40 MiB",
+        "11.50.493.136 I sched_reserve: Vulkan_Host compute buffer size =    88.06 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 11.16,
+            "peak": 49.0
+          },
+          "edge_c": {
+            "mean": 35.61,
+            "peak": 39.0
+          },
+          "junction_c": {
+            "mean": 38.44,
+            "peak": 42.0
+          },
+          "vram_mib": {
+            "mean": 4623.43,
+            "peak": 4623.55
+          },
+          "busy_pct": {
+            "mean": 17.26,
+            "peak": 99.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 14.1,
+            "peak": 64.0
+          },
+          "edge_c": {
+            "mean": 37.2,
+            "peak": 39.0
+          },
+          "junction_c": {
+            "mean": 39.28,
+            "peak": 42.0
+          },
+          "vram_mib": {
+            "mean": 6840.2,
+            "peak": 6840.38
+          },
+          "busy_pct": {
+            "mean": 13.48,
+            "peak": 84.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 67.56,
+            "peak": 107.66
+          },
+          "edge_c": {
+            "mean": 54.73,
+            "peak": 56.0
+          },
+          "vram_mib": {
+            "mean": 20753.09,
+            "peak": 20756.0
+          },
+          "busy_pct": {
+            "mean": 20.73,
+            "peak": 100.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.68,
+            "peak": 7.47
+          },
+          "edge_c": {
+            "mean": 43.0,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 44.49,
+            "peak": 91.76
+          },
+          "edge_c": {
+            "mean": 61.32,
+            "peak": 65.0
+          },
+          "vram_mib": {
+            "mean": 5472.7,
+            "peak": 5473.0
+          },
+          "busy_pct": {
+            "mean": 10.38,
+            "peak": 100.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.39,
+            "peak": 5.93
+          },
+          "edge_c": {
+            "mean": 34.0,
+            "peak": 35.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "7b_1070_vega_long",
+      "model": "/mnt/shared/models/qwen2.5-coder-7b/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+      "devices": "Vulkan3,Vulkan4",
+      "ctx_size": "8192",
+      "tensor_split": "1,1",
+      "ready": true,
+      "error": null,
+      "load_s": 13.01,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 2281,
+        "prompt_ms": 13408.511,
+        "prompt_per_token_ms": 5.8783476545374835,
+        "prompt_per_second": 170.1158316534923,
+        "predicted_n": 256,
+        "predicted_ms": 9308.123,
+        "predicted_per_token_ms": 36.5024431372549,
+        "predicted_per_second": 27.39542655377459
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.571.643 I llama_prepare_model_devices: using device Vulkan3 (NVIDIA GeForce GTX 1070) (0000:0f:00.0) - 8330 MiB free",
+        "0.00.572.016 I llama_prepare_model_devices: using device Vulkan4 (AMD Radeon RX Vega (RADV VEGA10)) (0000:13:00.0) - 8161 MiB free",
+        "0.00.851.950 I load_tensors: offloaded 29/29 layers to GPU",
+        "0.00.851.967 I load_tensors:   CPU_Mapped model buffer size =   292.36 MiB",
+        "0.00.851.968 I load_tensors:      Vulkan3 model buffer size =  1995.47 MiB",
+        "0.00.851.969 I load_tensors:      Vulkan4 model buffer size =  2172.62 MiB",
+        "0.12.716.264 I llama_kv_cache:    Vulkan3 KV buffer size =   240.00 MiB",
+        "0.12.719.825 I llama_kv_cache:    Vulkan4 KV buffer size =   208.00 MiB",
+        "0.12.739.678 I sched_reserve:    Vulkan3 compute buffer size =   248.05 MiB",
+        "0.12.739.681 I sched_reserve:    Vulkan4 compute buffer size =   185.04 MiB",
+        "0.12.739.682 I sched_reserve: Vulkan_Host compute buffer size =   102.07 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "edge_c": {
+            "mean": 41.36,
+            "peak": 43.0
+          },
+          "junction_c": {
+            "mean": 43.62,
+            "peak": 44.0
+          },
+          "vram_mib": {
+            "mean": 14.05,
+            "peak": 14.05
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 41.21,
+            "peak": 180.0
+          },
+          "edge_c": {
+            "mean": 48.32,
+            "peak": 51.0
+          },
+          "junction_c": {
+            "mean": 52.33,
+            "peak": 68.0
+          },
+          "vram_mib": {
+            "mean": 2583.55,
+            "peak": 2585.37
+          },
+          "busy_pct": {
+            "mean": 34.92,
+            "peak": 100.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 23.28,
+            "peak": 23.61
+          },
+          "edge_c": {
+            "mean": 52.0,
+            "peak": 52.0
+          },
+          "vram_mib": {
+            "mean": 62.0,
+            "peak": 62.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.6,
+            "peak": 7.44
+          },
+          "edge_c": {
+            "mean": 42.47,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 91.15,
+            "peak": 131.78
+          },
+          "edge_c": {
+            "mean": 67.14,
+            "peak": 70.0
+          },
+          "vram_mib": {
+            "mean": 2468.92,
+            "peak": 2504.0
+          },
+          "busy_pct": {
+            "mean": 69.11,
+            "peak": 100.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.38,
+            "peak": 5.25
+          },
+          "edge_c": {
+            "mean": 34.0,
+            "peak": 34.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "7b_1070_vega_short",
+      "model": "/mnt/shared/models/qwen2.5-coder-7b/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+      "devices": "Vulkan3,Vulkan4",
+      "ctx_size": "2048",
+      "tensor_split": "1,1",
+      "ready": true,
+      "error": null,
+      "load_s": 14.02,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 97,
+        "prompt_ms": 1049.434,
+        "prompt_per_token_ms": 10.818907216494845,
+        "prompt_per_second": 92.43077697120543,
+        "predicted_n": 256,
+        "predicted_ms": 9041.061,
+        "predicted_per_token_ms": 35.45514117647059,
+        "predicted_per_second": 28.204654298870455
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.608.934 I llama_prepare_model_devices: using device Vulkan3 (NVIDIA GeForce GTX 1070) (0000:0f:00.0) - 8330 MiB free",
+        "0.00.609.383 I llama_prepare_model_devices: using device Vulkan4 (AMD Radeon RX Vega (RADV VEGA10)) (0000:13:00.0) - 8161 MiB free",
+        "0.00.905.884 I load_tensors: offloaded 29/29 layers to GPU",
+        "0.00.905.888 I load_tensors:   CPU_Mapped model buffer size =   292.36 MiB",
+        "0.00.905.889 I load_tensors:      Vulkan3 model buffer size =  1995.47 MiB",
+        "0.00.905.890 I load_tensors:      Vulkan4 model buffer size =  2172.62 MiB",
+        "0.12.770.741 I llama_kv_cache:    Vulkan3 KV buffer size =    60.00 MiB",
+        "0.12.772.713 I llama_kv_cache:    Vulkan4 KV buffer size =    52.00 MiB",
+        "0.12.795.667 I sched_reserve:    Vulkan3 compute buffer size =   224.05 MiB",
+        "0.12.795.670 I sched_reserve:    Vulkan4 compute buffer size =   161.04 MiB",
+        "0.12.795.670 I sched_reserve: Vulkan_Host compute buffer size =    78.07 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 3.97,
+            "peak": 4.0
+          },
+          "edge_c": {
+            "mean": 42.32,
+            "peak": 44.0
+          },
+          "junction_c": {
+            "mean": 44.65,
+            "peak": 46.0
+          },
+          "vram_mib": {
+            "mean": 14.05,
+            "peak": 14.05
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 43.35,
+            "peak": 64.0
+          },
+          "edge_c": {
+            "mean": 47.52,
+            "peak": 49.0
+          },
+          "junction_c": {
+            "mean": 51.03,
+            "peak": 53.0
+          },
+          "vram_mib": {
+            "mean": 2400.87,
+            "peak": 2400.92
+          },
+          "busy_pct": {
+            "mean": 47.97,
+            "peak": 88.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 23.17,
+            "peak": 23.34
+          },
+          "edge_c": {
+            "mean": 52.0,
+            "peak": 52.0
+          },
+          "vram_mib": {
+            "mean": 62.0,
+            "peak": 62.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.61,
+            "peak": 7.35
+          },
+          "edge_c": {
+            "mean": 42.52,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 70.06,
+            "peak": 97.14
+          },
+          "edge_c": {
+            "mean": 60.1,
+            "peak": 62.0
+          },
+          "vram_mib": {
+            "mean": 2298.0,
+            "peak": 2298.0
+          },
+          "busy_pct": {
+            "mean": 40.03,
+            "peak": 100.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.32,
+            "peak": 4.63
+          },
+          "edge_c": {
+            "mean": 33.9,
+            "peak": 34.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "7b_3090_vega_long",
+      "model": "/mnt/shared/models/qwen2.5-coder-7b/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+      "devices": "Vulkan0,Vulkan4",
+      "ctx_size": "8192",
+      "tensor_split": "1,1",
+      "ready": true,
+      "error": null,
+      "load_s": 8.02,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 2281,
+        "prompt_ms": 17871.263,
+        "prompt_per_token_ms": 7.83483691363437,
+        "prompt_per_second": 127.63507537212116,
+        "predicted_n": 256,
+        "predicted_ms": 6673.5,
+        "predicted_per_token_ms": 26.17058823529412,
+        "predicted_per_second": 38.21083389525736
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.542.659 I llama_prepare_model_devices: using device Vulkan0 (NVIDIA GeForce RTX 3090 Ti) (0000:01:00.0) - 24288 MiB free",
+        "0.00.543.029 I llama_prepare_model_devices: using device Vulkan4 (AMD Radeon RX Vega (RADV VEGA10)) (0000:13:00.0) - 8161 MiB free",
+        "0.00.818.212 I load_tensors: offloaded 29/29 layers to GPU",
+        "0.00.818.237 I load_tensors:   CPU_Mapped model buffer size =   292.36 MiB",
+        "0.00.818.238 I load_tensors:      Vulkan0 model buffer size =  1995.47 MiB",
+        "0.00.818.239 I load_tensors:      Vulkan4 model buffer size =  2172.62 MiB",
+        "0.07.595.875 I llama_kv_cache:    Vulkan0 KV buffer size =   240.00 MiB",
+        "0.07.599.436 I llama_kv_cache:    Vulkan4 KV buffer size =   208.00 MiB",
+        "0.07.622.790 I sched_reserve:    Vulkan0 compute buffer size =   248.05 MiB",
+        "0.07.622.793 I sched_reserve:    Vulkan4 compute buffer size =   185.04 MiB",
+        "0.07.622.794 I sched_reserve: Vulkan_Host compute buffer size =   102.07 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 3.55,
+            "peak": 4.0
+          },
+          "edge_c": {
+            "mean": 40.05,
+            "peak": 42.0
+          },
+          "junction_c": {
+            "mean": 42.4,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 14.05,
+            "peak": 14.05
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 36.65,
+            "peak": 182.0
+          },
+          "edge_c": {
+            "mean": 49.56,
+            "peak": 53.0
+          },
+          "junction_c": {
+            "mean": 53.29,
+            "peak": 72.0
+          },
+          "vram_mib": {
+            "mean": 2582.22,
+            "peak": 2585.37
+          },
+          "busy_pct": {
+            "mean": 27.87,
+            "peak": 100.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 67.85,
+            "peak": 126.0
+          },
+          "edge_c": {
+            "mean": 52.91,
+            "peak": 55.0
+          },
+          "vram_mib": {
+            "mean": 2592.58,
+            "peak": 2599.0
+          },
+          "busy_pct": {
+            "mean": 11.79,
+            "peak": 100.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.74,
+            "peak": 7.47
+          },
+          "edge_c": {
+            "mean": 42.79,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 11.02,
+            "peak": 11.67
+          },
+          "edge_c": {
+            "mean": 56.95,
+            "peak": 59.0
+          },
+          "vram_mib": {
+            "mean": 7.0,
+            "peak": 7.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.37,
+            "peak": 5.68
+          },
+          "edge_c": {
+            "mean": 34.0,
+            "peak": 34.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "7b_3090_vega_short",
+      "model": "/mnt/shared/models/qwen2.5-coder-7b/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+      "devices": "Vulkan0,Vulkan4",
+      "ctx_size": "2048",
+      "tensor_split": "1,1",
+      "ready": true,
+      "error": null,
+      "load_s": 9.01,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 97,
+        "prompt_ms": 6382.923,
+        "prompt_per_token_ms": 65.80332989690721,
+        "prompt_per_second": 15.19679933472486,
+        "predicted_n": 256,
+        "predicted_ms": 5079.85,
+        "predicted_per_token_ms": 19.920980392156864,
+        "predicted_per_second": 50.198332627931926
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.558.213 I llama_prepare_model_devices: using device Vulkan0 (NVIDIA GeForce RTX 3090 Ti) (0000:01:00.0) - 24288 MiB free",
+        "0.00.558.628 I llama_prepare_model_devices: using device Vulkan4 (AMD Radeon RX Vega (RADV VEGA10)) (0000:13:00.0) - 8161 MiB free",
+        "0.00.820.416 I load_tensors: offloaded 29/29 layers to GPU",
+        "0.00.820.419 I load_tensors:   CPU_Mapped model buffer size =   292.36 MiB",
+        "0.00.820.420 I load_tensors:      Vulkan0 model buffer size =  1995.47 MiB",
+        "0.00.820.421 I load_tensors:      Vulkan4 model buffer size =  2172.62 MiB",
+        "0.07.581.170 I llama_kv_cache:    Vulkan0 KV buffer size =    60.00 MiB",
+        "0.07.582.460 I llama_kv_cache:    Vulkan4 KV buffer size =    52.00 MiB",
+        "0.07.605.454 I sched_reserve:    Vulkan0 compute buffer size =   224.05 MiB",
+        "0.07.605.457 I sched_reserve:    Vulkan4 compute buffer size =   161.04 MiB",
+        "0.07.605.458 I sched_reserve: Vulkan_Host compute buffer size =    78.07 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 3.75,
+            "peak": 4.0
+          },
+          "edge_c": {
+            "mean": 40.64,
+            "peak": 43.0
+          },
+          "junction_c": {
+            "mean": 42.97,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 14.05,
+            "peak": 14.05
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 49.0,
+            "peak": 172.0
+          },
+          "edge_c": {
+            "mean": 48.56,
+            "peak": 52.0
+          },
+          "junction_c": {
+            "mean": 53.61,
+            "peak": 74.0
+          },
+          "vram_mib": {
+            "mean": 2400.62,
+            "peak": 2400.92
+          },
+          "busy_pct": {
+            "mean": 29.61,
+            "peak": 85.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 60.73,
+            "peak": 160.33
+          },
+          "edge_c": {
+            "mean": 54.03,
+            "peak": 56.0
+          },
+          "vram_mib": {
+            "mean": 2348.28,
+            "peak": 2362.0
+          },
+          "busy_pct": {
+            "mean": 14.08,
+            "peak": 96.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.64,
+            "peak": 7.47
+          },
+          "edge_c": {
+            "mean": 42.47,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 11.68,
+            "peak": 12.2
+          },
+          "edge_c": {
+            "mean": 62.64,
+            "peak": 64.0
+          },
+          "vram_mib": {
+            "mean": 7.0,
+            "peak": 7.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.38,
+            "peak": 5.59
+          },
+          "edge_c": {
+            "mean": 34.0,
+            "peak": 34.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "7b_amd_pair_long",
+      "model": "/mnt/shared/models/qwen2.5-coder-7b/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+      "devices": "Vulkan2,Vulkan4",
+      "ctx_size": "8192",
+      "tensor_split": "1,1",
+      "ready": true,
+      "error": null,
+      "load_s": 20.03,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 2281,
+        "prompt_ms": 3533.689,
+        "prompt_per_token_ms": 1.5491841297676456,
+        "prompt_per_second": 645.5010613554277,
+        "predicted_n": 256,
+        "predicted_ms": 11889.154,
+        "predicted_per_token_ms": 46.62413333333333,
+        "predicted_per_second": 21.448119857813264
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.550.020 I llama_prepare_model_devices: using device Vulkan2 (AMD Radeon RX Vega (RADV VEGA10)) (0000:0b:00.0) - 8161 MiB free",
+        "0.00.550.387 I llama_prepare_model_devices: using device Vulkan4 (AMD Radeon RX Vega (RADV VEGA10)) (0000:13:00.0) - 8161 MiB free",
+        "0.00.778.995 I load_tensors: offloaded 29/29 layers to GPU",
+        "0.00.779.013 I load_tensors:   CPU_Mapped model buffer size =   292.36 MiB",
+        "0.00.779.014 I load_tensors:      Vulkan2 model buffer size =  1995.47 MiB",
+        "0.00.779.014 I load_tensors:      Vulkan4 model buffer size =  2172.62 MiB",
+        "0.19.876.117 I llama_kv_cache:    Vulkan2 KV buffer size =   240.00 MiB",
+        "0.19.879.603 I llama_kv_cache:    Vulkan4 KV buffer size =   208.00 MiB",
+        "0.19.893.580 I sched_reserve:    Vulkan2 compute buffer size =   248.05 MiB",
+        "0.19.893.582 I sched_reserve:    Vulkan4 compute buffer size =   185.04 MiB",
+        "0.19.893.583 I sched_reserve: Vulkan_Host compute buffer size =   102.07 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 55.92,
+            "peak": 182.0
+          },
+          "edge_c": {
+            "mean": 44.29,
+            "peak": 46.0
+          },
+          "junction_c": {
+            "mean": 49.81,
+            "peak": 61.0
+          },
+          "vram_mib": {
+            "mean": 2502.55,
+            "peak": 2502.95
+          },
+          "busy_pct": {
+            "mean": 50.88,
+            "peak": 100.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 52.46,
+            "peak": 181.0
+          },
+          "edge_c": {
+            "mean": 47.33,
+            "peak": 50.0
+          },
+          "junction_c": {
+            "mean": 52.71,
+            "peak": 67.0
+          },
+          "vram_mib": {
+            "mean": 2584.79,
+            "peak": 2585.37
+          },
+          "busy_pct": {
+            "mean": 56.9,
+            "peak": 100.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 23.13,
+            "peak": 23.44
+          },
+          "edge_c": {
+            "mean": 52.6,
+            "peak": 53.0
+          },
+          "vram_mib": {
+            "mean": 62.0,
+            "peak": 62.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.58,
+            "peak": 7.47
+          },
+          "edge_c": {
+            "mean": 42.62,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 10.05,
+            "peak": 11.24
+          },
+          "edge_c": {
+            "mean": 53.06,
+            "peak": 54.0
+          },
+          "vram_mib": {
+            "mean": 7.0,
+            "peak": 7.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.35,
+            "peak": 4.82
+          },
+          "edge_c": {
+            "mean": 34.0,
+            "peak": 34.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "7b_amd_pair_short",
+      "model": "/mnt/shared/models/qwen2.5-coder-7b/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+      "devices": "Vulkan2,Vulkan4",
+      "ctx_size": "2048",
+      "tensor_split": "1,1",
+      "ready": true,
+      "error": null,
+      "load_s": 20.06,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 97,
+        "prompt_ms": 268.847,
+        "prompt_per_token_ms": 2.7716185567010307,
+        "prompt_per_second": 360.80000892701054,
+        "predicted_n": 256,
+        "predicted_ms": 11579.315,
+        "predicted_per_token_ms": 45.40907843137255,
+        "predicted_per_second": 22.022028073335942
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.563.057 I llama_prepare_model_devices: using device Vulkan2 (AMD Radeon RX Vega (RADV VEGA10)) (0000:0b:00.0) - 8161 MiB free",
+        "0.00.563.511 I llama_prepare_model_devices: using device Vulkan4 (AMD Radeon RX Vega (RADV VEGA10)) (0000:13:00.0) - 8161 MiB free",
+        "0.00.794.303 I load_tensors: offloaded 29/29 layers to GPU",
+        "0.00.794.305 I load_tensors:   CPU_Mapped model buffer size =   292.36 MiB",
+        "0.00.794.306 I load_tensors:      Vulkan2 model buffer size =  1995.47 MiB",
+        "0.00.794.306 I load_tensors:      Vulkan4 model buffer size =  2172.62 MiB",
+        "0.19.887.280 I llama_kv_cache:    Vulkan2 KV buffer size =    60.00 MiB",
+        "0.19.888.436 I llama_kv_cache:    Vulkan4 KV buffer size =    52.00 MiB",
+        "0.19.902.475 I sched_reserve:    Vulkan2 compute buffer size =   224.05 MiB",
+        "0.19.902.478 I sched_reserve:    Vulkan4 compute buffer size =   161.04 MiB",
+        "0.19.902.478 I sched_reserve: Vulkan_Host compute buffer size =    78.07 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 43.53,
+            "peak": 111.0
+          },
+          "edge_c": {
+            "mean": 41.71,
+            "peak": 44.0
+          },
+          "junction_c": {
+            "mean": 46.08,
+            "peak": 54.0
+          },
+          "vram_mib": {
+            "mean": 2294.78,
+            "peak": 2294.78
+          },
+          "busy_pct": {
+            "mean": 51.74,
+            "peak": 98.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 38.55,
+            "peak": 57.0
+          },
+          "edge_c": {
+            "mean": 44.68,
+            "peak": 46.0
+          },
+          "junction_c": {
+            "mean": 48.18,
+            "peak": 50.0
+          },
+          "vram_mib": {
+            "mean": 2400.91,
+            "peak": 2400.92
+          },
+          "busy_pct": {
+            "mean": 48.11,
+            "peak": 90.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 23.37,
+            "peak": 23.66
+          },
+          "edge_c": {
+            "mean": 53.0,
+            "peak": 53.0
+          },
+          "vram_mib": {
+            "mean": 62.0,
+            "peak": 62.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.63,
+            "peak": 7.47
+          },
+          "edge_c": {
+            "mean": 42.53,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 10.17,
+            "peak": 10.95
+          },
+          "edge_c": {
+            "mean": 54.34,
+            "peak": 55.0
+          },
+          "vram_mib": {
+            "mean": 7.0,
+            "peak": 7.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.33,
+            "peak": 5.16
+          },
+          "edge_c": {
+            "mean": 33.95,
+            "peak": 34.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "7b_gtx1070_short",
+      "model": "/mnt/shared/models/qwen2.5-coder-7b/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+      "devices": "Vulkan3",
+      "ctx_size": "2048",
+      "tensor_split": null,
+      "ready": true,
+      "error": null,
+      "load_s": 13.01,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 97,
+        "prompt_ms": 2668.377,
+        "prompt_per_token_ms": 27.5090412371134,
+        "prompt_per_second": 36.35168493807285,
+        "predicted_n": 256,
+        "predicted_ms": 6741.448,
+        "predicted_per_token_ms": 26.437050980392158,
+        "predicted_per_second": 37.825701540677905
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.586.557 I llama_prepare_model_devices: using device Vulkan3 (NVIDIA GeForce GTX 1070) (0000:0f:00.0) - 8330 MiB free",
+        "0.00.923.447 I load_tensors: offloaded 29/29 layers to GPU",
+        "0.00.923.451 I load_tensors:   CPU_Mapped model buffer size =   292.36 MiB",
+        "0.00.923.452 I load_tensors:      Vulkan3 model buffer size =  4168.09 MiB",
+        "0.12.436.834 I llama_kv_cache:    Vulkan3 KV buffer size =   112.00 MiB",
+        "0.12.455.349 I sched_reserve:    Vulkan3 compute buffer size =   141.01 MiB",
+        "0.12.455.352 I sched_reserve: Vulkan_Host compute buffer size =    30.02 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 4.43,
+            "peak": 5.0
+          },
+          "edge_c": {
+            "mean": 42.77,
+            "peak": 45.0
+          },
+          "junction_c": {
+            "mean": 45.13,
+            "peak": 46.0
+          },
+          "vram_mib": {
+            "mean": 14.05,
+            "peak": 14.05
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 7.73,
+            "peak": 8.0
+          },
+          "edge_c": {
+            "mean": 49.83,
+            "peak": 51.0
+          },
+          "junction_c": {
+            "mean": 51.17,
+            "peak": 52.0
+          },
+          "vram_mib": {
+            "mean": 14.05,
+            "peak": 14.05
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 23.33,
+            "peak": 23.59
+          },
+          "edge_c": {
+            "mean": 53.0,
+            "peak": 53.0
+          },
+          "vram_mib": {
+            "mean": 62.0,
+            "peak": 62.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.62,
+            "peak": 7.42
+          },
+          "edge_c": {
+            "mean": 42.07,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 115.74,
+            "peak": 153.0
+          },
+          "edge_c": {
+            "mean": 50.2,
+            "peak": 54.0
+          },
+          "vram_mib": {
+            "mean": 4432.23,
+            "peak": 4441.0
+          },
+          "busy_pct": {
+            "mean": 80.57,
+            "peak": 100.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.36,
+            "peak": 4.63
+          },
+          "edge_c": {
+            "mean": 34.0,
+            "peak": 34.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "7b_vega0b_long",
+      "model": "/mnt/shared/models/qwen2.5-coder-7b/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+      "devices": "Vulkan2",
+      "ctx_size": "8192",
+      "tensor_split": null,
+      "ready": true,
+      "error": null,
+      "load_s": 28.06,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 2281,
+        "prompt_ms": 4524.991,
+        "prompt_per_token_ms": 1.983775098640947,
+        "prompt_per_second": 504.08940039880747,
+        "predicted_n": 256,
+        "predicted_ms": 6241.78,
+        "predicted_per_token_ms": 24.477568627450978,
+        "predicted_per_second": 40.853730826783384
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.547.844 I llama_prepare_model_devices: using device Vulkan2 (AMD Radeon RX Vega (RADV VEGA10)) (0000:0b:00.0) - 8161 MiB free",
+        "0.00.774.288 I load_tensors: offloaded 29/29 layers to GPU",
+        "0.00.774.292 I load_tensors:   CPU_Mapped model buffer size =   292.36 MiB",
+        "0.00.774.293 I load_tensors:      Vulkan2 model buffer size =  4168.09 MiB",
+        "0.27.381.768 I llama_kv_cache:    Vulkan2 KV buffer size =   448.00 MiB",
+        "0.27.394.182 I sched_reserve:    Vulkan2 compute buffer size =   147.01 MiB",
+        "0.27.394.186 I sched_reserve: Vulkan_Host compute buffer size =    36.02 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 170.38,
+            "peak": 181.0
+          },
+          "edge_c": {
+            "mean": 48.91,
+            "peak": 56.0
+          },
+          "junction_c": {
+            "mean": 62.24,
+            "peak": 69.0
+          },
+          "vram_mib": {
+            "mean": 4781.71,
+            "peak": 4782.62
+          },
+          "busy_pct": {
+            "mean": 89.59,
+            "peak": 100.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 6.97,
+            "peak": 7.0
+          },
+          "edge_c": {
+            "mean": 39.06,
+            "peak": 40.0
+          },
+          "junction_c": {
+            "mean": 40.88,
+            "peak": 41.0
+          },
+          "vram_mib": {
+            "mean": 14.05,
+            "peak": 14.05
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 23.56,
+            "peak": 23.87
+          },
+          "edge_c": {
+            "mean": 52.0,
+            "peak": 52.0
+          },
+          "vram_mib": {
+            "mean": 62.0,
+            "peak": 62.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.75,
+            "peak": 7.46
+          },
+          "edge_c": {
+            "mean": 42.0,
+            "peak": 42.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 9.12,
+            "peak": 9.6
+          },
+          "edge_c": {
+            "mean": 41.85,
+            "peak": 42.0
+          },
+          "vram_mib": {
+            "mean": 7.0,
+            "peak": 7.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.34,
+            "peak": 4.72
+          },
+          "edge_c": {
+            "mean": 33.97,
+            "peak": 34.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "7b_vega0b_short",
+      "model": "/mnt/shared/models/qwen2.5-coder-7b/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+      "devices": "Vulkan2",
+      "ctx_size": "2048",
+      "tensor_split": null,
+      "ready": true,
+      "error": null,
+      "load_s": 28.05,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 97,
+        "prompt_ms": 258.081,
+        "prompt_per_token_ms": 2.6606288659793815,
+        "prompt_per_second": 375.8509925178529,
+        "predicted_n": 256,
+        "predicted_ms": 6120.587,
+        "predicted_per_token_ms": 24.002301960784315,
+        "predicted_per_second": 41.66267059025547
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.559.582 I llama_prepare_model_devices: using device Vulkan2 (AMD Radeon RX Vega (RADV VEGA10)) (0000:0b:00.0) - 8161 MiB free",
+        "0.00.787.967 I load_tensors: offloaded 29/29 layers to GPU",
+        "0.00.787.985 I load_tensors:   CPU_Mapped model buffer size =   292.36 MiB",
+        "0.00.787.986 I load_tensors:      Vulkan2 model buffer size =  4168.09 MiB",
+        "0.27.389.038 I llama_kv_cache:    Vulkan2 KV buffer size =   112.00 MiB",
+        "0.27.402.277 I sched_reserve:    Vulkan2 compute buffer size =   141.01 MiB",
+        "0.27.402.280 I sched_reserve: Vulkan_Host compute buffer size =    30.02 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 178.9,
+            "peak": 181.0
+          },
+          "edge_c": {
+            "mean": 43.4,
+            "peak": 46.0
+          },
+          "junction_c": {
+            "mean": 56.6,
+            "peak": 61.0
+          },
+          "vram_mib": {
+            "mean": 4436.45,
+            "peak": 4436.45
+          },
+          "busy_pct": {
+            "mean": 96.4,
+            "peak": 99.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 7.0,
+            "peak": 7.0
+          },
+          "edge_c": {
+            "mean": 40.8,
+            "peak": 41.0
+          },
+          "junction_c": {
+            "mean": 41.95,
+            "peak": 42.0
+          },
+          "vram_mib": {
+            "mean": 14.05,
+            "peak": 14.05
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 24.03,
+            "peak": 24.2
+          },
+          "edge_c": {
+            "mean": 53.0,
+            "peak": 53.0
+          },
+          "vram_mib": {
+            "mean": 62.0,
+            "peak": 62.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.68,
+            "peak": 7.37
+          },
+          "edge_c": {
+            "mean": 42.0,
+            "peak": 42.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 9.21,
+            "peak": 10.17
+          },
+          "edge_c": {
+            "mean": 42.0,
+            "peak": 42.0
+          },
+          "vram_mib": {
+            "mean": 7.0,
+            "peak": 7.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.42,
+            "peak": 5.58
+          },
+          "edge_c": {
+            "mean": 33.75,
+            "peak": 34.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "7b_vega13_long",
+      "model": "/mnt/shared/models/qwen2.5-coder-7b/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+      "devices": "Vulkan4",
+      "ctx_size": "8192",
+      "tensor_split": null,
+      "ready": true,
+      "error": null,
+      "load_s": 14.02,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 2281,
+        "prompt_ms": 4339.98,
+        "prompt_per_token_ms": 1.9026654975887767,
+        "prompt_per_second": 525.5784588869074,
+        "predicted_n": 256,
+        "predicted_ms": 5154.614,
+        "predicted_per_token_ms": 20.214172549019604,
+        "predicted_per_second": 49.47024161266004
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.545.542 I llama_prepare_model_devices: using device Vulkan4 (AMD Radeon RX Vega (RADV VEGA10)) (0000:13:00.0) - 8161 MiB free",
+        "0.00.771.948 I load_tensors: offloaded 29/29 layers to GPU",
+        "0.00.771.951 I load_tensors:   CPU_Mapped model buffer size =   292.36 MiB",
+        "0.00.771.952 I load_tensors:      Vulkan4 model buffer size =  4168.09 MiB",
+        "0.12.972.904 I llama_kv_cache:    Vulkan4 KV buffer size =   448.00 MiB",
+        "0.12.985.438 I sched_reserve:    Vulkan4 compute buffer size =   147.01 MiB",
+        "0.12.985.440 I sched_reserve: Vulkan_Host compute buffer size =    36.02 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 4.9,
+            "peak": 5.0
+          },
+          "edge_c": {
+            "mean": 44.33,
+            "peak": 46.0
+          },
+          "junction_c": {
+            "mean": 46.37,
+            "peak": 47.0
+          },
+          "vram_mib": {
+            "mean": 14.05,
+            "peak": 14.05
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 169.7,
+            "peak": 182.0
+          },
+          "edge_c": {
+            "mean": 52.17,
+            "peak": 57.0
+          },
+          "junction_c": {
+            "mean": 71.57,
+            "peak": 80.0
+          },
+          "vram_mib": {
+            "mean": 4781.69,
+            "peak": 4782.62
+          },
+          "busy_pct": {
+            "mean": 92.6,
+            "peak": 100.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 23.34,
+            "peak": 23.63
+          },
+          "edge_c": {
+            "mean": 52.4,
+            "peak": 53.0
+          },
+          "vram_mib": {
+            "mean": 62.0,
+            "peak": 62.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.62,
+            "peak": 7.46
+          },
+          "edge_c": {
+            "mean": 42.0,
+            "peak": 42.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 9.16,
+            "peak": 9.97
+          },
+          "edge_c": {
+            "mean": 41.0,
+            "peak": 41.0
+          },
+          "vram_mib": {
+            "mean": 7.0,
+            "peak": 7.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.32,
+            "peak": 4.62
+          },
+          "edge_c": {
+            "mean": 33.93,
+            "peak": 34.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    },
+    {
+      "tag": "7b_vega13_short",
+      "model": "/mnt/shared/models/qwen2.5-coder-7b/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+      "devices": "Vulkan4",
+      "ctx_size": "2048",
+      "tensor_split": null,
+      "ready": true,
+      "error": null,
+      "load_s": 14.02,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 97,
+        "prompt_ms": 238.046,
+        "prompt_per_token_ms": 2.454082474226804,
+        "prompt_per_second": 407.48426774656997,
+        "predicted_n": 256,
+        "predicted_ms": 4964.998,
+        "predicted_per_token_ms": 19.47058039215686,
+        "predicted_per_second": 51.35953730494957
+      },
+      "finish": "length",
+      "placement": [
+        "0.00.538.078 I llama_prepare_model_devices: using device Vulkan4 (AMD Radeon RX Vega (RADV VEGA10)) (0000:13:00.0) - 8161 MiB free",
+        "0.00.765.490 I load_tensors: offloaded 29/29 layers to GPU",
+        "0.00.765.493 I load_tensors:   CPU_Mapped model buffer size =   292.36 MiB",
+        "0.00.765.494 I load_tensors:      Vulkan4 model buffer size =  4168.09 MiB",
+        "0.12.962.720 I llama_kv_cache:    Vulkan4 KV buffer size =   112.00 MiB",
+        "0.12.975.997 I sched_reserve:    Vulkan4 compute buffer size =   141.01 MiB",
+        "0.12.976.000 I sched_reserve: Vulkan_Host compute buffer size =    30.02 MiB"
+      ],
+      "sensors": {
+        "amd0b": {
+          "power_w": {
+            "mean": 5.81,
+            "peak": 6.0
+          },
+          "edge_c": {
+            "mean": 45.0,
+            "peak": 45.0
+          },
+          "junction_c": {
+            "mean": 48.06,
+            "peak": 49.0
+          },
+          "vram_mib": {
+            "mean": 14.05,
+            "peak": 14.05
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "amd13": {
+          "power_w": {
+            "mean": 179.69,
+            "peak": 181.0
+          },
+          "edge_c": {
+            "mean": 46.62,
+            "peak": 50.0
+          },
+          "junction_c": {
+            "mean": 63.81,
+            "peak": 69.0
+          },
+          "vram_mib": {
+            "mean": 4436.45,
+            "peak": 4436.45
+          },
+          "busy_pct": {
+            "mean": 96.31,
+            "peak": 99.0
+          }
+        },
+        "nvidia0": {
+          "power_w": {
+            "mean": 23.23,
+            "peak": 23.4
+          },
+          "edge_c": {
+            "mean": 52.0,
+            "peak": 52.0
+          },
+          "vram_mib": {
+            "mean": 62.0,
+            "peak": 62.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia1": {
+          "power_w": {
+            "mean": 4.68,
+            "peak": 7.37
+          },
+          "edge_c": {
+            "mean": 42.12,
+            "peak": 43.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia2": {
+          "power_w": {
+            "mean": 9.14,
+            "peak": 9.41
+          },
+          "edge_c": {
+            "mean": 41.06,
+            "peak": 42.0
+          },
+          "vram_mib": {
+            "mean": 7.0,
+            "peak": 7.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        },
+        "nvidia3": {
+          "power_w": {
+            "mean": 4.34,
+            "peak": 4.62
+          },
+          "edge_c": {
+            "mean": 34.0,
+            "peak": 34.0
+          },
+          "vram_mib": {
+            "mean": 4.0,
+            "peak": 4.0
+          },
+          "busy_pct": {
+            "mean": 0.0,
+            "peak": 0.0
+          }
+        }
+      }
+    }
+  ],
+  "isolated_chats": [
+    {
+      "name": "amd_isolated",
+      "devices": [
+        "Vulkan2",
+        "Vulkan4"
+      ],
+      "servers": [
+        {
+          "device": "Vulkan2",
+          "port": 18200,
+          "log": "/home/bryan/.local/state/llm_orchestration/mixed_vulkan_native/isolated_chats_20261202/amd_isolated_0.log",
+          "ready": true,
+          "exit": null
+        },
+        {
+          "device": "Vulkan4",
+          "port": 18201,
+          "log": "/home/bryan/.local/state/llm_orchestration/mixed_vulkan_native/isolated_chats_20261202/amd_isolated_1.log",
+          "ready": true,
+          "exit": null
+        }
+      ],
+      "answers": [
+        {
+          "wall_s": 6.291,
+          "finish": "length",
+          "sha256": "f2705d6b8af1f53d9aa9f16e556cdd8bd9322070dca47bada554047f7227ef6f",
+          "prefix": "Certainly! Below is a Python implementation of the merge sort algorithm. Merge sort is a divide-and-conquer algorithm th",
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 46,
+            "prompt_ms": 167.458,
+            "prompt_per_token_ms": 3.640391304347826,
+            "prompt_per_second": 274.6957446046173,
+            "predicted_n": 256,
+            "predicted_ms": 6121.518,
+            "predicted_per_token_ms": 24.00595294117647,
+            "predicted_per_second": 41.656334262187904
+          }
+        },
+        {
+          "wall_s": 5.123,
+          "finish": "length",
+          "sha256": "f2705d6b8af1f53d9aa9f16e556cdd8bd9322070dca47bada554047f7227ef6f",
+          "prefix": "Certainly! Below is a Python implementation of the merge sort algorithm. Merge sort is a divide-and-conquer algorithm th",
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 46,
+            "prompt_ms": 160.063,
+            "prompt_per_token_ms": 3.4796304347826084,
+            "prompt_per_second": 287.3868414311865,
+            "predicted_n": 256,
+            "predicted_ms": 4961.595,
+            "predicted_per_token_ms": 19.45723529411765,
+            "predicted_per_second": 51.3947631759545
+          }
+        }
+      ],
+      "pair_wall_s": 6.298
+    },
+    {
+      "name": "cross_isolated",
+      "devices": [
+        "Vulkan4",
+        "Vulkan0"
+      ],
+      "servers": [
+        {
+          "device": "Vulkan4",
+          "port": 18200,
+          "log": "/home/bryan/.local/state/llm_orchestration/mixed_vulkan_native/isolated_chats_20261202/cross_isolated_0.log",
+          "ready": true,
+          "exit": null
+        },
+        {
+          "device": "Vulkan0",
+          "port": 18201,
+          "log": "/home/bryan/.local/state/llm_orchestration/mixed_vulkan_native/isolated_chats_20261202/cross_isolated_1.log",
+          "ready": true,
+          "exit": null
+        }
+      ],
+      "answers": [
+        {
+          "wall_s": 5.138,
+          "finish": "length",
+          "sha256": "f2705d6b8af1f53d9aa9f16e556cdd8bd9322070dca47bada554047f7227ef6f",
+          "prefix": "Certainly! Below is a Python implementation of the merge sort algorithm. Merge sort is a divide-and-conquer algorithm th",
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 46,
+            "prompt_ms": 156.634,
+            "prompt_per_token_ms": 3.405086956521739,
+            "prompt_per_second": 293.6782563172747,
+            "predicted_n": 256,
+            "predicted_ms": 4979.522,
+            "predicted_per_token_ms": 19.52753725490196,
+            "predicted_per_second": 51.20973458898264
+          }
+        },
+        {
+          "wall_s": 5.108,
+          "finish": "length",
+          "sha256": "f2705d6b8af1f53d9aa9f16e556cdd8bd9322070dca47bada554047f7227ef6f",
+          "prefix": "Certainly! Below is a Python implementation of the merge sort algorithm. Merge sort is a divide-and-conquer algorithm th",
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 46,
+            "prompt_ms": 2750.215,
+            "prompt_per_token_ms": 59.787282608695655,
+            "prompt_per_second": 16.72596506091342,
+            "predicted_n": 256,
+            "predicted_ms": 2356.659,
+            "predicted_per_token_ms": 9.2418,
+            "predicted_per_second": 108.20402951805924
+          }
+        }
+      ],
+      "pair_wall_s": 5.138
+    }
+  ]
+}
