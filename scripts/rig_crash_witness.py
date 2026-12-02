@@ -22,6 +22,13 @@ def snapshot() -> dict:
     devices = amd()
     expected = {"amd:0000:0b:00.0", "amd:0000:13:00.0"}
     present = {device["id"] for device in devices}
+    sensor_faults = [
+        {"id": device["id"], "temperature_c": device.get("temperature_c"),
+         "power_w": device.get("power_w")}
+        for device in devices
+        if (device.get("temperature_c") is not None and device["temperature_c"] >= 250)
+        or (device.get("power_w") is not None and device["power_w"] >= 1000)
+    ]
     return {
         "schema": "rig-diagnostic-snapshot/1",
         "observed_at": utc_now(),
@@ -31,6 +38,7 @@ def snapshot() -> dict:
         "load_average": os.getloadavg(),
         "amd_devices": devices,
         "missing_amd_ids": sorted(expected - present),
+        "sensor_faults": sensor_faults,
     }
 
 
@@ -72,7 +80,12 @@ def watch(args: argparse.Namespace) -> int:
         except (OSError, subprocess.TimeoutExpired) as exc:
             row["reachable"] = False
             row["error"] = str(exc)[-500:]
+        snap = row.get("snapshot", {})
+        if snap.get("sensor_faults") or snap.get("missing_amd_ids"):
+            row["fault_stop"] = True
         write_record(args.output, row)
+        if row.get("fault_stop"):
+            return 0
         count += 1
         time.sleep(max(0, args.interval - (time.monotonic() - started)))
     return 0

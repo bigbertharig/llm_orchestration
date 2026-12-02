@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 ExecStart=/usr/bin/python3 /home/bryan/llm_orchestration/scripts/rig_crash_witness.py watch --host gpu --output /home/bryan/.local/state/llm_orchestration/amd_rig_witness.jsonl --interval 10
-Restart=always
+Restart=on-failure
 RestartSec=5
 
 [Install]
