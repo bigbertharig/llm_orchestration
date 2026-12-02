@@ -38,7 +38,7 @@ after the restart. There is currently no BMC or documented remote power path.
 
 The Pi user service `scripts/systemd/rig-amd-witness.service` is installed
 as `~/.config/systemd/user/rig-amd-witness.service`. It ran during the
-second incident below. It is now disabled and stopped until PSU repair.
+second incident below. It was disabled and stopped until the PSU replacement on 2026-12-02.
 The Pi user has lingering enabled, so an enabled service starts after a Pi reboot.
 Its normal interval is 10 seconds; high-resolution benchmark telemetry
 remains attached to each individual run.
@@ -92,7 +92,7 @@ The kernel log from 18:43 onward is saved on the Pi at
 `~/.local/state/llm_orchestration/incidents/2026-12-01/amd-fault-current-boot-kernel.log`.
 The dual-card endurance trial produced no completed round and must not be
 scored. Test containers were stopped, and both Pi witness services were
-stopped. The persistent service is disabled until the PSU is replaced.
+stopped. The persistent service was disabled until the PSU was replaced on 2026-12-02.
 
 The witness now marks out-of-range sensor readings or missing AMD IDs as
 a fault and exits after writing the sample. The unit uses
@@ -103,4 +103,14 @@ the kernel log. After hardware repair and a verified reboot, start it with:
 systemctl --user enable --now rig-amd-witness.service
 ```
 
-Do not resume AMD stress tests against the current failed power setup.
+The warning above applied to the failed two-PSU setup; replacement and resumed tests are documented below.
+
+## Replacement and resumed testing (2026-12-02)
+
+The user replaced the two-PSU arrangement with one 1600 W PSU and rebooted the rig. PCIe and driver inventory now show six NVIDIA cards (including two additional GTX 1060 6GB cards at 15:00.0 and 16:00.0) and both RX Vega 64s at 0b:00.0 and 13:00.0. The managed NVIDIA guard reported OK; both AMD cards had valid idle power and temperature. The Pi `rig-amd-witness.service` was enabled and restarted. During the subsequent AMD power-cap tests, 95 Pi witness samples remained reachable with neither missing AMD IDs nor sensor faults. All six NVIDIA cards remained visible after the tests. Test containers were removed.
+
+Both Vegas expose writable `/sys/bus/pci/devices/<PCI>/hwmon/hwmon*/power1_cap` in microwatts, with `power1_cap_default` and `power1_cap_max` of 220000000. Root wrote and verified 180 and 140 W caps on each card; all caps were restored to 220 W afterward. The setting is driver PPT, not a whole-system wattage limit. The 180 W setting preserved roughly 98% of Qwen3 8B decode speed on both cards while reducing measured GPU power by about 18%. See Benchmarking's `results/runtime_experiments/amd_power_cap_sweep_20261202/README.md` and 16 run receipts. A managed AMD adapter should own cap selection, validation, application and restoration; Benchmarking records cap and observed power only.
+
+The cards share PCI device/subsystem/revision IDs, VBIOS version, 64 active compute units, identical power-play table hash, and 8 GB VRAM. Yet Qwen3 8B decoded at about 39.2 tok/s on 0b:00.0 versus 49.2 tok/s on 13:00.0 at 220 W. During the same simultaneous run, the slower card peaked at 71 C edge / 90 C hotspot / 82 C memory and averaged 1525 MHz core; the faster peaked at 66 / 89 / 75 C and averaged 1458 MHz. Thus the warmer card was slower despite a higher core clock. Its PCIe upstream root path remained Gen 1 x1 during inference, versus Gen 2 x1 for the faster card; both GPU-facing links were Gen 3 x16. This is a possible riser/topology contribution, not a proven cause. A powered-off inspection of the slow card's fan, heatsink, seating, and riser followed by a repeated benchmark or physical swap would distinguish these causes better. There were no current-boot AER journal lines.
+
+These were short tests; no long endurance test has passed on the replacement PSU yet.
