@@ -69,6 +69,10 @@ cadence, dependency isolation, or maintainership. The versioned backend contract
 boundary, but three forks of the control plane would duplicate admission and recovery logic and invite
 different answers to the same hardware question.
 
+The [benchmark execution contract](BENCHMARKING_EXECUTION_CONTRACT.md) defines the
+read-only telemetry response now consumed by Benchmarking's runtime characterization.
+It does not grant a resource claim or launch AMD models.
+
 ## Porting another installation
 
 Supply site-private hosts, service identities, model paths, mounts, credentials, and safety limits.
