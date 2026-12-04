@@ -20,6 +20,13 @@ The durable load and depth receipts are under
 `/mnt/shared/plans/shoulders/benchmarking/results/runtime_experiments/qwen4_split_1m_20261204/`.
 The 1M layout remains an experimental Phase 9C recipe until useful depth and
 performance are validated and Benchmarking publishes its admission record.
+The validated 188416-token solo-3090 Phase 8 receipt showed 24017 MiB peak on a
+short probe and 24045 MiB at 90% depth. Its 28 MiB growth is recorded as a
+`depth_memory` observation for this GGUF and 24564 MiB card layout, giving the
+existing 128 MiB minimum safety margin in place of the uncalibrated 512 MiB
+fallback. With the corrected indexer KV count, live Manager fit still accepts
+that previously tested baseline at 188416 tokens. This calibration does not
+apply to a split-card layout.
 
 # Scheduling previews
 
