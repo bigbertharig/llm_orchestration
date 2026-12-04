@@ -1,12 +1,12 @@
 {
   "schema": "orchestration-model-library/1",
-  "source_sha256": "d99d294da047764064d3be0285814f2ab28c8a5b9991784b0422d2821e7724ca",
+  "source_sha256": "af5d5cea1437847f04ef36acab4dd508a91120848dfa89562b3aa66c2a11df8b",
   "registry": {
     "schema": "model-registry/1",
     "updated": "2026-11-06",
     "about": "Every model the rig has tested, with its archive GGUF, status, scheduling placement, and named profiles. The only place model settings are edited. models.catalog.json, model_tuning_profiles.json and custom_tasks/model_prompt_profiles.json are generated from this file by scripts/active/model_library.py.",
     "archive_root": "/mnt/shared/models",
-    "runtime_image": "llama-runtime:b11669",
+    "runtime_image": "llama-runtime:b12977",
     "runtime_image_note": "Default llama.cpp image for ordinary orchestration, remote mode and campaigns; Strata-only entries use their recorded Strata version and recipe. Upgrade the llama image with llm_orchestration shared/scripts/llama_runtime/upgrade_runtime.sh.",
     "catalog_defaults": {
       "schema_version": 1,
@@ -1650,13 +1650,12 @@
           },
           "interactive": {
             "runtime": {
-              "ctx_size": 16384,
+              "ctx_size": 32768,
               "batch_size": 64,
-              "parallel": 1,
-              "n_gpu_layers": 999
+              "parallel": 1
             },
             "extra_args": [],
-            "notes": "Interactive remote use (coder-30b); aligned with the validated GPU 0 single-chat 16K loading stage."
+            "notes": "Interactive remote use (coder-30b); runtime fields replace the default profile's."
           },
           "orchestration": {
             "runtime": {
@@ -1929,16 +1928,16 @@
               "chatbot"
             ],
             "runtime": {
-              "ctx_size": 16384,
-              "batch_size": 128,
-              "parallel": 1,
-              "n_gpu_layers": 999
+              "ctx_size": 65536,
+              "batch_size": 512,
+              "parallel": 1
             },
             "extra_args": [
               "--reasoning",
               "off"
             ],
-            "notes": "Interactive remote use (chat-27b); aligned with the validated GPU 0 single-chat 16K loading stage."
+            "tensor_split": "4,1",
+            "notes": "Interactive remote use (chat-27b); runtime fields replace the default profile's."
           },
           "orchestration": {
             "runtime": {
@@ -2625,6 +2624,62 @@
             }
           }
         }
+      },
+      "qwen4:35b-a3b": {
+        "loading_stage": {
+          "state": "ready_for_benchmark",
+          "runtime": "llama.cpp/b12977 (1579b02545274244eb159d204218d8dfab37baf0)",
+          "recipe": "RTX 3090 GPU0; Q4_K_M; llama.cpp b12977; all 41/41 layers offloaded; default one 16384-token slot; measured solo-card maximum 188416 tokens",
+          "default_context": 16384,
+          "context_limit": 188416,
+          "context_basis": "2026-12-04 managed context-bounds gate passed 8192..188416 on GPU0: results/model_context_bounds_qwen4_35b_a3b_g0_validated_20261204/terminal.json. At 188416, 10% and 90% final-answer recall passed (19208 and 180281 prompt tokens; 90% TTFT 84.0 s): results/runtime_experiments/qwen4_35b_a3b_capacity_g0_ctx188416_20261204.json. The 207616-token fit projection failed CUDA compute-buffer allocation before the tested 188416 cap was registered. GGUF trained context remains 1048576.",
+          "limits": "Ready for benchmarking on the solo 3090 through the validated 188416-token profile; the trained 1048576-token ceiling is not proven on this rig. Raw no-system-prompt litmus fenced JSON, while the registered system prompt and API JSON mode produced raw valid JSON. Phase 6 smoke: pipeline 6/6, code 49/50 base and 48/50 plus, reasoning 5/5 tasks; DROP flexible 0.70 and orchestration-tradeoff 0.667 merit full-suite review. The optional settings A/B was not run. Shared-worker chats and Strata are separate Phase 9 work."
+        },
+        "gguf": "qwen4-35b-a3b/Qwen4-35B-A3B-Q4_K_M.gguf",
+        "source_url": "https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/main/Qwen4-35B-A3B-Q4_K_M.gguf",
+        "status": "candidate",
+        "in_testing": true,
+        "schedule": {
+          "tier": 3,
+          "placement": "single_gpu",
+          "tags": [
+            "brain_candidate",
+            "moe"
+          ]
+        },
+        "profiles": {
+          "default": {
+            "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+            "inference": {
+              "temperature": 0.0,
+              "top_p": 1.0,
+              "max_tokens": 512
+            },
+            "runtime": {
+              "ctx_size": 16384,
+              "batch_size": 128,
+              "parallel": 1,
+              "n_gpu_layers": 999
+            },
+            "extra_args": [
+              "--reasoning",
+              "off"
+            ],
+            "tuning": {
+              "status": "untuned",
+              "last_tuned_at": null,
+              "benchmark_suite": "phase4"
+            },
+            "notes": "Qwen4 Q4_K_M onboarding. GGUF SHA-256 064e8f1ca0dd253ca8e6ee0120824aec43c005163654e69f7f770bf640197dea verified on rig; rig receipt /data/model-hotset/qwen4-35b-a3b/download_terminal.json. The model embeds a disk-backed lookup table; the 36.0 GB file size is not a VRAM requirement. 2026-12-04 b12977 onboarding: GPU0 default 16K, all 41 layers; 188416-token solo context passed 10%/90% recall. Smoke pipeline 6/6, HumanEval first-50 base 0.98/plus 0.96, flexible BBH 0.8963, GSM8K 1.0, DROP 0.70, strict IFEval 1.0. Raw litmus JSON was fenced; registered prompt fixes it.",
+            "context_bounds": {
+              "min": 8192,
+              "max": 1048576,
+              "max_basis": "gguf_train"
+            }
+          }
+        },
+        "model_size_bytes": 36007915136,
+        "ngram_size_bytes": 0
       }
     }
   },
@@ -4963,7 +5018,52 @@
       },
       "notes": "Two verified GGUF shards; model_size_bytes is shard 1 and ngram_size_bytes is shard 2. The manager sums them for total disk footprint. Strata placement is version- and pack-specific.",
       "_resolved_from": "Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf"
+    },
+    "Qwen4-35B-A3B-Q4_K_M.gguf": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 16384,
+        "batch_size": 128,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Qwen4 Q4_K_M onboarding. GGUF SHA-256 064e8f1ca0dd253ca8e6ee0120824aec43c005163654e69f7f770bf640197dea verified on rig; rig receipt /data/model-hotset/qwen4-35b-a3b/download_terminal.json. The model embeds a disk-backed lookup table; the 36.0 GB file size is not a VRAM requirement. 2026-12-04 b12977 onboarding: GPU0 default 16K, all 41 layers; 188416-token solo context passed 10%/90% recall. Smoke pipeline 6/6, HumanEval first-50 base 0.98/plus 0.96, flexible BBH 0.8963, GSM8K 1.0, DROP 0.70, strict IFEval 1.0. Raw litmus JSON was fenced; registered prompt fixes it."
+    },
+    "qwen4:35b-a3b": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 16384,
+        "batch_size": 128,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Qwen4 Q4_K_M onboarding. GGUF SHA-256 064e8f1ca0dd253ca8e6ee0120824aec43c005163654e69f7f770bf640197dea verified on rig; rig receipt /data/model-hotset/qwen4-35b-a3b/download_terminal.json. The model embeds a disk-backed lookup table; the 36.0 GB file size is not a VRAM requirement. 2026-12-04 b12977 onboarding: GPU0 default 16K, all 41 layers; 188416-token solo context passed 10%/90% recall. Smoke pipeline 6/6, HumanEval first-50 base 0.98/plus 0.96, flexible BBH 0.8963, GSM8K 1.0, DROP 0.70, strict IFEval 1.0. Raw litmus JSON was fenced; registered prompt fixes it.",
+      "_resolved_from": "Qwen4-35B-A3B-Q4_K_M.gguf"
     }
   },
-  "imported_at": "2026-11-30T07:14:56+00:00"
+  "imported_at": "2026-12-04T10:21:20+00:00"
 }

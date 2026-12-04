@@ -68,3 +68,22 @@ NVIDIA cards were temporarily reserved with a five-minute claim. A normal
 Qwen2.5 Coder 7B request with model, use, and 8K context chose Vega 3816,
 launched Vulkan, and reached Ready. The profile was unloaded and the
 temporary claim removed.
+
+## Post-CUDA-upgrade route check (2026-12-04)
+
+After promoting the separate NVIDIA CUDA image to `llama-runtime:b12977`
+and synchronizing the Pi catalog, both established managed AMD routes were
+checked without changing their runtime images. The Pi manager accepted the
+placements and retained `image: null` for Vulkan and CUDA+Vulkan so the rig
+selected its pinned route image.
+
+| Route | Managed result |
+|---|---|
+| AMD-only Vulkan | `qwen2.5-coder:7b` on Vega 3816 at 8192 context, load item `load-e103ad859324`; 29/29 layers offloaded, model/KV/compute buffers 4168/238/18 MiB on Vega; port 15250 answered `156`. The server fingerprint was `b12888-713fee7fb`. |
+| NVIDIA+AMD CUDA+Vulkan | `qwen2.5-coder:14b` on GPU 0 and Vega 3816 at 8192 context, load item `load-5e99d5a7866b`; `llama-mixed-runtime:20261202` selected, 49/49 layers offloaded with 7137 MiB measured on GPU 0 and 2079 MiB on Vega; port 11434 answered `156`. |
+| Guard and cleanup | Guard reported `ok` during both tests. Each managed unload released its lease; the final `rigctl leases` returned empty leases and claims. |
+
+The mixed 14B GGUF loaded slowly from shared storage. That load time is an
+I/O observation, not a CUDA image regression. These checks validate the
+current routing and lifecycle; they do not certify Qwen4 on AMD or a new
+mixed-runtime build.

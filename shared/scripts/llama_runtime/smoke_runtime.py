@@ -124,8 +124,15 @@ def smoke(image: str, model_id: str, registry: dict, config: dict) -> dict:
             raise RuntimeError("not ready")
         # Litmus from NEW_MODEL_INTEGRATION: a clean short answer. Catches builds where a model's
         # thinking leaks into content (b11669 changed --reasoning-budget 0 for Gemma 4).
+        # Thinking profiles can spend the first 64 tokens in reasoning.
+        # Keep the short-answer assertion, but allow enough output for a final answer.
+        reasoning_on = any(
+            r.get("extra_args", [])[i:i + 2] == ["--reasoning", "on"]
+            for i in range(len(r.get("extra_args", [])) - 1)
+        )
         chat = post("/v1/chat/completions", {"messages": [{"role": "user", "content": LITMUS}],
-                                             "max_tokens": 64, "temperature": 0})
+                                             "max_tokens": 512 if reasoning_on else 64,
+                                             "temperature": 0})
         post("/v1/completions", {"prompt": "Say OK", "max_tokens": 4})
         # The short litmus alone cannot catch the reported Mellum CUDA decode regression.
         if model_id == "mellum2.1:12b-a2.5b":

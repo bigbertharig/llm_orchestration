@@ -194,9 +194,18 @@ def preview(request: dict, *, library: Any, cards: list[dict], free: list[dict],
             strata = _strata(r, request, free, host_available)
             if strata["fits"]:
                 result = strata
+        tested_limit = int((r.get("loading_stage") or {}).get("context_limit") or 0)
+        catalog_limit = int((r.get("context_bounds") or {}).get("max") or result.get("n_ctx_train") or upper)
+        effective_basis = ("loading_stage.context_limit"
+                           if tested_limit and upper == tested_limit and tested_limit < catalog_limit
+                           else (r.get("context_bounds") or {}).get("max_basis", "gguf_train"))
         result.update(ubatch=kw["ubatch"], context_mode=mode,
                       context_bounds={"min": lower, "working": rt.get("ctx_size"), "max": upper,
-                                      "max_basis": (r.get("context_bounds") or {}).get("max_basis", "gguf_train")})
+                                      "max_basis": effective_basis})
+        if effective_basis == "loading_stage.context_limit" and result.get("ctx_limit") == "trained context":
+            result["ctx_limit"] = "tested context limit"
+            result["reason"] = result.get("reason", "").replace(
+                "limited by trained context", "limited by tested context limit")
         if chosen is None:
             result["chosen_by"] = ("policy: fastest fit at largest available context"
                                    if mode == "max" and policy == "fastest_fit" else

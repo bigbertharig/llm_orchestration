@@ -1053,6 +1053,31 @@
     },
     "qwen3.8-flash-next:q2_0": {
       "_alias_of": "Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf"
+    },
+    "Qwen4-35B-A3B-Q4_K_M.gguf": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 16384,
+        "batch_size": 128,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Qwen4 Q4_K_M onboarding. GGUF SHA-256 064e8f1ca0dd253ca8e6ee0120824aec43c005163654e69f7f770bf640197dea verified on rig; rig receipt /data/model-hotset/qwen4-35b-a3b/download_terminal.json. The model embeds a disk-backed lookup table; the 36.0 GB file size is not a VRAM requirement. 2026-12-04 b12977 onboarding: GPU0 default 16K, all 41 layers; 188416-token solo context passed 10%/90% recall. Smoke pipeline 6/6, HumanEval first-50 base 0.98/plus 0.96, flexible BBH 0.8963, GSM8K 1.0, DROP 0.70, strict IFEval 1.0. Raw litmus JSON was fenced; registered prompt fixes it."
+    },
+    "qwen4:35b-a3b": {
+      "_alias_of": "Qwen4-35B-A3B-Q4_K_M.gguf"
     }
   }
 }
