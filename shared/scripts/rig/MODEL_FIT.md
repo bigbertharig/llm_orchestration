@@ -8,6 +8,19 @@ Benchmarking owns the model status and tested load details. `active` models may 
 
 `rig fit-observation --row JSON` stores `load` and `load_failed` receipts in rig-local state for the next fit. Gateway also retains its own receipt copy for Benchmarking. The rig's calibration file is not a model-library source and is not committed. A fit preview changes no lease, claim, service, or GPU state.
 
+For Qwen4's hybrid attention, count both the ordinary attention K/V cache and its
+indexer key cache on each attention layer. The Qwen4-35B-A3B Q4_K_M GGUF has ten
+attention layers; at 1,048,576 tokens llama.cpp b12977 allocated 10,880 MiB of
+ordinary K/V plus 2,720 MiB of indexer keys, or 13,600 MiB total. The previous
+header estimate omitted the indexer keys. Split loads also reserve a compute
+buffer on each active GPU: the successful six-card 1M load reserved about 2,920
+MiB on five cards and 61 MiB on one card whose layers had no attention KV.
+Layer placement and compute buffers therefore matter alongside total free VRAM.
+The durable load and depth receipts are under
+`/mnt/shared/plans/shoulders/benchmarking/results/runtime_experiments/qwen4_split_1m_20261204/`.
+The 1M layout remains an experimental Phase 9C recipe until useful depth and
+performance are validated and Benchmarking publishes its admission record.
+
 # Scheduling previews
 
 `rig schedule-preview --request JSON` is the read-only multi-workload companion to `model-fit`.

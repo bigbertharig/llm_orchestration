@@ -191,10 +191,17 @@ def shape_from_header(meta: dict[str, Any], tensors: dict[str, int], model: str 
         is_attn = [il in attn_layers for il in range(n_layer)]
     else:
         is_attn = [True] * n_layer
+    # Qwen4's attention indexer keeps an additional q8_0 key cache. llama.cpp
+    # reports n_embd_head_k_all = attention.head_count_kv * indexer.key_length
+    # for this cache (256 values/token on the 35B-A3B GGUF); omitting it misses
+    # 2720 MiB at one million tokens across its ten attention layers.
+    indexer_key_len = int(k("attention.indexer.key_length", 0) or 0)
     kv_per_token = [0.0] * n_layer
     for il in range(n_layer):
         if is_attn[il] and il not in skipped:
-            kv_per_token[il] = float(head_kv[il] or 0) * (key_len + val_len) * KV_BYTES_PER_ELEM
+            kv_per_token[il] = float(head_kv[il] or 0) * (key_len + val_len + indexer_key_len) * KV_BYTES_PER_ELEM
+    if indexer_key_len:
+        notes.append(f"indexer key cache {indexer_key_len} values per KV head on attention layers")
 
     window = k("attention.sliding_window")
     pattern = k("attention.sliding_window_pattern")

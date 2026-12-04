@@ -29,6 +29,21 @@ def test_hybrid_and_next_token_layers(tmp_path):
     assert s.weights[8] == 0 and round(s.weights_mb) == 8 * 100 + 50
 
 
+def test_qwen4_indexer_key_cache_is_included_in_context_cost():
+    meta = {"general.architecture": "qwen4exp", "qwen4exp.block_count": 40,
+            "qwen4exp.context_length": 1048576, "qwen4exp.full_attention_interval": 4,
+            "qwen4exp.attention.head_count": 16, "qwen4exp.attention.head_count_kv": 2,
+            "qwen4exp.attention.key_length": 256, "qwen4exp.attention.value_length": 256,
+            "qwen4exp.attention.indexer.key_length": 128}
+    tensors = {f"blk.{i}.ffn_up.weight": MIB for i in range(40)}
+    s = fit.shape_from_header(meta, tensors, "qwen4")
+    per_attention_token = 2 * (256 + 256 + 128) * 34 / 32
+    assert s.kv_per_token[2] == 0
+    assert s.kv_per_token[3] == per_attention_token
+    assert sum(s.kv_per_token) == 10 * per_attention_token
+    assert round(sum(s.kv_per_token) * 1048576 / MIB) == 13600
+
+
 def test_sliding_window_layers_cap_their_kv(tmp_path):
     path = dense(tmp_path, n_layer=4, **{"llama.attention.sliding_window": 1024,
                                          "llama.attention.sliding_window_pattern": [1, 1, 1, 0]})
