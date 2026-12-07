@@ -18,6 +18,9 @@
 #include <string>
 #include <vector>
 
+static constexpr size_t MAX_MESSAGE_BYTES = 1024 * 1024;
+static constexpr int MAX_GENERATED_TOKENS = 4096;
+
 using json = nlohmann::json;
 using clock_type = std::chrono::steady_clock;
 extern "C" void llama_kv_chat_select(int first, int second);
@@ -233,8 +236,11 @@ int main(int argc, char **argv) {
         }
         const std::string message = body["message"].get<std::string>();
         const int max_tokens = body.value("max_tokens",64);
-        if (message.empty() || message.size() > 65536 || max_tokens < 1 || max_tokens > 512) {
-            reply(res,400,{{"error","message or max_tokens out of range"}}); return;
+        if (message.empty() || message.size() > MAX_MESSAGE_BYTES ||
+                max_tokens < 1 || max_tokens > MAX_GENERATED_TOKENS) {
+            reply(res,400,{{"error","message or max_tokens out of range"},
+                           {"max_message_bytes",MAX_MESSAGE_BYTES},
+                           {"max_generated_tokens",MAX_GENERATED_TOKENS}}); return;
         }
         std::shared_lock life(lifecycle);
         const std::string id = req.matches[1];
