@@ -1,6 +1,6 @@
 {
   "schema": "orchestration-model-library/1",
-  "source_sha256": "af5d5cea1437847f04ef36acab4dd508a91120848dfa89562b3aa66c2a11df8b",
+  "source_sha256": "e992436860298f29b4eec2913ac173cecaf2d3a3bd447270093c241049de5706",
   "registry": {
     "schema": "model-registry/1",
     "updated": "2026-11-06",
@@ -2676,6 +2676,13 @@
               "max": 1048576,
               "max_basis": "gguf_train"
             }
+          },
+          "tools_thinking": {
+            "extra_args": [
+              "--reasoning",
+              "on"
+            ],
+            "notes": "Provisional BFCL V4 native-tool variant on GPU0, llama.cpp b12977, 16K context: first 50 simple Python 48/50 versus 44/50 default, parallel 44/50 versus 31/50, irrelevance 37/50 versus 37/50. Same suite prompts, greedy requests, and 512-token output ceiling. BFCL suite time 251.8 s. Use only for tool-heavy work pending application checks; default remains reasoning off for instruction and coding tasks. Receipt: campaigns/qwen4_bfcl_reasoning_l50_20261205.json."
           }
         },
         "model_size_bytes": 36007915136,
@@ -5065,5 +5072,5 @@
       "_resolved_from": "Qwen4-35B-A3B-Q4_K_M.gguf"
     }
   },
-  "imported_at": "2026-12-04T10:21:20+00:00"
+  "imported_at": "2026-12-05T09:04:54+00:00"
 }
