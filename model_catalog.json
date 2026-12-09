@@ -1,7 +1,7 @@
 {
   "_comment": "Imported by tools/generate_profiles.py from the benchmarking model library. Do not edit; the Orchestration reads models only from here. Re-run the importer to take in new lessons.",
-  "source_sha256": "e992436860298f29b4eec2913ac173cecaf2d3a3bd447270093c241049de5706",
-  "registry_updated": "2026-11-06",
+  "source_sha256": "6cf6a4f8408ecba654a4252442935ed14db261a5eb28ee2609a742e4df2ab376",
+  "registry_updated": "2026-12-08",
   "roles_updated": "2026-11-27",
   "image": "llama-runtime:b12977",
   "models": {
@@ -3411,8 +3411,7 @@
       }
     },
     "qwen4:35b-a3b": {
-      "status": "candidate",
-      "in_testing": true,
+      "status": "active",
       "loading_stage": {
         "state": "ready_for_benchmark",
         "runtime": "llama.cpp/b12977 (1579b02545274244eb159d204218d8dfab37baf0)",
@@ -3430,12 +3429,11 @@
       "strata": null,
       "profiles": {
         "default": {
-          "in_testing": true,
           "schedule": {
             "tier": 3,
             "placement": "single_gpu",
             "tags": [
-              "brain_candidate",
+              "brain",
               "moe"
             ]
           },
@@ -3468,12 +3466,11 @@
           }
         },
         "tools_thinking": {
-          "in_testing": true,
           "schedule": {
             "tier": 3,
             "placement": "single_gpu",
             "tags": [
-              "brain_candidate",
+              "brain",
               "moe"
             ]
           },
@@ -16917,6 +16914,26 @@
         "runtime": null
       },
       {
+        "model": "qwen4:35b-a3b",
+        "status": "active",
+        "placement": "single_gpu",
+        "tier": 3,
+        "profiles": [
+          "default",
+          "tools_thinking"
+        ],
+        "roles": [],
+        "source_url": "https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/main/Qwen4-35B-A3B-Q4_K_M.gguf",
+        "superseded_by": null,
+        "scores": {},
+        "score_groups": {},
+        "pipeline": null,
+        "pipeline_tests": 0,
+        "pipeline_by_group": [],
+        "pipeline_evidence": {},
+        "runtime": null
+      },
+      {
         "model": "smollm3:3b",
         "status": "active",
         "placement": "single_gpu",
@@ -20072,26 +20089,6 @@
             }
           }
         },
-        "runtime": null
-      },
-      {
-        "model": "qwen4:35b-a3b",
-        "status": "candidate",
-        "placement": "single_gpu",
-        "tier": 3,
-        "profiles": [
-          "default",
-          "tools_thinking"
-        ],
-        "roles": [],
-        "source_url": "https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/main/Qwen4-35B-A3B-Q4_K_M.gguf",
-        "superseded_by": null,
-        "scores": {},
-        "score_groups": {},
-        "pipeline": null,
-        "pipeline_tests": 0,
-        "pipeline_by_group": [],
-        "pipeline_evidence": {},
         "runtime": null
       },
       {
