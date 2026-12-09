@@ -940,7 +940,8 @@ def status_payload() -> dict:
     g = gpu_check()
     profiles = [
         {"id": pid, **{k: e.get(k) for k in ("model", "port", "gpus", "ctx_size", "state", "since", "from", "lease",
-                                            "backend", "runtime_backend", "runtime_devices", "fit", "upstream_model")}}
+                                            "backend", "runtime_backend", "runtime_devices", "accelerator_mapping",
+                                            "fit", "upstream_model")}}
         for pid, e in st.get("profiles", {}).items()
     ]
     return {
