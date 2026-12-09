@@ -313,17 +313,38 @@ class Manager:
                 "chat_reservations": [{"name": claim.get("name"), "model": claim.get("model"),
                                        "gpu_ids": claim.get("gpu_ids") or []} for claim in chat_claims]}
 
-    async def prepare_chat_profile(self, profile_id: str, profile: dict) -> dict:
+    async def prepare_chat_profile(self, profile_id: str, profile: dict,
+                                   context_tokens: int | None = None) -> dict:
         """Prepare one published chat profile without starting a cold load over existing work."""
+        if context_tokens is not None and (
+                type(context_tokens) is not int or not 4096 <= context_tokens <= 262144):
+            raise ManagerError(400, "context_tokens must be an integer from 4096 through 262144")
         availability = await self.chat_availability(profile_id)
         if availability["busy"]:
             raise ManagerError(409, "rig busy: " + availability["reason"], rig_busy=True)
-        port = await self.rig.ensure_ready(profile_id, start=lambda: self.load_profile(profile_id, profile))
+        if context_tokens is not None and availability["requested_ready"]:
+            observed = await self.observe(fresh=True)
+            current = ((observed.get("profiles") or {}).get(profile_id) or {}).get("ctx_size")
+            if type(current) is not int or current < context_tokens:
+                raise ManagerError(
+                    409,
+                    "ready profile has less context than the admitted job; select another ready route",
+                    context_capacity_exhausted=True,
+                    requested_context_tokens=context_tokens,
+                    available_context_tokens=current,
+                )
+        port = await self.rig.ensure_ready(
+            profile_id,
+            start=lambda: self.load_profile(profile_id, profile, context_tokens=context_tokens),
+        )
         obs = await self.observe(fresh=True)
         ready = (obs.get("profiles") or {}).get(profile_id) or {}
         if (ready.get("state") != "ready" or ready.get("model") != profile.get("model")
                 or ready.get("port") != port):
             raise ManagerError(409, "loaded profile no longer matches the chosen model")
+        if context_tokens is not None and int(ready.get("ctx_size") or 0) < context_tokens:
+            raise ManagerError(409, "loaded profile did not satisfy admitted job context",
+                               context_capacity_exhausted=True)
         return {"profile": profile_id, "state": "ready", "port": port,
                 "context_length": ready.get("ctx_size"), "gpu_ids": ready.get("gpus") or []}
 
@@ -745,7 +766,8 @@ class Manager:
     # ------------------------------------------------------------------ interactive profiles
 
     async def load_profile(self, profile_id: str, profile: dict, claim: str | None = None,
-                           gpu_ids: list[int] | None = None) -> None:
+                           gpu_ids: list[int] | None = None,
+                           context_tokens: int | None = None) -> None:
         """Load a published profile and wait for it to serve. A profile names no cards: it is planned like any
         model load (the fit picks the cards from what is free and what the history says, and the largest
         context that fits, at least the profile's ctx_size), under the profile's own id so the gateway's
@@ -755,8 +777,9 @@ class Manager:
         load keeps going on the rig, with its lease.
         """
         use = profile.get("use", "chat")
-        fit_kw = {"profile": profile.get("registry_profile"), "ctx": None, "gpu_ids": gpu_ids,
-                  "ctx_min": int(profile.get("ctx_size") or fit.CTX_MIN_DEFAULT),
+        fit_kw = {"profile": profile.get("registry_profile"), "ctx": context_tokens, "gpu_ids": gpu_ids,
+                  "ctx_min": (context_tokens if context_tokens is not None
+                              else int(profile.get("ctx_size") or fit.CTX_MIN_DEFAULT)),
                   "context_mode": "max" if use == "chat" else "working"}
         plan_ = await self.fit_model(profile["model"], claim=claim, use=use,
                                      requester=profile_id, **fit_kw)

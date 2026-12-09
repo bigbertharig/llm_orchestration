@@ -42,6 +42,9 @@ class Manager:
     async def chat_availability(self):
         return {'ready_profiles': []}
 
+    async def prepare_chat_profile(self, profile, spec, context_tokens=None):
+        return {'profile': profile, 'context_length': context_tokens}
+
 @pytest.fixture
 def runtime(tmp_path, monkeypatch):
     monkeypatch.setattr(models, 'catalog', lambda: {'models': {'qwen3.6:35b-a3b-xl': {'status': 'active'}}})
@@ -83,6 +86,14 @@ def test_stale_offer_cannot_select_unapproved_runtime(runtime):
     with pytest.raises(ManagerError, match='Unknown local chat offer'):
         asyncio.run(chat.switch('unreviewed', 'a'))
     assert manager.rig.calls == []
+
+
+def test_shared_context_refuses_job_admission_above_its_capacity(runtime):
+    chat, manager, _ = runtime
+    with pytest.raises(ManagerError, match='cannot satisfy'):
+        asyncio.run(chat.prepare('shared-35b', 'a', context_tokens=16384))
+    admitted = asyncio.run(chat.prepare('shared-35b', 'a', context_tokens=8192))
+    assert admitted['context_length'] == 8192
 
 
 def test_compact_resets_only_owned_context_without_releasing_placement(runtime):

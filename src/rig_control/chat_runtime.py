@@ -52,11 +52,15 @@ class ChatRuntime:
         profiles = available.get('ready_profiles', [])
         return profiles + ([shared] if shared else []), profiles, shared, service
 
-    async def prepare(self, profile, owner):
+    async def prepare(self, profile, owner, context_tokens=None):
         if profile not in self.offers():
             raise ManagerError(404, 'Unknown local chat offer')
+        if context_tokens is not None and (
+                type(context_tokens) is not int or not 4096 <= context_tokens <= 262144):
+            raise ManagerError(400, 'context_tokens must be an integer from 4096 through 262144')
         if profile not in SHARED_PROFILES:
-            return await self.manager.prepare_chat_profile(profile, self.profiles()[profile])
+            return await self.manager.prepare_chat_profile(
+                profile, self.profiles()[profile], context_tokens=context_tokens)
         if not isinstance(owner, str) or not owner or len(owner) > 128:
             raise ManagerError(400, 'A bounded chat owner identity is required')
         async with self.lock:
@@ -98,6 +102,11 @@ class ChatRuntime:
             row = chats.get(chat)
             if not row:
                 raise ManagerError(502, 'Shared context missing after admission')
+            if context_tokens is not None and int(row.get('context_cap') or 0) < context_tokens:
+                raise ManagerError(422, 'shared chat cannot satisfy the admitted job context',
+                                   context_capacity_exhausted=True,
+                                   requested_context_tokens=context_tokens,
+                                   available_context_tokens=row.get('context_cap'))
             return {'profile': profile, 'state': 'ready', 'context_length': row.get('context_cap'),
                     'gpu_ids': [row['gpu']], 'route': spec['prefix'] + chat, 'chat_id': chat,
                     'instance_id': instance, 'used_tokens': row.get('used_tokens', 0),
