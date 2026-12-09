@@ -1,4 +1,4 @@
-"""AMD card discovery for explicit managed loads.
+"""AMD accelerator discovery for explicit managed loads.
 
 The legacy rig API uses integer GPU IDs. AMD IDs occupy a disjoint range and are
 derived from PCI BDF, so NVIDIA indices never alias an AMD lease. The PCI address
@@ -30,11 +30,14 @@ def amd_cards(sysfs_root: Path = Path("/sys/bus/pci/devices")) -> list[dict]:
             used = int((device / "mem_info_vram_used").read_text())
             pci = device.name.lower()
             chip = (device / "device").read_text().strip()
-            cards.append({"index": amd_index(pci), "uuid": "amd-pci:" + pci,
+            device_id = amd_index(pci)
+            capacity_mb = total // 1048576
+            cards.append({"device_id": device_id, "index": device_id, "uuid": "amd-pci:" + pci,
                           "vendor": "amd", "name": "AMD GPU " + chip,
                           "bus": pci.removeprefix("0000:"),
                           "pci_bus": pci, "render_node": "/dev/dri/" + render_nodes[0].name,
-                          "total_mb": total // 1048576, "used_mb": used // 1048576,
+                          "capacity_mb": capacity_mb, "total_mb": capacity_mb,
+                          "used_mb": used // 1048576, "runtime_backends": ["vulkan"],
                           "link_gen": None, "link_width": None,
                           "root_port": None, "via": []})
         except (OSError, ValueError):

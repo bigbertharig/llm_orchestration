@@ -40,6 +40,7 @@ import hw_guard  # noqa: E402  (rig-side power/thermal/memory guard and load adm
 import hw_plan  # noqa: E402  (active controller + queue of what to do next; rig-plan.service works through it)
 import hw_loadlog  # noqa: E402  (what a load actually got: llama.cpp fit projection, offload, ctx, buffers)
 import accelerator_inventory  # noqa: E402  (AMD PCI and render-node discovery)
+import accelerator_policy  # noqa: E402  (generic capability and runtime-device mapping)
 import hw_power  # noqa: E402  (rig-local power policy)
 import model_fit  # noqa: E402  (rig-owned model memory and placement fit)
 import schedule_preview  # noqa: E402  (read-only workload placement alternatives)
@@ -557,12 +558,13 @@ def launch_profile(p: dict, gpus: list[int], port: int, lease: str | None = None
     selected = {card["index"]: card for card in gpu_check()["visible"]}
     if any(g not in selected for g in gpus):
         raise RigError("selected GPU disappeared before launch", EXIT_NO_CAPACITY)
-    cards = [selected[g] for g in gpus]
-    nvidia = [card for card in cards if card.get("vendor", "nvidia") != "amd"]
-    amd = [card for card in cards if card.get("vendor") == "amd"]
+    cards = accelerator_policy.normalize_all(selected[g] for g in gpus)
     backend = p.get("runtime_backend", "cuda")
-    if backend == "cuda" and amd or backend == "vulkan" and nvidia or backend == "cuda_vulkan" and not (amd and nvidia):
-        raise RigError(f"{backend} runtime does not match selected accelerator vendors")
+    try:
+        mapping = accelerator_policy.runtime_mapping(cards, backend)
+    except accelerator_policy.AcceleratorPolicyError as exc:
+        raise RigError(str(exc)) from exc
+    amd = [card for card in cards if card.get("vendor") == "amd"]
     if amd:
         rules = hw_power.load_rules()
         power_cards = {card["pci_bus"]: card for card in hw_power.amd_cards()}
@@ -570,14 +572,7 @@ def launch_profile(p: dict, gpus: list[int], port: int, lease: str | None = None
             power = power_cards.get(card["pci_bus"])
             if power is None or abs(power["limit_w"] - hw_power.planned_amd(power, rules)) >= 0.5:
                 raise RigError(f"AMD power cap unavailable or off plan on {card['pci_bus']}", EXIT_LOCKED)
-    cuda_ids = [str(card["index"]) for card in nvidia]
-    amd_order = sorted(amd, key=lambda card: card["pci_bus"])
-    runtime_devices = []
-    for card in cards:
-        if card.get("vendor") == "amd":
-            runtime_devices.append("Vulkan" + str(amd_order.index(card)))
-        else:
-            runtime_devices.append("CUDA" + str(nvidia.index(card)))
+    cuda_ids = [str(device_id) for device_id in mapping["cuda_device_ids"]]
     image = p.get("image")
     if backend == "vulkan":
         image = image or "ghcr.io/ggml-org/llama.cpp@sha256:7c03885f657cc7a4bdf0202f57fde8d5419ab3f1ce409a3a2d631cd689778660"
@@ -586,13 +581,13 @@ def launch_profile(p: dict, gpus: list[int], port: int, lease: str | None = None
     cmd = [
         str(RUN_RUNTIME), "--name", name, "--model", p["gguf_path"],
         "--port", str(port), "--gpus", "device=" + ",".join(cuda_ids) if cuda_ids else "none",
-        "--runtime-devices", ",".join(runtime_devices),
+        "--runtime-devices", ",".join(mapping["runtime_devices"]),
         "--managed-gpu-ids", ",".join(map(str, gpus)),
         "--ctx-size", str(p["ctx_size"]), "--batch-size", str(p["batch_size"]),
         "--parallel", str(p["parallel"]), "--memory-limit", REMOTE_MEMORY_LIMIT,
     ]
-    for card in amd:
-        cmd += ["--render-node", card["render_node"]]
+    for render_node in mapping["render_nodes"]:
+        cmd += ["--render-node", render_node]
     if image:
         cmd += ["--image", image]
     if p.get("allow_partial_offload"):
@@ -719,17 +714,20 @@ def claim_remote(requested: list[str], force: bool, placement: dict | None = Non
     for pid, gpus, port in plan:
         p = profiles[pid]
         say(f"  loading {pid} ({p['model']}) on GPU {gpus} -> :{port}")
+        visible = {card["index"]: card for card in g["visible"]}
+        try:
+            accelerator_map = accelerator_policy.runtime_mapping(
+                [visible[device_id] for device_id in gpus], p.get("runtime_backend", "cuda"))
+        except (KeyError, accelerator_policy.AcceleratorPolicyError) as exc:
+            raise RigError(f"cannot map selected accelerators: {exc}") from exc
         # Recorded before the launch: run_runtime.sh waits for the rig load lock and returns only once
         # the model serves, and observers (the Pi manager) need to see the load while it waits.
         loaded[pid] = {"model": p["model"], "port": port, "gpus": gpus, "ctx_size": p["ctx_size"],
                        "state": "loading", "container": REMOTE_CONTAINER_PREFIX + pid,
                        "backend": p.get("backend", "llama"),
-                       "runtime_backend": p.get("runtime_backend", "cuda"),
-                       "runtime_devices": [
-                           ("Vulkan" + str(sorted([x for x in gpus if x >= accelerator_inventory.AMD_ID_BASE]).index(g))
-                            if g >= accelerator_inventory.AMD_ID_BASE else
-                            "CUDA" + str([x for x in gpus if x < accelerator_inventory.AMD_ID_BASE].index(g)))
-                           for g in gpus],
+                       "runtime_backend": accelerator_map["runtime_backend"],
+                       "runtime_devices": accelerator_map["runtime_devices"],
+                       "accelerator_mapping": accelerator_map["receipt"],
                        "since": now_iso(),
                        "from": caller(), "lease": (placement or {}).get("lease"),
                        **({"spec": True, "tensor_split": p.get("tensor_split"),

@@ -17,3 +17,5 @@ def test_amd_discovery_uses_pci_identity_and_render_node(tmp_path):
     assert card["uuid"] == "amd-pci:0000:13:00.0"
     assert card["render_node"] == "/dev/dri/renderD135"
     assert (card["total_mb"], card["used_mb"]) == (8192, 2048)
+    assert (card["device_id"], card["capacity_mb"]) == (card["index"], card["total_mb"])
+    assert card["runtime_backends"] == ["vulkan"]

@@ -4,6 +4,12 @@
 
 Gateway selects a model for work and checks its own imported library before making the call. It compares the returned source hash with its local projection and refuses a mismatched revision. Gateway may reserve capacity for queued work and ask the rig for another fit with `exclude_gpu_ids`. `assume_idle=true` gives an empty-rig capacity preview for waiting policy; it never authorizes a load. The rig chooses the actual card layout and returns a specific refusal when it cannot fit.
 
+Fit and launch use accelerator capabilities rather than branching on NVIDIA/AMD IDs. Legacy
+`gpu_ids` remain the external name for compatibility. After selection, the rig derives the required
+runtime (`cuda`, `vulkan`, or `cuda_vulkan`) and one ordered runtime-device map. That order is also
+the tensor-split order; CUDA exposure and Vulkan render nodes are generated from the same map. A
+runtime/backend mismatch is refused before a container starts.
+
 Benchmarking owns the model status and tested load details. `active` models may serve routine Chat and worker requests. `candidate` models can be fit and loaded for explicit benchmarking but are excluded from routine use. A Strata offer also needs `strata.validated_gpu_ids` in the library; the rig only offers those tested cards. Other rigs must validate their own layout before updating that field. The imported library snapshot remains usable if Benchmarking is temporarily unavailable.
 
 `rig fit-observation --row JSON` stores `load` and `load_failed` receipts in rig-local state for the next fit. Gateway also retains its own receipt copy for Benchmarking. The rig's calibration file is not a model-library source and is not committed. A fit preview changes no lease, claim, service, or GPU state.

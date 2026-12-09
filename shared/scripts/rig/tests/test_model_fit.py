@@ -156,6 +156,18 @@ class ModelFitTests(unittest.TestCase):
         self.assertEqual(result["gpus"], [0, 3816])
         self.assertEqual(result["runtime_backend"], "cuda_vulkan")
 
+    def test_backend_follows_declared_capability_instead_of_vendor_branch(self):
+        shape = fit.Shape("m", "llama", 16384, 8, [1024**3], [1024.0],
+                          [None], [0], 0, 0)
+        card = {"device_id": 77, "capacity_mb": 8192, "used_mb": 0,
+                "vendor": "future-vendor", "runtime_backends": ["vulkan"]}
+        with patch.object(fit, "shape_for", return_value=shape):
+            result = model_fit.preview({"model": "m", "use": "benchmark", "gpu_ids": [77]},
+                                       library=Library(), cards=[card], free=[card],
+                                       unavailable={}, host_available=8192)
+        self.assertEqual(result["gpus"], [77])
+        self.assertEqual(result["runtime_backend"], "vulkan")
+
     def test_excluded_card_is_not_chosen_for_alternative_fit(self):
         shape = fit.Shape("m", "llama", 16384, 8, [1024**3], [1024.0],
                           [None], [0], 0, 0)

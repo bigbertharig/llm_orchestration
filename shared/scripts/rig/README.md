@@ -13,6 +13,8 @@ hardware. It keeps working when the controller or the network is gone.
 | `hw_state.py` | the GPU lease and claim record (rig-local `shared/brain/hw/gpus/`), A claim may cover busy cards (a split reserving its cards while it waits). Every claim has a TTL (default 10 minutes, maximum 1 hour) and belongs to the current rig boot. Long-running owners renew claims; expired or previous-boot claims are dropped and logged in `gpus/claims_expired.log` (Orchestration CONTROL_PLANE.md, "Reservations") |
 | `hw_guard.py` | always-on power, thermal and memory guard (`rig-guard.service`) and load admission |
 | `hw_loadlog.py` | what a load actually got, from llama-server's startup log: llama.cpp's fit projection per card, layers offloaded, context, buffers per card |
+| `accelerator_inventory.py` | physical AMD discovery and stable PCI-derived legacy IDs |
+| `accelerator_policy.py` | vendor-neutral accelerator records and the ordered mapping from rig IDs to container CUDA/Vulkan devices |
 | `hw_power.py` | Generic NVIDIA and AMD power-cap application from the installed rig-local `brain/hw/power.json` profile; NVIDIA managed loads re-check their selected caps |
 | `hw_plan.py` | the active controller and the plan queue (rig-local `brain/hw/plan.json`); `rig-plan.service` works through it |
 | `systemd/` | units: `rig-boot`, `rig-guard`, `rig-plan`, `rig-power`, `rig-performance-tune`, the stack modes; `earlyoom.default` (tracked `/etc/default/earlyoom`) |
@@ -25,6 +27,13 @@ hardware. It keeps working when the controller or the network is gone.
 2. the guard must read ok (`hw_guard.py admit`), checked with the lock held;
 3. host prompt cache off unless the caller asks (`--cache-ram`, floor 0);
 4. every load is logged with its lease, or `no-lease`, in `brain/hw/lease_audit.log` (audit only).
+
+NVIDIA-only, AMD-only, and mixed loads share one accelerator mapping path. Inventory rows expose
+generic `device_id`, `capacity_mb`, and `runtime_backends` fields while retaining the existing
+`index`, `total_mb`, and `gpu_ids` wire contract. The mapping preserves the model-fit/tensor-split
+order and derives container-local `CUDA0` / `Vulkan0` names, NVIDIA exposure IDs, and AMD render-node
+order together. An explicit hardware selection from Benchmarking still bypasses automatic ranking,
+but not capability, fit, admission, power, or safety checks.
 
 ## Controller and plan
 
@@ -64,7 +73,7 @@ sets GTX 1060s to 100 W, the RTX 3090 Ti to 350 W, and RX Vega 64s to 180 W.
 Other cards keep their factory caps. `hw_power.py show` lists current and
 planned limits. `run_runtime.sh` checks NVIDIA caps for every managed load,
 re-applies once if a selected card is off plan, and refuses the load if it
-still is. AMD per-load checks await the managed AMD adapter.
+still is. Managed AMD loads re-check their selected cards against the same installed power policy.
 
 | Level | Loads | Running work |
 |---|---|---|

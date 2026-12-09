@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import fit
+import accelerator_policy
 
 
 PROFILE_BY_USE = {"benchmark": "default", "chat": "interactive", "worker": "orchestration"}
@@ -114,6 +115,11 @@ def preview(request: dict, *, library: Any, cards: list[dict], free: list[dict],
     """Return a fit proposal; lease acquisition still rechecks admission atomically."""
     if not isinstance(request, dict):
         raise ModelFitError("invalid", "model fit request must be an object")
+    try:
+        cards = accelerator_policy.normalize_all(cards)
+        free = accelerator_policy.normalize_all(free)
+    except accelerator_policy.AcceleratorPolicyError as exc:
+        raise ModelFitError("invalid", str(exc)) from exc
     count = _int(request, "cards")
     ids = request.get("gpu_ids")
     if ids is not None and (not isinstance(ids, list) or not ids or
@@ -214,11 +220,13 @@ def preview(request: dict, *, library: Any, cards: list[dict], free: list[dict],
                                    "rig: measured response speed" if result.get("performance_basis") else
                                    "policy: fastest available fit" if policy == "fastest_fit" else
                                    "policy: smallest available fit")
-    selected_vendors = {card.get("vendor") or "nvidia" for card in cards
-                        if card["index"] in result.get("gpus", [])}
-    if result.get("backend") != "strata" and selected_vendors:
-        result["runtime_backend"] = ("cuda_vulkan" if len(selected_vendors) > 1 else
-                                     "vulkan" if "amd" in selected_vendors else "cuda")
+    selected_cards = [card for device_id in result.get("gpus", []) for card in cards
+                      if card["device_id"] == device_id]
+    if result.get("backend") != "strata" and selected_cards:
+        try:
+            result["runtime_backend"] = accelerator_policy.backend_for(selected_cards)
+        except accelerator_policy.AcceleratorPolicyError as exc:
+            raise ModelFitError("invalid", str(exc)) from exc
     result.update(registry_profile=r["profile"], status=r["status"], use=request.get("use", "benchmark"),
                   gguf_path=r["gguf_path"], placement_policy=policy,
                   source_sha256=snapshot["source_sha256"])
