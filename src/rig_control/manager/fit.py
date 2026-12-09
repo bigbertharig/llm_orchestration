@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from typing import Any, BinaryIO
 
 from . import observations
+from .device_policy import normalize_devices, runtime_overhead_mb
 
 MIB = 1 << 20
 KV_BYTES_PER_ELEM = 34 / 32  # q8_0: 32 values in 34 bytes
@@ -432,13 +433,13 @@ def plan(s: Shape, cards: list[dict[str, Any]], *, ctx: int | None = None, ctx_m
     ctx: an exact context that must fit; None: the largest that fits between ctx_min and ctx_max
     (default: the model's trained context). Returns {fits, ctx, tensor_split, cards[], reason, ...}.
     """
-    cards = sorted(cards, key=lambda c: c["index"])
+    cards = sorted(normalize_devices(cards), key=lambda c: c["runtime_ordinal"])
     if margin_mb < 0:
         margin_mb = growth_margin_mb(s, cards)
     n_cards = len(cards)
     gpus = [int(c["index"]) for c in cards]
     free = [float(c["total_mb"]) - float(c.get("used_mb", 0)) for c in cards]
-    over = [overhead_mb(int(c["total_mb"])) for c in cards]
+    over = [runtime_overhead_mb(c, overhead_mb) for c in cards]
     top = min(ctx_max or s.n_ctx_train or 131072, s.n_ctx_train or 1 << 30)
     # A context that ran out of memory on cards like these caps the largest-that-fits plan (not an exact request).
     ceiling = failed_ceiling(s, ubatch, [int(c["total_mb"]) for c in cards])

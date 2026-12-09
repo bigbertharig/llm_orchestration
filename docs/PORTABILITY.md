@@ -89,4 +89,33 @@ Benchmarking registry. The independent `rig-control` service also serves local
 requests. The November 25 Pi/GPU handoff passed live NVIDIA loading and recovery.
 See [standalone operations](STANDALONE.md) and the [control-plane guide](CONTROL_PLANE.md).
 
-Experimental AMD Vulkan bringup passed on 2026-12-01. Explicit managed AMD and CUDA/Vulkan lifecycle loads passed on 2026-12-02; automatic Manager fit and offers remain NVIDIA-only. See [the live bringup receipt](AMD_VULKAN_BRINGUP_20261201.md) and [managed lifecycle checks](MANAGED_AMD_LIFECYCLE_20261202.md).
+Experimental AMD Vulkan bringup passed on 2026-12-01. Explicit managed AMD and CUDA/Vulkan lifecycle
+loads passed on 2026-12-02, followed by automatic AMD fallback and mixed-runtime fit checks. See
+[the live bringup receipt](AMD_VULKAN_BRINGUP_20261201.md) and
+[managed lifecycle checks](MANAGED_AMD_LIFECYCLE_20261202.md).
+
+## Capability-ranked hardware policy
+
+The control-plane policy now normalizes legacy GPU rows and vendor-neutral accelerator rows into a
+single inventory: stable rig device ID, capacity and use, vendor, supported runtime backends, runtime
+ordinal, optional measured strength, and optional measured runtime overhead. CUDA, Vulkan, mixed
+CUDA/Vulkan, and Metal are runtime capabilities rather than placement identities.
+
+Placement separates two purposes. Model weights consume available devices strongest-first, dominated
+by usable memory with measured performance only breaking comparable ties. Agent contexts consume the
+smallest capable devices first. A job may reserve a number of agent slots before model fitting; those
+devices are removed from the weight candidate pool rather than being silently borrowed. On the current
+rig, a four-slot, 6000 MiB reservation selects the four 1060s and leaves the 3090, 1070, and both Vegas
+as weight candidates without naming any of their physical IDs in policy.
+
+The site-owned defaults are `ORCHESTRATION_RESERVED_AGENT_SLOTS` and
+`ORCHESTRATION_AGENT_MIN_CAPACITY_MB`. Gateway ordinarily omits both hardware preferences and device
+IDs; Orchestration applies its local policy. Benchmarking and explicit operator experiments may still
+name exact rig device IDs, which bypasses preference ranking but never bypasses availability, fit,
+leases, safety guards, or post-load placement verification.
+
+Model onboarding remains artifact-specific but placement-neutral. The exact GGUF supplies tensor
+bytes, layer boundaries, trained context, KV slope and windows, fixed state, and runtime feature
+requirements. These facts decide whether a candidate hardware set fits; they do not select a vendor or
+card. The runtime adapter and post-load projection remain the final authority for a CUDA, Vulkan, or
+mixed launch.

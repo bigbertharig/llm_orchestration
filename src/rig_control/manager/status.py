@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
+from .device_policy import normalize_devices
 from .placement import FREE_MAX_USED_MB
 
 VERDICTS = ("free", "claimed", "leased", "loading", "lease_idle", "stale", "unleased_busy")
@@ -36,7 +37,7 @@ def gpu_rows(obs: dict, leases: list[dict], claims: list[dict], now: datetime | 
     now = now or datetime.now(timezone.utc)
     loading_leases = {p.get("lease") for p in obs.get("profiles", {}).values() if p.get("state") == "loading"}
     rows = []
-    for gpu in obs.get("gpus", []):
+    for gpu in normalize_devices(obs.get("accelerators") or obs.get("gpus", [])):
         i = gpu["index"]
         lease = next((l for l in leases if i in l.get("gpu_ids", [])), None)
         claim = next((c for c in claims if i in c["gpu_ids"]), None)

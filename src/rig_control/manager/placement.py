@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from .device_policy import normalize_devices, rank_devices
+
 PORT_BASE = 11434
 FREE_MAX_USED_MB = 1000
 
@@ -38,7 +40,8 @@ def availability(obs: dict, leases: list[dict], claims: list[dict],
         purpose = item.get("purpose") or item.get("note") or "unspecified purpose"
         return f"claimed by {item['name']} (owner {owner}; purpose {purpose})"
 
-    for gpu in obs.get("gpus", []):
+    rows = obs.get("accelerators") or obs.get("gpus", [])
+    for gpu in normalize_devices(rows):
         i = gpu["index"]
         if i in held:
             lease = held[i]
@@ -64,11 +67,14 @@ def availability(obs: dict, leases: list[dict], claims: list[dict],
 
 def place(gpus_needed: list[dict[str, Any]], free: list[dict]) -> list[int] | None:
     """One card per requirement, in requirement order; None if they do not all fit."""
-    pool = sorted(free, key=lambda g: (g["total_mb"], g["index"]))
+    pool = rank_devices(free, purpose="agent_context")
     chosen: dict[int, int] = {}
     for pos, req in sorted(enumerate(gpus_needed), key=lambda r: -int(r[1]["min_vram_mb"])):
         lo, hi = int(req["min_vram_mb"]), int(req.get("max_vram_mb", 1 << 30))
-        fit = next((g for g in pool if lo <= g["total_mb"] <= hi), None)
+        matches = [g for g in pool if lo <= g["capacity_mb"] <= hi]
+        if req.get("purpose") == "model_weights":
+            matches = rank_devices(matches, purpose="model_weights")
+        fit = matches[0] if matches else None
         if fit is None:
             return None
         chosen[pos] = fit["index"]

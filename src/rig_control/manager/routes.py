@@ -617,6 +617,12 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
     def _model_request(b: dict) -> dict:
         _require(b, "model")
         ctx = b.get("ctx")
+        reserve_agent_slots = int(b.get("reserve_agent_slots") or 0)
+        agent_min_capacity_mb = int(b.get("agent_min_capacity_mb") or 1)
+        if not 0 <= reserve_agent_slots <= 256:
+            raise ManagerError(400, "reserve_agent_slots must be between 0 and 256")
+        if agent_min_capacity_mb <= 0:
+            raise ManagerError(400, "agent_min_capacity_mb must be positive")
         return {"cards": int(b["cards"]) if b.get("cards") else None, "gpu_ids": b.get("gpu_ids"),
                 "ctx": None if ctx in (None, "", "auto") else int(ctx),
                 "ctx_min": int(b.get("ctx_min") or fit.CTX_MIN_DEFAULT), "use": b.get("use", "benchmark"),
@@ -625,7 +631,9 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
                 "margin_mb": int(b["margin_mb"]) if b.get("margin_mb") is not None else fit.MARGIN_MB_DEFAULT,
                 "batch_size": int(b["batch_size"]) if b.get("batch_size") else None,
                 "context_mode": b.get("context_mode", "working"),
-                "engine": b.get("engine", "auto")}
+                "engine": b.get("engine", "auto"),
+                "reserve_agent_slots": reserve_agent_slots or None,
+                "agent_min_capacity_mb": agent_min_capacity_mb if reserve_agent_slots else None}
 
     @r.post("/models/fit")
     async def fit_model(request: Request):

@@ -43,7 +43,16 @@ def create_app(*, token, state_root, rig=None, profiles_path=None, controller_id
     with db():
         pass
     rig = rig or Rig(tuple(shlex.split(os.getenv('ORCHESTRATION_RIG_COMMAND', 'rig'))), start_timeout, wire_version='rig-cli/1')
-    manager = Manager(rig, start_timeout, controller_id, mirror_path=root / 'rig_report.json')
+    manager = Manager(
+        rig,
+        start_timeout,
+        controller_id,
+        mirror_path=root / 'rig_report.json',
+        default_agent_slots=int(os.getenv('ORCHESTRATION_RESERVED_AGENT_SLOTS', '0')),
+        default_agent_min_capacity_mb=int(
+            os.getenv('ORCHESTRATION_AGENT_MIN_CAPACITY_MB', '1')
+        ),
+    )
     source = Profiles(Path(profiles_path or Path.home() / '.config/llm-orchestration/remote_profiles.json'))
     def profiles():
         if not source.path.exists():

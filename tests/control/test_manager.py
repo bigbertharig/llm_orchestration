@@ -112,7 +112,7 @@ FAKE_RIG = textwrap.dedent("""\
         if c and o.get("--controller") != c["id"]:
             fail("not_controller", f"controller {o.get('--controller')!r} is not active (active: {c['id']})")
     if a[0] == "model-fit":
-        from rig_control.manager import fit, models, placement
+        from rig_control.manager import device_policy, fit, models, placement
         q = json.loads(a[2])
         if q.get("placement_policy") not in (None, "fastest_fit", "smallest_fit"):
             fail("invalid", "invalid placement policy")
@@ -150,6 +150,18 @@ FAKE_RIG = textwrap.dedent("""\
         count = q.get("cards")
         excluded = q.get("exclude_gpu_ids") or []
         free = [g for g in free if g["index"] not in excluded]
+        role_plan = None
+        if q.get("reserve_agent_slots") and not ids and not count:
+            try:
+                role_plan = device_policy.plan_roles(
+                    free,
+                    agent_slots=int(q["reserve_agent_slots"]),
+                    agent_min_capacity_mb=int(q.get("agent_min_capacity_mb") or 1),
+                )
+            except ValueError as e:
+                fail("capacity", str(e))
+            reserved = set(role_plan["agent_context_devices"])
+            free = [g for g in free if g["index"] not in reserved]
         if ids:
             blocked = {g: why.get(g, "unknown GPU") for g in ids if g not in {f["index"] for f in free}}
             if blocked: fail("conflict", "GPU(s) not available: " + str(blocked))
@@ -189,6 +201,8 @@ FAKE_RIG = textwrap.dedent("""\
         if not ids and not count:
             result["chosen_by"] = ("policy: fastest available fit" if fastest else
                                    "policy: smallest available fit")
+            if role_plan:
+                result["reserved_agent_devices"] = role_plan["agent_context_devices"]
         result.update(registry_profile=r["profile"], status=r["status"],
                       use=q.get("use", "benchmark"), gguf_path=r["gguf_path"],
                       placement_policy=q.get("placement_policy") or ("fastest_fit" if q.get("use") == "chat" else "smallest_fit"),
@@ -490,6 +504,35 @@ def test_published_chat_load_uses_max_fit_on_fastest_card(menv):
     assert chat(c, "gpu-rig/small").status_code == 200
     load_item = next(i for i in menv["rig"]()["plan_items"] if i["kind"] == "load")
     assert load_item["args"]["spec"]["ctx_size"] == preview["ctx"]
+
+
+def test_generic_fit_can_preserve_agent_devices_while_explicit_benchmark_bypasses_preference(menv):
+    c = menv["client"]
+    generic = c.post("/v1/manager/models/fit", json={
+        "model": "s:7b", "use": "chat", "reserve_agent_slots": 2,
+        "agent_min_capacity_mb": 6000,
+    })
+    assert generic.status_code == 200
+    assert generic.json()["gpus"] == [0]
+    assert generic.json()["reserved_agent_devices"] == [1, 2]
+
+    explicit = c.post("/v1/manager/models/fit", json={
+        "model": "s:7b", "use": "chat", "gpu_ids": [1],
+        "reserve_agent_slots": 2, "agent_min_capacity_mb": 6000,
+    })
+    assert explicit.status_code == 200 and explicit.json()["gpus"] == [1]
+
+
+def test_orchestration_site_policy_applies_without_gateway_hardware_preferences(menv):
+    manager = menv["app"].state.manager
+    manager.default_agent_slots = 2
+    manager.default_agent_min_capacity_mb = 6000
+    generic = menv["client"].post(
+        "/v1/manager/models/fit", json={"model": "s:7b", "use": "chat"}
+    )
+    assert generic.status_code == 200
+    assert generic.json()["gpus"] == [0]
+    assert generic.json()["reserved_agent_devices"] == [1, 2]
 
 
 def test_basic_chat_busy_signal_blocks_cold_load_even_with_free_1060s(menv):

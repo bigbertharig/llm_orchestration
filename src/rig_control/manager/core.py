@@ -32,7 +32,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from ..rig import Rig, RigUnavailable
-from . import fit, memory, models, observations, placement
+from . import device_policy, fit, memory, models, observations, placement
 from .errors import ManagerError
 from .status import gpu_rows, is_expired
 from .store import RigRecord
@@ -61,11 +61,16 @@ def _limit(wait_s: float) -> str:
 
 class Manager:
     def __init__(self, rig: Rig, start_timeout_s: float = 900, controller_id: str = "controller",
-                 mirror_path: Path | None = None):
+                 mirror_path: Path | None = None, *, default_agent_slots: int = 0,
+                 default_agent_min_capacity_mb: int = 1):
         self.rig = rig
         self.controller_id = controller_id
         self.record = RigRecord(rig, controller_id)
         self.start_timeout_s = start_timeout_s
+        if default_agent_slots < 0 or default_agent_min_capacity_mb <= 0:
+            raise ValueError("default accelerator role policy is invalid")
+        self.default_agent_slots = int(default_agent_slots)
+        self.default_agent_min_capacity_mb = int(default_agent_min_capacity_mb)
         self.in_control = False
         self.control_note = "not claimed yet"
         self._obs: dict | None = None
@@ -651,7 +656,8 @@ class Manager:
         ready, why = state(obs, claim)
         if ready:
             return claim, None
-        size = {g["index"]: int(g["total_mb"]) for g in obs.get("gpus", [])}
+        inventory = device_policy.normalize_devices(obs.get("accelerators") or obs.get("gpus", []))
+        size = {g["device_id"]: int(g["capacity_mb"]) for g in inventory}
         key = f"wait-{pid}-{uuid.uuid4().hex[:6]}"
         need: dict[int, int] = {}
         for g in gpus:
@@ -835,12 +841,21 @@ class Manager:
                         profile: str | None = None, claim: str | None = None,
                         margin_mb: int = fit.MARGIN_MB_DEFAULT, requester: str = "",
                         batch_size: int | None = None, context_mode: str = "working",
-                        engine: str = "auto", placement_policy: str | None = None) -> dict:
+                        engine: str = "auto", placement_policy: str | None = None,
+                        reserve_agent_slots: int | None = None,
+                        agent_min_capacity_mb: int | None = None) -> dict:
         """Request a rig-owned fit preview; no hardware state changes in this call."""
+        if not cards and not gpu_ids and reserve_agent_slots is None:
+            reserve_agent_slots = self.default_agent_slots or None
+            agent_min_capacity_mb = (
+                self.default_agent_min_capacity_mb if reserve_agent_slots else None
+            )
         result = await self._rig_model_fit(
             model, use, cards=cards, gpu_ids=gpu_ids, ctx=ctx, ctx_min=ctx_min,
             profile=profile, claim=claim, margin_mb=margin_mb, batch_size=batch_size,
-            context_mode=context_mode, engine=engine, placement_policy=placement_policy)
+            context_mode=context_mode, engine=engine, placement_policy=placement_policy,
+            reserve_agent_slots=reserve_agent_slots,
+            agent_min_capacity_mb=agent_min_capacity_mb)
         if cards or gpu_ids or claim:
             return result
         # Gateway owns work scheduling: preserve a card needed by queued work.
@@ -852,7 +867,9 @@ class Manager:
         idle = await self._rig_model_fit(
             model, use, assume_idle=True, ctx=ctx, ctx_min=ctx_min, profile=profile,
             margin_mb=margin_mb, batch_size=batch_size, context_mode=context_mode,
-            engine=engine, placement_policy=placement_policy)
+            engine=engine, placement_policy=placement_policy,
+            reserve_agent_slots=reserve_agent_slots,
+            agent_min_capacity_mb=agent_min_capacity_mb)
         size = {g["index"]: int(g["total_mb"]) for g in obs.get("gpus", [])}
         natural = {size[g] for g in idle.get("gpus", []) if g in size}
         extra = {size[g] for g in result.get("gpus", []) if g in size} - natural
@@ -866,7 +883,9 @@ class Manager:
             alternative = await self._rig_model_fit(
                 model, use, exclude_gpu_ids=excluded, ctx=ctx, ctx_min=ctx_min, profile=profile,
                 margin_mb=margin_mb, batch_size=batch_size, context_mode=context_mode,
-                engine=engine, placement_policy=placement_policy)
+                engine=engine, placement_policy=placement_policy,
+                reserve_agent_slots=reserve_agent_slots,
+                agent_min_capacity_mb=agent_min_capacity_mb)
             alternative["chosen_by"] = f"rig: alternative fit keeping {why}"
             return alternative
         except ManagerError as exc:
