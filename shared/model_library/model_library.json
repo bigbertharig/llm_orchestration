@@ -1,9 +1,9 @@
 {
   "schema": "orchestration-model-library/1",
-  "source_sha256": "e992436860298f29b4eec2913ac173cecaf2d3a3bd447270093c241049de5706",
+  "source_sha256": "6cf6a4f8408ecba654a4252442935ed14db261a5eb28ee2609a742e4df2ab376",
   "registry": {
     "schema": "model-registry/1",
-    "updated": "2026-11-06",
+    "updated": "2026-12-08",
     "about": "Every model the rig has tested, with its archive GGUF, status, scheduling placement, and named profiles. The only place model settings are edited. models.catalog.json, model_tuning_profiles.json and custom_tasks/model_prompt_profiles.json are generated from this file by scripts/active/model_library.py.",
     "archive_root": "/mnt/shared/models",
     "runtime_image": "llama-runtime:b12977",
@@ -2637,13 +2637,14 @@
         },
         "gguf": "qwen4-35b-a3b/Qwen4-35B-A3B-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/main/Qwen4-35B-A3B-Q4_K_M.gguf",
-        "status": "candidate",
-        "in_testing": true,
+        "status": "active",
+        "in_testing": false,
+        "status_note": "Promoted 2026-12-08 after validated loading/context gates, benchmark suites, structured repository-claim assessment, and successful single-card and heterogeneous-placement trials. Approved for routine local analysis; reasoning remains off by default.",
         "schedule": {
           "tier": 3,
           "placement": "single_gpu",
           "tags": [
-            "brain_candidate",
+            "brain",
             "moe"
           ]
         },
@@ -5072,5 +5073,5 @@
       "_resolved_from": "Qwen4-35B-A3B-Q4_K_M.gguf"
     }
   },
-  "imported_at": "2026-12-05T09:04:54+00:00"
+  "imported_at": "2026-12-09T02:09:29+00:00"
 }

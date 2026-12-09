@@ -587,9 +587,8 @@
       "tier": 3,
       "placement": "single_gpu",
       "gguf_path": "/mnt/shared/models/qwen4-35b-a3b/Qwen4-35B-A3B-Q4_K_M.gguf",
-      "in_testing": true,
       "tags": [
-        "brain_candidate",
+        "brain",
         "moe"
       ]
     }
