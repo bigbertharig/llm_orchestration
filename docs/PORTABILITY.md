@@ -8,11 +8,13 @@ routes. Gateway remains optional for standalone Harness use.
 
 ## Current backend
 
-The calibrated automatic path remains NVIDIA/CUDA-focused. Explicit local lifecycle profiles now support managed AMD Vulkan and mixed CUDA/Vulkan loads on the test rig. `rig.py`, fit and observation logic, power/thermal controls,
+The production-default recipes remain NVIDIA/CUDA-focused. Capability-driven fit and managed lifecycle
+now support NVIDIA CUDA, AMD Vulkan, and mixed CUDA/Vulkan loads on the test rig. AMD-only automatic
+fallback has also passed live admission and placement checks. `rig.py`, fit and observation logic, power/thermal controls,
 load-log parsing, `llama_runtime`, container preparation, health checks, and several experiments use
 `nvidia-smi`, CUDA device naming, CUDA memory overheads, or NVIDIA container behavior. GPU count is discovered, so each
-NVIDIA layout is calibrated without hard-coding Big Bertha's card indices. AMD/ROCm and Apple
-Silicon/Metal integrations are planned.
+NVIDIA layout is calibrated without hard-coding Big Bertha's card indices. A native ROCm adapter and
+Apple Silicon/Metal integration remain planned.
 
 ## Architecture
 
@@ -119,3 +121,7 @@ bytes, layer boundaries, trained context, KV slope and windows, fixed state, and
 requirements. These facts decide whether a candidate hardware set fits; they do not select a vendor or
 card. The runtime adapter and post-load projection remain the final authority for a CUDA, Vulkan, or
 mixed launch.
+
+The set of devices visible to a running model server is fixed at server startup even though chats are
+dynamic within it. See the [runtime device envelope](RUNTIME_DEVICE_ENVELOPE.md) for the control-plane
+contract and the December 9 CUDA/Vulkan receipt.

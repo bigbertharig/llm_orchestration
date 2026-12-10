@@ -24,6 +24,11 @@ It does not import or execute Benchmarking Python modules. `check`
 returns 0 for current, 1 for pending, and 2 for invalid source. A missing
 benchmarking checkout does not affect already imported runtime files.
 
+Rig boot uses `sync-if-available`. That unattended action refuses to replace a deployed snapshot
+with a source whose `registry.updated` date is older. This prevents a stale rig-side Benchmarking
+checkout from undoing a newer Pi deployment. An operator can still perform an intentional rollback
+with explicit `sync`; review `what-new` first. The Pi checkout remains the deployment source of truth.
+
 | Orchestration-owned file | Runtime use |
 | --- | --- |
 | `model_library.json` | Imported registry, roles, and passive recipe records, with source hash. Rig chat services use it for reviewed candidate settings; model tools use it for paths and the runtime image. |

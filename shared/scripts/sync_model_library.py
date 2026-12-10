@@ -28,6 +28,21 @@ TUNING = MODEL_LIBRARY_DIR / "model_tuning_profiles.json"
 SOURCE_NAME = "model_library_export.json"
 
 
+def would_downgrade_registry(current: dict, candidate: dict) -> bool:
+    """Detect an older dated registry for unattended boot imports.
+
+    Explicit ``sync`` remains the operator escape hatch for an intentional rollback.
+    """
+    old = current.get("registry", {}).get("updated")
+    new = candidate.get("registry", {}).get("updated")
+    if not isinstance(old, str) or not isinstance(new, str):
+        return False
+    try:
+        return datetime.fromisoformat(new).date() < datetime.fromisoformat(old).date()
+    except ValueError:
+        return False
+
+
 def verify_local_snapshot() -> str:
     snapshot = read_json(SNAPSHOT)
     digest = snapshot.get("source_sha256")
@@ -184,6 +199,13 @@ def main() -> int:
             print(f"Benchmarking unavailable; using Orchestration snapshot {verify_local_snapshot()}")
             return 0
         snapshot, catalog, access, tuning = build(args.source.resolve())
+        if args.action == "sync-if-available" and SNAPSHOT.is_file():
+            current = read_json(SNAPSHOT)
+            if would_downgrade_registry(current, snapshot):
+                print(f"Benchmarking source {snapshot['source_sha256']} from {args.source}: "
+                      f"older than deployed registry {current['source_sha256']}; keeping deployed snapshot")
+                verify_local_snapshot()
+                return 0
         summary = report(snapshot, catalog, access, tuning)
         if args.action in ("sync", "sync-if-available") and summary["pending"]:
             snapshot["imported_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
