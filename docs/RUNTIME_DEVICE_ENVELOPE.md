@@ -1,6 +1,6 @@
 # Runtime device envelope
 
-A running model server has a fixed hardware envelope. At startup the runtime discovers its devices,
+A standard running model server has a fixed hardware envelope. At startup the runtime discovers its devices,
 initializes CUDA/Vulkan/Metal backends, places model tensors, creates communication paths, and reserves
 or plans compute and KV memory. The following are fixed until that server stops:
 
@@ -13,7 +13,7 @@ without reloading shared weights. Standard llama.cpp creates its slots within th
 initialized topology; an idle accelerator outside that topology cannot be added to a new slot later.
 Likewise, a device holding weights, backend state, compute buffers, or KV cannot be dropped live.
 
-The custom shared-KV runtime proves that weights and chat KV do not inherently need to share a card.
+The established custom shared-KV runtime proves that weights and chat KV do not inherently need to share a card.
 It can attach contexts to a declared worker-card pool. That pool still has to be initialized by the
 service, and each model architecture/backend combination requires runtime support. Resizing either a
 standard or shared-KV envelope requires a controlled restart, followed by restoring conversation state
@@ -46,9 +46,22 @@ As a control, a separate managed Qwen2.5-Coder 7B server loaded on Vega rig ID 3
 offloaded all 29 layers, returned `VEGA_OK`, and unloaded with its lease released. The Vega path was
 healthy; the observed boundary belongs to server topology rather than AMD availability.
 
-## Deferred experiment
+## Independent binding prototype, 2026-12-10
 
-No resize or cross-backend chat work is active at this stopping point. The next bounded experiment is
-to make the shared-KV worker pool consume normalized accelerator capabilities, initialize a mixed
-CUDA/Vulkan pool at server start, and attach one Qwen3.8 chat context to a Vega. Qwen4 follows only
-after that path has placement, correctness, context-depth, detach, and restart-recovery receipts.
+A b12977 llama.cpp prototype now weakens the standard envelope boundary without reloading model
+weights. One loaded `llama_model` retains its tensor placement while each new `llama_context` may name
+one different, already registered GGML backend device for its attention KV, indexer KV, recurrent
+state, and attention execution. Destroying that context releases its state while another context on
+the shared model continues.
+
+Short attach, advance, detach, and parent-survival checks passed for Qwen3.8, Qwen4, Nemotron, and a
+small Qwen3 model with CUDA worker cards and a Vega Vulkan worker. A mixed GTX 1070/two-Vega weight
+placement also attached a chat to a weight-free GTX 1060. The detailed receipt is
+`benchmarking/results/runtime_experiments/independent_chat_bindings_20261210/README.md`.
+
+This proves that a patched long-running process can add a chat on a registered card that holds no
+model weights; it does not yet make the production server dynamic. Remaining certification includes
+server/API integration, repeated and concurrent attach/detach, occupied-depth correctness and speed,
+checkpoint restore, admission accounting, failure injection, restart recovery, and cleanup telemetry.
+The current prototype binds one device per chat context; multi-device chat-state placement is not
+implemented. A physically new or backend-unregistered accelerator still requires process restart.
