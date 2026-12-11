@@ -77,7 +77,8 @@ def test_ready_only_never_dispatches_load(control):
     request = envelope('route.prepare', {'profile': 'local', 'ready_only': True})
     assert c.post('/v1/control', json=request).json()['error']['kind'] == 'model_not_ready'
     rig.rows = [{'id': 'local', 'model': 'local-model', 'state': 'ready', 'port': 11434, 'ctx_size': 8192}]
-    assert c.post('/v1/control', json=request).json()['result'] == {'port': 11434}
+    assert c.post('/v1/control', json=request).json()['result'] == {'route': {
+        'schema': 'orchestration-runtime-route/1', 'node_id': 'local', 'port': 11434}}
     rig.rows[0]['model'] = 'another-model'
     assert c.post('/v1/control', json=request).json()['error']['kind'] == 'model_not_ready'
     assert Manager.calls == []
@@ -87,3 +88,15 @@ def test_missing_optional_profile_catalog_still_exposes_cli_service(tmp_path):
     with TestClient(app) as c:
         response = c.post('/v1/control', headers={'Authorization': 'Bearer fixture'}, json=envelope('capabilities', {})).json()
         assert response['result']['local_runtime_authority'] is True
+        assert response['result']['node']['node_id'] == 'local'
+
+
+def test_snapshot_identifies_one_machine_node(control):
+    c, _, _ = control
+    result = c.post('/v1/control', json=envelope('snapshot', {}, 'snapshot-node')).json()['result']
+    assert result['node'] == {
+        'schema': 'orchestration-node/1',
+        'node_id': 'local',
+        'scope': 'one-machine',
+        'runtime_route_schema': 'orchestration-runtime-route/1',
+    }

@@ -108,6 +108,7 @@ class RuntimeLoadLockTests(unittest.TestCase):
             LLAMA_LOAD_SETTLE_S="0",
             LLAMA_LOAD_READY_TIMEOUT_S="20",
             LLAMA_GUARD="off",
+            LLAMA_RIG_SCAN="off",
             HW_POWER_REPAIR="off",
             RIG_HW_DIR=str(self.tmp),
             LLAMA_LEASE_AUDIT_LOG=str(self.tmp / "lease_audit.log"),
@@ -218,6 +219,28 @@ class RuntimeLoadLockTests(unittest.TestCase):
         proc = self._launch("rt-h", 18021)
         _out, err = proc.communicate(timeout=30)
         self.assertEqual(proc.returncode, 0, err)
+
+    def test_refreshes_inventory_before_starting_container(self):
+        scanner = self.tmp / "rig-scan"
+        scanner.write_text(
+            '#!/bin/bash\necho "$1" >> "${FAKE_STATE:?}/scans"\n', encoding="utf-8")
+        scanner.chmod(scanner.stat().st_mode | stat.S_IEXEC)
+        self.env.update(LLAMA_RIG_SCAN="on", LLAMA_RIG_SCAN_BIN=str(scanner))
+        proc = self._launch("rt-scan", 18027)
+        _out, err = proc.communicate(timeout=30)
+        self.assertEqual(proc.returncode, 0, err)
+        self.assertEqual((self.state / "scans").read_text().splitlines(), ["scan"])
+
+    def test_failed_inventory_refresh_refuses_start(self):
+        scanner = self.tmp / "rig-scan-fail"
+        scanner.write_text("#!/bin/bash\nexit 1\n", encoding="utf-8")
+        scanner.chmod(scanner.stat().st_mode | stat.S_IEXEC)
+        self.env.update(LLAMA_RIG_SCAN="on", LLAMA_RIG_SCAN_BIN=str(scanner))
+        proc = self._launch("rt-scan-fail", 18028)
+        _out, err = proc.communicate(timeout=30)
+        self.assertEqual(proc.returncode, 75, err)
+        self.assertIn("inventory refresh failed", err)
+        self.assertFalse((self.state / "events").exists())
 
     def test_lease_audit_records_every_load(self):
         import json

@@ -23,7 +23,8 @@ and runtime adapters:
 
 ```text
 Authorized controller or local client request
-    -> Orchestration control plane
+    -> Gateway node registry and placement
+       -> one Orchestration node authority per machine
        inventory / capabilities / admission / reservations / lifecycle / receipts
            -> accelerator backend: nvidia | amd | apple
            -> runtime adapter: llama.cpp | strata | another reviewed runtime
@@ -41,6 +42,24 @@ capacity, topology/peer capabilities, telemetry availability, supported runtimes
 constraints, and feature flags. Discrete VRAM, ROCm-visible devices, and Apple unified memory are
 different resource models; an absent capability is reported as unsupported, not guessed or filled with
 a CUDA default.
+
+Each Orchestration service publishes an `orchestration-node/1` descriptor and returns
+`orchestration-runtime-route/1` receipts containing only its node ID and local port. Gateway owns the
+trusted node-to-network-origin mapping. A model runtime belongs to one node; CUDA/Vulkan splitting is
+local to a machine whose runtime supports both backends. Network nodes run independent llama servers.
+
+Device records deliberately separate three namespaces:
+
+- `device_uid` identifies the physical accelerator across boots and slot moves (NVIDIA GPU UUID or
+  AMD DRM `unique_id`; a PCI fallback is explicitly marked unstable).
+- `location` says where that accelerator is now, including PCI BDF and render node.
+- `addresses` says how to reach it in a particular layer: the legacy rig integer and, on launch
+  receipts, the container-local CUDA/Vulkan/Metal ordinal.
+
+No friendly-name registry is required for scheduling. Policies select capability groups such as
+smallest suitable chat workers or strongest model-weight devices. Inventory `generation` hashes the
+identity-to-location/capability snapshot so controllers and receipts can identify the exact layout
+they observed without treating an ordinal as identity.
 
 Site configuration selects installed backends, runtime adapters and executable local profiles.
 Benchmarking evidence is an optional input, kept separate from explicit local configuration.

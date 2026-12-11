@@ -24,16 +24,21 @@ hardware. It keeps working when the controller or the network is gone.
 `../llama_runtime/run_runtime.sh` is the shared launcher for rig services, campaigns, benchmark lanes, and runtime smoke tests. It holds the rig rules for a load:
 
 1. one model load at a time, rig-wide (flock), and never on a port that is already serving;
-2. the guard must read ok (`hw_guard.py admit`), checked with the lock held;
-3. host prompt cache off unless the caller asks (`--cache-ram`, floor 0);
-4. every load is logged with its lease, or `no-lease`, in `brain/hw/lease_audit.log` (audit only).
+2. refresh inventory after taking the load lock and refuse the start if the scan fails;
+3. the guard must read ok (`hw_guard.py admit`), checked with the lock held;
+4. host prompt cache off unless the caller asks (`--cache-ram`, floor 0);
+5. every load is logged with its lease, or `no-lease`, in `brain/hw/lease_audit.log` (audit only).
 
-NVIDIA-only, AMD-only, and mixed loads share one accelerator mapping path. Inventory rows expose
-generic `device_id`, `capacity_mb`, and `runtime_backends` fields while retaining the existing
-`index`, `total_mb`, and `gpu_ids` wire contract. The mapping preserves the model-fit/tensor-split
-order and derives container-local `CUDA0` / `Vulkan0` names, NVIDIA exposure IDs, and AMD render-node
-order together. An explicit hardware selection from Benchmarking still bypasses automatic ranking,
-but not capability, fit, admission, power, or safety checks.
+NVIDIA-only, AMD-only, and mixed loads share one accelerator mapping path. Inventory v2 keeps three
+different concepts explicit: `device_uid` is hardware identity, `location` is the card's current PCI
+and render-node location, and `addresses` contains the legacy rig integer plus any launch-local
+`CUDA0` / `Vulkan0` address. NVIDIA identity comes from its GPU UUID; AMD identity comes from the DRM
+`unique_id` when the driver exposes it. An AMD PCI-derived fallback is marked `identity_stable: false`.
+The existing `index`, `total_mb`, and `gpu_ids` wire contract remains available for compatibility,
+but those integers are addresses, not durable names. The mapping preserves model-fit/tensor-split
+order and derives runtime addresses, NVIDIA exposure IDs, and AMD render-node order together. An
+explicit hardware selection from Benchmarking still bypasses automatic ranking, but not capability,
+fit, admission, power, or safety checks.
 
 ## Controller and plan
 
@@ -166,17 +171,27 @@ Orchestration `docs/CONTROL_PLANE.md` rule 1c.
 
 ## The cards are whatever the scan finds
 
-Run `rig scan` after a hardware change or on a new installation. It refreshes the one rig-owned inventory at `brain/hw/hardware_inventory.json` and prints the same schema, including physical index, UUID, VRAM, PCI bus, link, scan time, and errors. Benchmarking and controller deployments can import this artifact for a stable hardware description. They must use `rig observe` for live availability and admission; a saved inventory never grants capacity.
+Run `rig scan` manually after a hardware change or on a new installation when no runtime is being
+started. Every managed llama startup and restart also refreshes it automatically. It refreshes the one rig-owned
+inventory at `brain/hw/hardware_inventory.json` and prints the same schema. Running it more often is
+safe and read-only with respect to leases and model loads; `rig observe`, admission, and boot already
+perform a live scan. Each inventory has a `generation` hash and each card records stable identity,
+current location, current addresses, capabilities, VRAM, link state, scan time, and errors.
+Benchmarking and controller deployments can import this artifact for a hardware description. They
+must use `rig observe` for live availability and admission; a saved inventory never grants capacity.
 
 The rig works with the cards `nvidia-smi` lists now, on any layout. A GPU fault blocks loads (nvidia-smi
 failing or reporting a card it cannot reach, which is a card off the bus: power-cycle), and so does seeing no
-card at all. A different layout does not block. `rig boot` records the cards it sees (index, UUID, PCI bus, link gen and
+card at all. A different layout does not block. `rig boot` records the cards it sees (stable UID, current address, PCI bus, link gen and
 width, root port, and any bridges in between, which mark a card behind an on-board PCIe switch) in
 rig-local `brain/hw/gpu_layout.json`, along with what changed from the previous boot's layout (cards gone, new,
 or moved to another index or bus). `rig status`, `rig observe` (`gpu_scan`) and the start of a load report those
 changes as notes, plus any card behind a switch or trained below the best link gen of the others (on this
 board, slots C17/C18: benchmarking `RIG_PERFORMANCE.md`). Leases, claims and placements are checked against the cards present now. `kill` also takes a
-card that is no longer visible while a runtime, lease or claim still holds it. GPU numbers follow PCI bus order: after moving cards, check which index each card has before pinning one.
+card that is no longer visible while a runtime, lease or claim still holds it. Policy normally selects
+groups by capability (for example, the smallest suitable chat workers), so it does not need friendly
+per-card names. Exact-card operator requests still use the legacy integer boundary; after moving cards,
+check the v2 scan or generation before pinning one.
 
 ## Hardware changes and shared chats
 

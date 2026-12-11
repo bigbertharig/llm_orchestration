@@ -120,6 +120,11 @@ def run(argv, *, check=True):
     return p
 
 
+def refresh_hardware_inventory():
+    """Persist a new identity/location snapshot at each shared llama startup."""
+    run(["rig", "scan"])
+
+
 @contextlib.contextmanager
 def locked():
     LOCK.parent.mkdir(parents=True, exist_ok=True)
@@ -538,6 +543,7 @@ def main():
                 p.error("model hotset or KV server binary missing; build the runtime first")
             if selected_model == NEMO_ID and not NEMO_OVERRIDES.is_file():
                 p.error("Nemo expert override file missing")
+            refresh_hardware_inventory()
             rig = json.loads(run(["rig", "status", "--json"]).stdout)
             if rig["mode"] != "idle" or rig.get("profiles"):
                 p.error("rig has an active load; stop it intentionally before starting shared-weight mode")

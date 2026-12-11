@@ -51,6 +51,11 @@ Rig guard (scripts/rig/hw_guard.py, rig-guard.service):
   LLAMA_GUARD_WAIT_S (default 600), and is refused (exit 75) if it does not. A guard that is not
   running admits with a warning. LLAMA_GUARD=off skips the check (emergencies only).
 
+Hardware inventory:
+  Every real runtime start refreshes the rig inventory after acquiring the load lock and before
+  admission. LLAMA_RIG_SCAN_BIN defaults to /usr/local/bin/rig. LLAMA_RIG_SCAN=off skips the
+  refresh for tests or emergencies only; a missing or failed scanner refuses the start.
+
 Power limits (scripts/rig/hw_power.py, rig-power.service):
   Before the lock, the load's cards are checked against their planned power limit (GTX 1060s 100 W, 156 W boards 120 W).
   A card off plan is re-applied once (sudo -n systemctl restart rig-power.service); if it is still
@@ -121,6 +126,7 @@ LOAD_LOCK="${LLAMA_LOAD_LOCK:-/run/lock/llama-model-load.lock}"
 LOAD_LOCK_WAIT_S="${LLAMA_LOAD_LOCK_WAIT_S:-3600}"
 LOAD_READY_TIMEOUT_S="${LLAMA_LOAD_READY_TIMEOUT_S:-900}"
 LOAD_SETTLE_S="${LLAMA_LOAD_SETTLE_S:-5}"
+RIG_SCAN_BIN="${LLAMA_RIG_SCAN_BIN:-/usr/local/bin/rig}"
 # Every container this script starts carries these labels, so a later load can find
 # runtimes that are still loading (for example after a launcher was killed).
 RUNTIME_LABEL="org.llm-orchestration.llama-runtime"
@@ -375,6 +381,22 @@ if ! flock -w "${LOAD_LOCK_WAIT_S}" 9; then
   exit 75
 fi
 wait_for_other_loads || exit 75
+
+# Persist the identity -> location -> address snapshot at the same boundary as a real llama
+# startup. Doing this after the load lock means a queued restart cannot use a scan taken hours
+# earlier. A failed scan is an admission failure: starting against an unknown layout could bind
+# a legacy integer to a different physical card.
+if [ "${LLAMA_RIG_SCAN:-on}" != "off" ]; then
+  if [ ! -x "${RIG_SCAN_BIN}" ]; then
+    log "hardware inventory scanner is unavailable: ${RIG_SCAN_BIN}; refusing to start"
+    exit 75
+  fi
+  log "refreshing hardware inventory"
+  if ! "${RIG_SCAN_BIN}" scan >/dev/null; then
+    log "hardware inventory refresh failed; refusing to start"
+    exit 75
+  fi
+fi
 
 # Rig guard: a new load adds power, heat and memory. Checked with the lock held, so it sees the
 # rig after the previous load settled.

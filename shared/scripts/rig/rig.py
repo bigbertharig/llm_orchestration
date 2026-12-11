@@ -181,11 +181,11 @@ def read_layout() -> dict:
 
 
 def layout_changes(before: list[dict], now: list[dict]) -> list[str]:
-    """What differs between two scans, by card UUID: cards gone, new cards, cards with a new index or bus."""
-    old = {g["uuid"]: g for g in before if g.get("uuid")}
+    """What differs between scans, keyed by stable identity rather than address."""
+    old = {g.get("device_uid") or g.get("uuid"): g for g in before if g.get("device_uid") or g.get("uuid")}
     if not old:
         return []  # nothing recorded yet (first boot with a layout): nothing to compare against
-    new = {g["uuid"]: g for g in now if g.get("uuid")}
+    new = {g.get("device_uid") or g.get("uuid"): g for g in now if g.get("device_uid") or g.get("uuid")}
     out = [f"gone: GPU{g['index']} {g['name']} ({g.get('bus', '?')})" for u, g in old.items() if u not in new]
     out += [f"new: GPU{g['index']} {g['name']} ({g.get('bus', '?')})" for u, g in new.items() if u not in old]
     for u in old.keys() & new.keys():
@@ -209,7 +209,15 @@ def gpu_check() -> dict:
         parts = [p.strip() for p in line.split(",")]
         if len(parts) == 8 and parts[0].isdigit():
             bus = parts[3].removeprefix("00000000:")
-            visible.append({"index": int(parts[0]), "uuid": parts[1], "name": parts[2], "bus": bus,
+            legacy_id = int(parts[0])
+            pci_address = "0000:" + bus
+            device_uid = "nvidia:" + parts[1]
+            visible.append({"index": legacy_id, "device_id": legacy_id, "legacy_id": legacy_id,
+                            "device_uid": device_uid, "uuid": parts[1],
+                            "identity_source": "nvidia_uuid", "identity_stable": True,
+                            "name": parts[2], "vendor": "nvidia", "bus": bus, "pci_bus": pci_address,
+                            "location": {"pci_address": pci_address, "render_node": None},
+                            "addresses": {"legacy_id": legacy_id}, "runtime_backends": ["cuda"],
                             "total_mb": int(parts[4]), "used_mb": int(parts[5]),
                             "link_gen": int(parts[6]) if parts[6].isdigit() else None,
                             "link_width": int(parts[7]) if parts[7].isdigit() else None,
@@ -222,6 +230,10 @@ def gpu_check() -> dict:
     for card in accelerator_inventory.amd_cards():
         card.update(pci_route(card["bus"]))
         visible.append(card)
+    device_uids = [card.get("device_uid") for card in visible]
+    duplicates = sorted({uid for uid in device_uids if uid and device_uids.count(uid) > 1})
+    if duplicates:
+        errors.append(f"duplicate accelerator identity: {duplicates}")
     ids = {g["index"] for g in visible}
     layout = read_layout()
     return {"ok": not errors, "visible": visible, "ids": sorted(ids), "errors": errors[:5],
@@ -260,22 +272,31 @@ def gpu_notes(g: dict) -> list[str]:
     return notes
 
 
-def cmd_scan(_args) -> int:
-    """Refresh the rig-owned hardware inventory without changing leases or loads."""
-    g = gpu_check()
+def save_hardware_inventory(g: dict) -> dict:
+    """Persist one already-observed scan; shared by boot and explicit/runtime scans."""
     inventory = {
-        "schema": "rig-hardware-inventory/1",
+        "schema": "rig-hardware-inventory/2",
         "observed_at": now_iso(),
         "boot_id": boot_id(),
+        "generation": accelerator_policy.inventory_generation(g["visible"]),
         "ok": g["ok"],
         "errors": g["errors"],
         "notes": gpu_notes(g),
-        "cards": [{k: card.get(k) for k in ("index", "uuid", "name", "total_mb", "bus",
+        "cards": [{k: card.get(k) for k in ("index", "device_id", "legacy_id", "device_uid", "uuid",
+                                               "identity_source", "identity_stable", "name", "total_mb", "bus",
                                                "link_gen", "link_width", "root_port", "via",
-                                               "vendor", "pci_bus", "render_node")}
+                                               "vendor", "pci_bus", "render_node", "location", "addresses",
+                                               "runtime_backends")}
                   for card in g["visible"]],
     }
     write_atomic(INVENTORY_PATH, json.dumps(inventory, indent=2) + "\n")
+    return inventory
+
+
+def cmd_scan(_args) -> int:
+    """Refresh the rig-owned hardware inventory without changing leases or loads."""
+    g = gpu_check()
+    inventory = save_hardware_inventory(g)
     return emit({**inventory, "saved_to": str(INVENTORY_PATH)}, 0 if g["ok"] else EXIT_FAIL)
 
 
@@ -1450,9 +1471,14 @@ def cmd_observe(_args) -> int:
         **record,
         "observed_at": now_iso(),
         "gpu_scan": {"ids": g["ids"], "ok": g["ok"], "errors": g["errors"], "notes": gpu_notes(g),
+                     "schema": "rig-hardware-inventory/2",
+                     "generation": accelerator_policy.inventory_generation(g["visible"]),
                      # which physical card each index is now, and its path: what the manager records per load
-                     "cards": [{k: x.get(k) for k in ("index", "uuid", "name", "total_mb", "bus", "link_gen",
-                                                      "link_width", "root_port", "via")} for x in g["visible"]]},
+                     "cards": [{k: x.get(k) for k in ("index", "device_id", "legacy_id", "device_uid", "uuid",
+                                                      "identity_source", "identity_stable", "name", "total_mb",
+                                                      "bus", "pci_bus", "render_node", "location", "addresses",
+                                                      "runtime_backends", "link_gen", "link_width", "root_port", "via")}
+                               for x in g["visible"]]},
         "gpus": gpu_telemetry(),
         "containers": containers,
         "ports": {str(p): m for p, m in live_ports().items()},
@@ -1561,13 +1587,17 @@ def cmd_boot(_args) -> int:
     with Lock():
         stop_everything()
         g = gpu_check()
+        save_hardware_inventory(g)
         err = None if g["ok"] else f"boot GPU fault: {g['errors']}"
         write_state(mode="idle", status="idle", **({"error": err} if err else {}), **{"from": "boot"})
         if g["visible"]:
             write_atomic(LAYOUT_PATH, json.dumps({
                 "recorded_at": now_iso(), "boot_id": boot_id(), "changes_at_boot": g["changes"],
-                "gpus": [{k: x[k] for k in ("index", "uuid", "name", "bus", "total_mb", "link_gen", "link_width",
-                                            "root_port", "via")} for x in g["visible"]],
+                "generation": accelerator_policy.inventory_generation(g["visible"]),
+                "gpus": [{k: x.get(k) for k in ("index", "device_id", "legacy_id", "device_uid", "uuid",
+                                                "identity_source", "identity_stable", "name", "bus", "pci_bus",
+                                                "location", "addresses", "runtime_backends", "total_mb", "link_gen",
+                                                "link_width", "root_port", "via")} for x in g["visible"]],
             }, indent=2) + "\n")
     hold_plan_for_boot()
     say(f"rig idle; gpus {len(g['visible'])} {g['ids']}" + (f" FAULT {g['errors']}" if g["errors"] else ""))
