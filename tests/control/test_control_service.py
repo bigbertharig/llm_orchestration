@@ -39,7 +39,8 @@ def control(tmp_path, monkeypatch):
     profile = tmp_path / 'profiles.json'
     profile.write_text(json.dumps({'remote_profiles': [{'id': 'local', 'model': 'local-model', 'ctx_size': 8192}]}))
     rig = Rig()
-    app = service.create_app(token='fixture', state_root=tmp_path, profiles_path=profile, rig=rig, reconcile=False)
+    app = service.create_app(token='fixture', state_root=tmp_path, node_id='local',
+                             profiles_path=profile, rig=rig, reconcile=False)
     with TestClient(app) as c:
         c.headers['Authorization'] = 'Bearer fixture'
         yield c, rig, tmp_path
@@ -66,7 +67,8 @@ def test_uncertain_dispatch_is_never_replayed_after_service_restart(control, mon
     Manager.fail = True
     assert c.post('/v1/control', json=envelope()).json()['error']['kind'] == 'reconciliation_required'
     # A new app over the same store sees the original durable dispatch marker.
-    other = service.create_app(token='fixture', state_root=root, rig=rig, reconcile=False)
+    other = service.create_app(token='fixture', state_root=root, node_id='local',
+                               rig=rig, reconcile=False)
     request = TestClient(other)
     response = request.post('/v1/control', headers={'Authorization': 'Bearer fixture'}, json=envelope()).json()
     assert response['error']['kind'] == 'reconciliation_required'
@@ -84,7 +86,8 @@ def test_ready_only_never_dispatches_load(control):
     assert Manager.calls == []
 
 def test_missing_optional_profile_catalog_still_exposes_cli_service(tmp_path):
-    app = service.create_app(token='fixture', state_root=tmp_path, rig=Rig(), reconcile=False)
+    app = service.create_app(token='fixture', state_root=tmp_path, node_id='local',
+                             rig=Rig(), reconcile=False)
     with TestClient(app) as c:
         response = c.post('/v1/control', headers={'Authorization': 'Bearer fixture'}, json=envelope('capabilities', {})).json()
         assert response['result']['local_runtime_authority'] is True

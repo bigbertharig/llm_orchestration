@@ -8,6 +8,7 @@ runtime. DGX Spark and Apple Silicon machines are separate nodes running indepen
 ## Active contract
 
 The control service publishes `orchestration-node/1` with a stable `node_id` and one-machine scope.
+`ORCHESTRATION_NODE_ID` is required at service startup; there is no implicit local node.
 Runtime preparation returns `orchestration-runtime-route/1`:
 
 ```json

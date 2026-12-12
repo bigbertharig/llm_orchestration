@@ -31,8 +31,9 @@ MANAGER_WRITES = {'unload_profile', 'load_model', 'kill', 'remove_claim', 'recov
                   'dismiss_run', 'stop_run', 'cancel_item'}
 
 
-def create_app(*, token, state_root, rig=None, profiles_path=None, controller_id='orchestration',
-               start_timeout=900, reconcile=True, model_prefix='gpu-rig', node_id='local'):
+def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
+               controller_id='orchestration', start_timeout=900, reconcile=True,
+               model_prefix='gpu-rig'):
     if not token:
         raise ValueError('ORCHESTRATION_CONTROL_TOKEN is required')
     root = Path(state_root)
@@ -240,12 +241,15 @@ def main():
     token = os.environ.get('ORCHESTRATION_CONTROL_TOKEN', '')
     if not token:
         parser.error('ORCHESTRATION_CONTROL_TOKEN is required')
+    node_id = os.environ.get('ORCHESTRATION_NODE_ID', '')
+    if not node_id:
+        parser.error('ORCHESTRATION_NODE_ID is required')
     if args.command == 'serve':
         import uvicorn
         uvicorn.run(create_app(token=token, state_root=args.state_root,
             profiles_path=args.profiles,
             model_prefix=os.getenv('ORCHESTRATION_MODEL_PREFIX', 'gpu-rig'),
-            node_id=os.getenv('ORCHESTRATION_NODE_ID', 'local')),
+            node_id=node_id),
             host=args.bind, port=args.port)
     else:
         rid = args.request_id or uuid4().hex
