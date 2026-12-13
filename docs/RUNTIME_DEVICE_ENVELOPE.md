@@ -65,3 +65,11 @@ server/API integration, repeated and concurrent attach/detach, occupied-depth co
 checkpoint restore, admission accounting, failure injection, restart recovery, and cleanup telemetry.
 The current prototype binds one device per chat context; multi-device chat-state placement is not
 implemented. A physically new or backend-unregistered accelerator still requires process restart.
+
+## December 13 qualification update
+
+See [offline placement and reservation checks](../shared/scripts/rig/experiments/chat_pool/README.md). Benchmarking records the fixture, timings and source evidence in results/runtime_experiments/chat_pool_20261213. Verified native checkpoints advanced and resumed at up to 32K on two small models. A separate two-slot HTTP test verified cancellation and slot reuse. No integrated server checkpoint API was certified. Keep the existing runtime lifecycle and admission defaults.
+
+Before qualifying another host, record its node identity, CPU affinity, NUMA layout, memory limits, available RAM, driver and engine versions, GPU UUIDs, physical and logical device boundaries, device memory and thermal telemetry. Recheck any partitioning and runtime mapping before a load. The proposed server specifications are unconfirmed. A shared CPU address space can span NUMA nodes. Treat host RAM, accelerator memory and remote workers as distinct budgets. Pin the build and profile to the observed inventory generation.
+
+Qualify CPU-only behavior first, then local acceleration and warm versus cold checkpoint recovery. Have Benchmarking measure equal-work runs. The controller owns the final fit and claim. During restarts require proof of detach or reconciliation before releasing a reservation. Gateway receives logical availability and session outcomes. Harness receives a provider and execution limits.
