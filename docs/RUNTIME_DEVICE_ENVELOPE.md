@@ -1,5 +1,7 @@
 # Runtime device envelope
 
+See [shared chat memory, admission and recovery](CHAT_MEMORY.md) for current qualification gates and the December 13 findings.
+
 A standard running model server has a fixed hardware envelope. At startup the runtime discovers its devices,
 initializes CUDA/Vulkan/Metal backends, places model tensors, creates communication paths, and reserves
 or plans compute and KV memory. The following are fixed until that server stops:
