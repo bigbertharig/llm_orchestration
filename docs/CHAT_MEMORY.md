@@ -64,3 +64,19 @@ Five-layout screen (`campaigns/20261213-portability/README.md`) passed on CUDA a
 ## Follow-up on December 13
 
 HTTP and depth results (`campaigns/20261213-depth/README.md`) and live rig discovery (`campaigns/20261213-discovery/README.md`). The two-slot server passed concurrent streaming, disconnect and history replay. The small models passed through 32K. Connect the authenticated Gateway and native checkpoint path next.
+
+## Measured tier choice on December 13
+
+Benchmarking results/runtime_experiments/gpu_replay_20261213 contains
+the matched trials, verification and offline replay adapter. With Qwen3
+1.7B and Llama 3.2 3B weights on a 3090 Ti, both 1060 and 1070 context
+placements were exercised. Host RAM restored sooner. The spare card won
+restore plus 16 tokens in all six first-window groups at 4K, 16K and 32K.
+This does not supersede the earlier 27B measurements.
+
+The offline tier_replay.py comparator passed the 31-test chat-pool suite.
+It withheld all re-park preferences because each matched state had only
+one advanced save. Measure both before recommending a switching policy.
+Keep live selection unchanged. A deployment needs an authenticated session,
+measured host and device headroom, controller admission, failure rollback
+and replay after restart. Validate on another inventory before reuse.
