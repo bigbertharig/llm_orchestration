@@ -2,7 +2,26 @@
 
 **Owner** `llm_orchestration`. Historical evidence paths below are relative to `~/benchmarking/results/local/20261213/` on the Pi. For new runs use a new dated folder under `~/benchmarking/results/local/` after verifying the external drive is mounted.
 
-> Start with reactivation results (`campaigns/20261213-resume/README.md`). See active chat results (`campaigns/20261213-busy/README.md`). See the last-slot and scheduling results (`campaigns/20261213-pool/README.md`). Next test authenticated Gateway arrivals with unique markers and durable recovery. Use a fresh run ID under the Benchmarking results mount.
+## Project 1 ? Current decision
+
+Prioritize active, independent worker requests on warm weights. Keep
+checkpoint support available and pause further parking comparisons until
+local sessions demonstrate a need to resume after eviction. Cloud main chats
+do not estimate local KV demand. The older restore studies below remain useful
+for regressions and placement research.
+
+On one warm 27B process with eight 8K slots, four bursts per client count
+took a median 2.217 seconds serially and 1.126 seconds in parallel. Both
+passed six of eight checks. These requests repeated the same prompts.
+[Benchmark record](https://github.com/bigbertharig/benchmarking/tree/master/results/runtime_experiments/worker_routing_20261213)
+
+Next measure distinct prompts, peak memory, fairness and cancellation at
+1/2/4/8 arrivals. Verify that slots return after failure. Keep placement
+defaults unchanged pending independent evidence. A worker budget describes
+a request, while runtime reservations depend on the admitted profile.
+For a [new rig](NEW_GPU_RIG.md), inventory first and preserve device identity.
+Commit 622eea9 reports incompatible bench and remote modes as busy before
+launch. Separate GPUs on the same rig do not remove that mode constraint.
 
 Orchestration owns model servers, device bindings, claims and capacity. Benchmarking owns the comparisons. Gateway only needs an instance-scoped offer, context limit, route and session identity. Coordinate GPU time with research (`benchmarking/docs/INFERENCE_RESEARCH.md`).
 
