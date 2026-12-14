@@ -334,6 +334,26 @@ def test_a_published_profile_without_cards_is_placed_by_the_fit_under_its_own_id
     assert lease["controller"] == "interactive" and lease["gpu_ids"] == item["args"]["gpus"]
 
 
+def test_parallel_override_matches_load_receipt_and_spec(menv, registry):
+    args = ["-np", "2", "--reasoning", "on", "--parallel=4"]
+    response = menv["client"].post("/v1/manager/models/load", json={
+        "model": "small:9b", "gpu_ids": [1, 2], "extra_args": args})
+    assert response.status_code == 200, response.text
+    estimate = response.json()["estimate"]
+    spec = menv["rig"]()["plan_items"][-1]["args"]["spec"]
+    assert spec["parallel"] == estimate["parallel"] == 4
+    assert estimate["per_slot_ctx"] == spec["ctx_size"] // 4
+    assert spec["extra_args"] == ["--reasoning", "off", "--reasoning", "on"]
+
+
+@pytest.mark.parametrize("args", [["--parallel"], ["-np", "0"], ["--parallel=oops"]])
+def test_invalid_parallel_does_not_lease(menv, registry, args):
+    response = menv["client"].post("/v1/manager/models/load", json={
+        "model": "small:9b", "gpu_ids": [1, 2], "extra_args": args})
+    assert response.status_code == 400
+    assert not menv["leases"]()
+
+
 def test_load_model_leases_queues_the_spec_and_reports_ready(menv, registry):  # noqa: F811
     c = menv["client"]
     r = c.post("/v1/manager/models/load", json={"model": "small:9b", "gpu_ids": [1, 2],

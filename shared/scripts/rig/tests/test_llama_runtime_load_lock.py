@@ -26,6 +26,7 @@ state="${FAKE_STATE:?}"
 cmd="$1"; shift
 case "$cmd" in
   run)
+    printf '%s\n' "$@" > "$state/last-args"
     name=""; port=""; model=""
     while [ $# -gt 0 ]; do
       case "$1" in
@@ -69,6 +70,10 @@ exit 0
 """
 
 FAKE_NVIDIA_SMI = r"""#!/bin/bash
+if [[ "$*" == *--query-gpu=uuid* ]]; then
+  printf 'GPU-00000000-0000-4000-8000-%012d\n' "${1#--id=}"
+  exit 0
+fi
 # GPU 1 is a GTX 1060 whose power limit is FAKE_POWER_LIMIT (planned: 100 W).
 echo "1, NVIDIA GeForce GTX 1060 6GB, ${FAKE_POWER_LIMIT:-100}.00, 120.00, 60.00, 140.00"
 """
@@ -131,6 +136,24 @@ class RuntimeLoadLockTests(unittest.TestCase):
             ts, kind, name = line.split()
             rows.append((float(ts), kind, name))
         return sorted(rows)
+
+    def test_multi_gpu_runtime_pins_requested_order(self):
+        self.env["LLAMA_POWER_CHECK"] = "off"
+        proc = self._launch("rt-order", 18006, "--gpus", "device=2,1")
+        _, err = proc.communicate(timeout=30)
+        self.assertEqual(proc.returncode, 0, err)
+        uuids = [f"GPU-00000000-0000-4000-8000-{n:012d}" for n in (2, 1)]
+        self.assertIn("CUDA_VISIBLE_DEVICES=" + ",".join(uuids),
+                      (self.state / "last-args").read_text().splitlines())
+
+    def test_unresolved_or_duplicate_gpu_cannot_start(self):
+        for spec, code in [("device=1,1", 64), ("device=2,1", 65)]:
+            if code == 65:
+                (self.bin / "nvidia-smi").write_text("#!/bin/bash\necho unavailable\n")
+            proc = self._launch("rt-invalid", 18007, "--gpus", spec)
+            proc.communicate(timeout=10)
+            self.assertEqual(proc.returncode, code)
+            self.assertFalse((self.state / "last-args").exists())
 
     def test_simultaneous_launches_load_one_at_a_time(self):
         procs = [self._launch("rt-a", 18001), self._launch("rt-b", 18002)]

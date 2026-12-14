@@ -262,6 +262,29 @@ GPU_ENV_ARGS=()
 if [ "${#RENDER_NODES[@]}" -gt 0 ] && [ "${GPUS}" != "none" ]; then
   GPU_ENV_ARGS=(-e NVIDIA_DRIVER_CAPABILITIES=compute,utility)
 fi
+# Docker limits visibility but CUDA may enumerate the fastest card first.
+# Bind by UUID in the planned host order so each split lands on its own card.
+if [[ "$GPUS" =~ ^device=[0-9]+(,[0-9]+)+$ ]]; then
+  IFS=, read -r -a ordered_ids <<< "${GPUS#device=}"
+  ordered_uuids=()
+  for gpu_id in "${ordered_ids[@]}"; do
+    if [ "$DRY_RUN" = 1 ]; then
+      uuid="GPU-at-index-$gpu_id"
+    else
+      uuid=$(nvidia-smi --id="$gpu_id" --query-gpu=uuid --format=csv,noheader)
+      if ! [[ "$uuid" =~ ^GPU-[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}$ ]]; then
+        echo "Cannot resolve CUDA identity for GPU $gpu_id" >&2
+        exit 65
+      fi
+    fi
+    if [[ " ${ordered_uuids[*]} " == *" $uuid "* ]]; then
+      echo "Duplicate CUDA device in GPU request" >&2
+      exit 64
+    fi
+    ordered_uuids+=("$uuid")
+  done
+  GPU_ENV_ARGS+=(-e "CUDA_VISIBLE_DEVICES=$(IFS=,; echo "${ordered_uuids[*]}")")
+fi
 CMD=(
   "${DOCKER_BIN}" run --detach
   --name "${NAME}"
