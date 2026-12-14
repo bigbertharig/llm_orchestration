@@ -98,7 +98,7 @@ def runtime_mapping(cards: Iterable[dict], requested_backend: str | None = None)
     """Map rig devices to deterministic container-local runtime ordinals.
 
     Input order is preserved in ``runtime_devices`` because it must match the
-    tensor-split order. Per-engine device exposure uses that same order.
+    tensor-split order. CUDA is UUID-pinned. Vulkan ordinals follow PCI order and require log verification.
     """
     rows = normalize_all(cards)
     if not rows:
@@ -114,6 +114,14 @@ def runtime_mapping(cards: Iterable[dict], requested_backend: str | None = None)
     engines = {row["device_id"]: _engine(row) for row in rows}
     groups = {name: [row for row in rows if engines[row["device_id"]] == name]
               for name in ("cuda", "vulkan", "metal")}
+    if len(groups["vulkan"]) > 1:
+        # Docker render-node argument order does not control Vulkan enumeration.
+        def address(row):
+            return str(row.get("pci_bus") or row.get("bus") or "").lower()
+        buses = [address(row) for row in groups["vulkan"]]
+        if not all(buses) or len(set(buses)) != len(buses):
+            raise AcceleratorPolicyError("Multiple Vulkan devices require distinct PCI addresses")
+        groups["vulkan"].sort(key=address)
     missing_nodes = [row["device_id"] for row in groups["vulkan"] if not row.get("render_node")]
     if missing_nodes:
         raise AcceleratorPolicyError(f"Vulkan accelerator(s) lack render nodes: {missing_nodes}")

@@ -810,6 +810,12 @@ def wait_remote(pid: str) -> str | None:
                         save_state(refresh_remote_status(st))
                 return None
             info = load_info(entry)
+            identity_error = hw_loadlog.placement_error(entry, info)
+            if identity_error:
+                err = f"{pid}: {identity_error}"
+                with Lock():
+                    drop_remote_profile(read_state(), pid, error=err)
+                return err
             partial = entry.get("allow_partial_offload", False)
             if partial:
                 mem = hw_guard.memory_sample().get("mem_available_mb")
