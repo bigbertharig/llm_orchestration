@@ -1,9 +1,10 @@
 # llama-server Runtime Image
 
-Every model on the rig runs on one llama-server image: orchestration loads, remote mode
-(`rig` / gateway), and benchmark campaigns. The image tag lives in exactly one place, the
-benchmarking repo's `model_registry.json` (`runtime_image`); `model_library.py runtime-image`
-prints it. Profiles may not pin their own image (`model_library.py check` rejects it).
+Standalone rigs read the default runtime image from the checked-in
+`shared/model_library/model_library.json` field `registry.runtime_image`.
+Use the [standalone setup](../../../docs/NEW_GPU_RIG.md) and inspect this
+value before building. The reference fleet uses a managed catalog release
+process described below. Its publishing tools are optional on the rig.
 
 ## Files
 
@@ -20,8 +21,8 @@ prints it. Profiles may not pin their own image (`model_library.py check` reject
 
 ## Upgrading llama.cpp
 
-On the Pi, check `rigctl status` and wait for an idle rig. The Benchmarking registry on
-the Pi is the source of truth. On the rig, build and certify a separate candidate image:
+Verify local ownership and wait for an idle rig before building a separate
+candidate. Review the smoke workload against the cards and models available.
 
 ```bash
 cd ~/llm_orchestration/shared/scripts/llama_runtime
@@ -61,7 +62,9 @@ Keep the load receipts and image identity with the upgrade receipt. A mixed
 image upgrade must certify its own candidate image before changing the
 mixed-runtime pin.
 
-On the Pi, pin `shared/scripts/llama_runtime/Dockerfile` to the candidate tag and
+## Optional managed catalog publication
+
+For the reference fleet only, on the Pi, pin `shared/scripts/llama_runtime/Dockerfile` to the candidate tag and
 revision, update `benchmarking/model_registry.json` `runtime_image`, then validate and
 import the new library:
 

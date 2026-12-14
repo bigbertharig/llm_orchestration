@@ -14,9 +14,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TREE="$(cd "${HERE}/../.." && pwd)"
-BENCH="${TREE}/plans/shoulders/benchmarking"
-PY="${PYTHON:-/home/bryan/llm-orchestration-venv/bin/python}"
+PY="${PYTHON:-python3}"
 REPO="https://github.com/ggml-org/llama.cpp.git"
 
 cmd="${1:-}"
@@ -46,8 +44,8 @@ case "${cmd}" in
     docker tag "llama-runtime:${version}-candidate" "llama-runtime:${version}"
     echo "tagged llama-runtime:${version} on this rig (revision ${ref})."
     echo "Finish on the Pi source of truth: pin the Dockerfile to ${version}/${ref},"
-    echo "set benchmarking/model_registry.json runtime_image to llama-runtime:${version},"
-    echo "export and sync the model library and controller catalog, then deploy the library to the rig."
+    echo "Review runtime_image llama-runtime:${version} for the local model library and profiles."
+    echo "For a managed catalog, update its source and sync through the configured deployment."
     echo "Keep the previous image for rollback until managed loads and benchmark smoke pass."
     ;;
   *)

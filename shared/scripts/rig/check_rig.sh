@@ -5,7 +5,7 @@
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TREE="$(cd "$HERE/../../.." && pwd)"             # ~/llm_orchestration
-BENCH="$TREE/shared/plans/shoulders/benchmarking"
+BENCH="${RIG_BENCHMARK_ROOT:-}"
 DEEP=0; [ "${1:-}" = "--deep" ] && DEEP=1
 DRIVER_BRANCH=580                                  # last branch for the Pascal 1060s; see systems_prep.md
 EXPECT_GPUS="${RIG_EXPECT_GPUS:-6}"
@@ -59,11 +59,23 @@ chk "nvidia container toolkit" nvidia-ctk --version
 chk "docker nvidia runtime configured" grep -q nvidia-container-runtime /etc/docker/daemon.json
 img=$(python3 -c "import json; print(json.load(open('$TREE/shared/model_library/model_library.json'))['registry']['runtime_image'])" 2>/dev/null)
 [ -n "$img" ] && docker image inspect "$img" >/dev/null 2>&1 && ok "runtime image $img" || bad "runtime image ${img:-?}" "build it (llama_runtime/README.md)"
-missing=""
-for d in "$BENCH"/docker/bench-*/; do
-  b=$(basename "$d"); docker image inspect "$b:latest" >/dev/null 2>&1 || missing="$missing $b"
-done
-[ -z "$missing" ] && ok "bench images built" || bad "bench images built" "missing:$missing"
+if [ -n "$BENCH" ]; then
+  missing=""
+  found=0
+  for d in "$BENCH"/docker/bench-*/; do
+    [ -d "$d" ] || continue
+    found=1
+    b=$(basename "$d")
+    docker image inspect "$b:latest" >/dev/null 2>&1 || missing="$missing $b"
+  done
+  if [ "$found" = 0 ]; then
+    bad "bench images" "no docker/bench-* directories in RIG_BENCHMARK_ROOT"
+  elif [ -n "$missing" ]; then
+    bad "bench images built" "missing:$missing"
+  else
+    ok "bench images built"
+  fi
+fi
 if [ "$DEEP" = 1 ]; then
   cuda=$(docker run --rm --gpus all nvidia/cuda:12.9.2-runtime-ubuntu24.04 nvidia-smi -L 2>/dev/null | grep -c '^GPU ')
   [ "$cuda" = "$EXPECT_GPUS" ] && ok "CUDA container sees $cuda GPUs" || bad "CUDA container sees $EXPECT_GPUS GPUs" "saw $cuda"
