@@ -53,3 +53,33 @@ def test_unavailable_lifecycle(monkeypatch, capsys):
     monkeypatch.setattr(preflight.subprocess, "run", lambda *_args, **_kw: SimpleNamespace(returncode=1))
     assert preflight.main() == 1
     assert "Lifecycle CLI unavailable" in capsys.readouterr().out
+
+
+def test_summary_omits_identifiers_and_paths():
+    card = dict(CARD, vendor="nvidia", pci_bus="fixture", serial="private")
+    assert preflight.summary({"schema": "accelerator-telemetry/1", "devices": [card]}) == [
+        {"vendor": "nvidia", "memory_total_bytes": 1024, "memory_available_bytes": 768}]
+
+
+def test_private_site_and_receipt(tmp_path, monkeypatch):
+    import json
+    site = tmp_path/"site.json"
+    monkeypatch.setenv("RIG_SITE_CONFIG", str(site))
+    with pytest.raises(FileNotFoundError):
+        preflight.init_site(tmp_path/"missing")
+    assert not site.exists()
+    preflight.init_site(tmp_path)
+    assert json.loads(site.read_text()) == {"model_search_roots": [str(tmp_path)]}
+    assert site.stat().st_mode & 0o777 == 0o600
+    with pytest.raises(FileExistsError):
+        preflight.init_site(tmp_path)
+
+
+def test_summary_hides_error_details(monkeypatch,capsys):
+    monkeypatch.setattr(sys, "argv", ["rig_preflight", "--summary"])
+    monkeypatch.setattr(preflight, "checkout", lambda *_: "fixture")
+    def bad(*args):
+        raise RuntimeError("private serial")
+    monkeypatch.setattr(preflight.accelerator_telemetry, "snapshot", bad)
+    assert preflight.main() == 1
+    assert "private serial" not in capsys.readouterr().out

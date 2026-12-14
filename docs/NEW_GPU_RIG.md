@@ -7,13 +7,33 @@ scores, SSH keys or power plan belong on a new machine.
 
 ## Get the source
 
-On the Linux GPU host use Git and Python 3.11+. Set PI to an authorized
-SSH alias for the controller account holding the reviewed checkout.
-Verify the host identity. The remote path below is relative to its home.
+On the Linux GPU host use Git and Python 3.11+. Start from a reviewed
+release or clone the published repository directly. An existing Pi, SSH
+alias and network share are optional.
 
-    git clone --single-branch --branch main "${PI:?set PI}:llm_orchestration" llm_orchestration
+    git clone https://github.com/bigbertharig/llm_orchestration.git
     cd llm_orchestration
     python3 -B scripts/rig_preflight.py
+    python3 -B scripts/rig_preflight.py --summary
+
+The first check verifies the checkout only. The second discovers this host's
+supported devices and reports vendor, total bytes and currently available
+bytes without names, serials or bus IDs. Compare the count with the hardware
+you expect. A driver or sensor failure can hide a device. No cards or
+invalid memory readings fail discovery. Nothing is reserved.
+
+To configure local copies of archive models, choose a readable directory.
+The following command creates the ignored site file only when absent.
+
+    python3 -B scripts/rig_preflight.py --init-site /absolute/path/to/your/models
+
+The default is `shared/rig_site_config.json` in this checkout, mode 0600.
+Alternatively export an absolute `RIG_SITE_CONFIG` in a private directory
+and use it consistently for the service and CLI. This file records only
+`model_search_roots`. Existing files are never replaced. The resolver looks
+up archive-relative names below those roots. For a standalone local GGUF,
+use its actual absolute path at registration. No external model share,
+download or automatic network discovery is required.
 
 For an existing clean tracking branch use git pull --ff-only. Confirm the
 reported commit against the intended source. A clone contains committed code,
@@ -30,7 +50,8 @@ CLI, install the repository's Python requirements in an isolated environment.
     python3 -m venv .venv
     .venv/bin/python -m pip install -r requirements.txt
     umask 077
-    run=$(mktemp -d "${RESULTS_ROOT:?choose private existing directory}/rig-check.XXXXXXXX")
+    mkdir -p .rig-local
+    run=$(mktemp -d .rig-local/rig-check.XXXXXXXX)
     .venv/bin/python -B scripts/rig_preflight.py --inventory --runtime --output "$run/inventory.json"
 
 Use fresh paths for retries. The receipt includes the revision and device
