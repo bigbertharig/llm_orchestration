@@ -667,7 +667,7 @@ def claim_remote(requested: list[str], force: bool, placement: dict | None = Non
     st = read_state()
     if mode_blocks(st["mode"], mode, force):
         if not force:
-            return [], report_busy(st, mode)
+            raise RigError(f"rig busy in {st['mode']} mode, cannot start {mode} load", EXIT_BUSY)
         say(f"stopping {st['mode']} (forced by {caller()})...")
         stop_everything()
         st = read_state()

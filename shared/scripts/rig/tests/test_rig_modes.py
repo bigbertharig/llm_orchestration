@@ -126,6 +126,15 @@ class ModeTests(unittest.TestCase):
         self.assertEqual(rig.load_mode({"use": "worker"}), "remote")
         self.assertEqual(rig.load_mode({"id": "published"}), "remote")
 
+    def test_mixed_mode_claim_reports_busy_without_stopping_work(self):
+        with patch.object(rig, "read_state", return_value={"mode": "bench"}), \
+             patch.object(rig, "spec_profile", return_value={"use": "chat"}), \
+             patch.object(rig, "stop_everything") as stop:
+            with self.assertRaisesRegex(rig.RigError, "busy in bench.*remote") as caught:
+                rig.claim_remote(["child"], False, {"gpus": [0]}, {"use": "chat"})
+            self.assertEqual(caught.exception.code, rig.EXIT_BUSY)
+            stop.assert_not_called()
+
     def test_one_mode_at_a_time(self):
         self.assertFalse(rig.mode_blocks("idle", "bench", force=False))
         self.assertFalse(rig.mode_blocks("bench", "bench", force=False))
