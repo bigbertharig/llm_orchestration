@@ -84,3 +84,31 @@ If running the optional control service, install the package and follow
    and calibration only. A new host needs its own measurements. Never
    inherit another host's placement thresholds or copy experimental
    ordinals into production settings.
+
+## Mixed CUDA, Vulkan and optional host layers
+
+Run inventory on the destination host. Select physical cards by the current
+inventory and preserve their order in the tensor split. Explicit local profiles
+can use runtime_backend cuda_vulkan with an image built for the host. Set
+the image in the profile. Check that the CUDA library contains code for
+every selected generation and that both backends work inside that image.
+For example, the tested Pascal and Ampere combination needed CUDA targets
+61 and 86. A build for 86 alone failed on a GTX 1060. Do not reuse those
+targets blindly for another host. Keep the working image and test a new tag.
+
+The launcher pins multiple CUDA cards by hardware UUID. For multiple Vulkan
+cards it predicts local ordinals in PCI address order, preserving requested
+tensor order across vendors. This prediction is driver dependent. On mixed
+and Vulkan launches the readiness check compares runtime PCI evidence to
+the planned physical cards and requires measured model buffers on each.
+Missing, reordered or unrecognized identities fail closed. A log format
+change or a different driver order may therefore require another mapping.
+
+Use allow_partial_offload true and a positive n_gpu_layers for intentional
+CPU placement. The managed runtime checks the observed layer count, total
+context, selected GPU allocations and host reserve. It keeps the existing
+no-swap limit for these loads. A host mapping alone does not establish
+how many layers run on the CPU. Compare reported offload counts, memory
+pressure and end-to-end time. Warm up and test two independent requests
+before offering the profile for concurrent use. Stop it and verify lease
+release. Automatic selection for an untested topology remains experimental.

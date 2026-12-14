@@ -15,10 +15,32 @@ import re
 from typing import Any
 
 _PROJ = re.compile(r"common_params_fit_impl:\s+- (CUDA|Vulkan)(\d+) \(.*?\)\s*:\s+(\d+) total,\s+(\d+) used,\s+(-?\d+) free")
-_BUF = re.compile(r"(CUDA\d+|Vulkan\d+|CPU_Mapped|CUDA_Host) (model|KV|compute) buffer size =\s+([\d.]+) MiB")
+_BUF = re.compile(r"(CUDA\d+|Vulkan\d+|CPU_Mapped|CPU|CUDA_Host|Vulkan_Host) (model|KV|compute) buffer size =\s+([\d.]+) MiB")
 _OFFLOAD = re.compile(r"offloaded (\d+)/(\d+) layers to GPU")
 _CTX = re.compile(r"llama_context: n_ctx\s+=\s+(\d+)")
 _ERR = re.compile(r"( E |error|failed|out of memory|cannot meet)", re.IGNORECASE)
+
+
+_DEVICE = re.compile(r"using device ((?:CUDA|Vulkan)\d+)\b[^\n]*?\(([0-9a-fA-F]{4,8}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-7])\)")
+
+
+def placement_error(entry: dict, info: dict) -> str | None:
+    """Mixed/AMD loads must prove physical identity and weights even with host layers."""
+    if entry.get("runtime_backend") not in ("vulkan", "cuda_vulkan"):
+        return None
+    mapping = entry.get("accelerator_mapping") or []
+    if not mapping or [row["device_id"] for row in mapping] != entry.get("gpus"):
+        return "missing accelerator mapping"
+    weights = {c["gpu"] for c in info["cards"] if c["model_mb"] > 0}
+    for row in mapping:
+        device = row["runtime_device"]
+        expected = str(row.get("pci_bus") or "").lower().lstrip("0")
+        observed = info.get("device_buses", {}).get(device, "").lower().lstrip("0")
+        if not expected or observed != expected:
+            return f"{device} physical identity unverified"
+        if row["device_id"] not in weights:
+            return f"{device} has no measured model allocation"
+    return None
 
 
 def parse(log: str, gpus: list[int] | None = None,
@@ -52,8 +74,9 @@ def parse(log: str, gpus: list[int] | None = None,
         cards.append({"gpu": name(dev_name), "model_mb": round(b.get("model", 0)),
                       "kv_mb": round(b.get("KV", 0)), "compute_mb": round(b.get("compute", 0)),
                       "total_mb": round(sum(b.values()))})
-    host = sum(v for d in ("CPU_Mapped", "CUDA_Host") for v in buffers.get(d, {}).values())
+    host = sum(v for d in ("CPU_Mapped", "CPU", "CUDA_Host", "Vulkan_Host") for v in buffers.get(d, {}).values())
     return {
+        "device_buses": dict(_DEVICE.findall(log)),
         "offloaded": int(off.group(1)) if off else None,
         "layers": int(off.group(2)) if off else None,
         "full_offload": bool(off) and off.group(1) == off.group(2),
