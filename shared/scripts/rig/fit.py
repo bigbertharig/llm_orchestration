@@ -52,6 +52,7 @@ GGML_BLOCKS = {
     16: (256, 66), 17: (256, 74), 18: (256, 98), 19: (256, 50), 20: (32, 18), 21: (256, 110),
     22: (256, 82), 23: (256, 136), 24: (1, 1), 25: (1, 2), 26: (1, 4), 27: (1, 8), 28: (1, 8),
     29: (256, 56), 30: (1, 2), 34: (256, 54), 35: (256, 66), 39: (32, 17),
+    40: (64, 36), 41: (128, 18), 42: (64, 18),  # NVFP4, Q1_0 and Q2_0
 }
 _SCALARS = {0: "B", 1: "b", 2: "H", 3: "h", 4: "I", 5: "i", 6: "f", 7: "?", 10: "Q", 11: "q", 12: "d"}
 
@@ -223,6 +224,19 @@ def shape_from_header(meta: dict[str, Any], tensors: dict[str, int], model: str 
         conv, groups = int(k("ssm.conv_kernel", 4) or 4), int(k("ssm.group_count", 1) or 1)
         per = (conv - 1) * (inner + 2 * groups * state) * 4 + inner * state * 4
         fixed = [0 if (is_attn[il] or il in skipped) else per for il in range(n_layer)]
+
+    if arch == "inkling2_loop":
+        # llama.cpp appends cache slots for extra visits to the loop core.
+        # Each visit has its own KV state and shares its physical layer weights.
+        begin, end, passes = (k("loop." + field) for field in ("start", "end", "count"))
+        if (not all(type(v) is int for v in (begin, end, passes))
+                or not 0 < begin < end <= n_layer or passes < 1
+                or n_layer + (end - begin) * (passes - 1) > 4096):
+            raise FitError("invalid Inkling loop metadata")
+        for values in (kv_per_token, kv_window, fixed):
+            values.extend(values[begin:end] * (passes - 1))
+        weights.extend([0] * (len(kv_per_token) - n_layer))
+        notes.append(f"loop: {n_layer} physical layers, {len(weights)} cache slots")
 
     output = tensors.get("output.weight")
     if output is None:
