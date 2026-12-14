@@ -18,7 +18,7 @@ REPO = Path(__file__).resolve().parents[3]
 CATALOG_PATH = Path(os.getenv("MODEL_CATALOG", Path.home() / ".config/llm-orchestration/model_catalog.json"))
 # Catalog GGUF paths are written as the rig sees the drive; on the Pi it is mounted elsewhere.
 CATALOG_SHARED = "/mnt/shared"
-LOCAL_SHARED_CANDIDATES = ("/media/bryan/shared", "/mnt/shared")
+LOCAL_SHARED_CANDIDATES = (CATALOG_SHARED,)
 # Registry profile per use when the request names none (falls back to `default`).
 PROFILE_BY_USE = {"benchmark": "default", "chat": "interactive", "worker": "orchestration"}
 # Lease controller type per use (the rig's lease record groups leases by it).

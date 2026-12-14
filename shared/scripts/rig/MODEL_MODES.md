@@ -13,10 +13,10 @@ by that pair. `list --json` exposes the same two columns for callers.
 On the rig:
 
 ```bash
-python3 /home/bryan/llm_orchestration/shared/scripts/rig/model_modes.py list
-python3 /home/bryan/llm_orchestration/shared/scripts/rig/model_modes.py show qwen3-coder-next:80b-a3b single-chat-fast
-python3 /home/bryan/llm_orchestration/shared/scripts/rig/model_modes.py start qwen3-coder-next:80b-a3b single-chat-fast --port 11522 --dry-run
-python3 /home/bryan/llm_orchestration/shared/scripts/rig/model_modes.py start qwen3-coder-next:80b-a3b single-chat-fast --port 11522 --detach
+python3 /home/riguser/llm_orchestration/shared/scripts/rig/model_modes.py list
+python3 /home/riguser/llm_orchestration/shared/scripts/rig/model_modes.py show qwen3-coder-next:80b-a3b single-chat-fast
+python3 /home/riguser/llm_orchestration/shared/scripts/rig/model_modes.py start qwen3-coder-next:80b-a3b single-chat-fast --port 11522 --dry-run
+python3 /home/riguser/llm_orchestration/shared/scripts/rig/model_modes.py start qwen3-coder-next:80b-a3b single-chat-fast --port 11522 --detach
 rig observe
 ```
 
@@ -52,12 +52,12 @@ The model library has **two request keys**:
 Build the private runtime once on the rig, then use the named commands:
 
 ```bash
-/home/bryan/llm_orchestration/shared/scripts/rig/build_kv_chat_server.sh
-python3 /home/bryan/llm_orchestration/shared/scripts/rig/model_modes.py start qwen3.6:35b-a3b-xl gpu0-main-q4 --port 11524
-python3 /home/bryan/llm_orchestration/shared/scripts/rig/model_modes.py start qwen3.6:35b-a3b-xl gpu1060-chat-q4 --chat-id worker-a
-python3 /home/bryan/llm_orchestration/shared/scripts/rig/model_modes.py turn qwen3.6:35b-a3b-xl gpu1060-chat-q4 --chat-id worker-a --message 'What is 2+2?' --max-tokens 32
-python3 /home/bryan/llm_orchestration/shared/scripts/rig/model_modes.py stop qwen3.6:35b-a3b-xl gpu1060-chat-q4 --chat-id worker-a
-python3 /home/bryan/llm_orchestration/shared/scripts/rig/model_modes.py stop qwen3.6:35b-a3b-xl gpu0-main-q4
+/home/riguser/llm_orchestration/shared/scripts/rig/build_kv_chat_server.sh
+python3 /home/riguser/llm_orchestration/shared/scripts/rig/model_modes.py start qwen3.6:35b-a3b-xl gpu0-main-q4 --port 11524
+python3 /home/riguser/llm_orchestration/shared/scripts/rig/model_modes.py start qwen3.6:35b-a3b-xl gpu1060-chat-q4 --chat-id worker-a
+python3 /home/riguser/llm_orchestration/shared/scripts/rig/model_modes.py turn qwen3.6:35b-a3b-xl gpu1060-chat-q4 --chat-id worker-a --message 'What is 2+2?' --max-tokens 32
+python3 /home/riguser/llm_orchestration/shared/scripts/rig/model_modes.py stop qwen3.6:35b-a3b-xl gpu1060-chat-q4 --chat-id worker-a
+python3 /home/riguser/llm_orchestration/shared/scripts/rig/model_modes.py stop qwen3.6:35b-a3b-xl gpu0-main-q4
 ```
 
 `--gpu 1` through `--gpu 5` selects a worker explicitly; omitting it chooses
@@ -91,7 +91,7 @@ substituting another placement.
 The current interface is deliberately small. It gives experiments one load
 command and one place to change a placement. Promoting these modes to routine
 gateway requests also needs the manager admission and lease contract in
-`/home/bryan/llm-gateway/docs/MODEL_LIBRARY_HANDOFF.md`.
+`/home/riguser/llm-gateway/docs/MODEL_LIBRARY_HANDOFF.md`.
 
 The first 35B XL HTTP smoke returned empty answer content on many short
 requests because thinking filled the generation budget. Its mode explicitly

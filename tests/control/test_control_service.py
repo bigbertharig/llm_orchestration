@@ -39,7 +39,8 @@ def control(tmp_path, monkeypatch):
     profile = tmp_path / 'profiles.json'
     profile.write_text(json.dumps({'remote_profiles': [{'id': 'local', 'model': 'local-model', 'ctx_size': 8192}]}))
     rig = Rig()
-    app = service.create_app(token='fixture', state_root=tmp_path, profiles_path=profile, rig=rig, reconcile=False)
+    app = service.create_app(token='fixture', state_root=tmp_path, node_id='local',
+                             profiles_path=profile, rig=rig, reconcile=False)
     with TestClient(app) as c:
         c.headers['Authorization'] = 'Bearer fixture'
         yield c, rig, tmp_path
@@ -66,7 +67,8 @@ def test_uncertain_dispatch_is_never_replayed_after_service_restart(control, mon
     Manager.fail = True
     assert c.post('/v1/control', json=envelope()).json()['error']['kind'] == 'reconciliation_required'
     # A new app over the same store sees the original durable dispatch marker.
-    other = service.create_app(token='fixture', state_root=root, rig=rig, reconcile=False)
+    other = service.create_app(token='fixture', state_root=root, node_id='local',
+                               rig=rig, reconcile=False)
     request = TestClient(other)
     response = request.post('/v1/control', headers={'Authorization': 'Bearer fixture'}, json=envelope()).json()
     assert response['error']['kind'] == 'reconciliation_required'
@@ -77,13 +79,27 @@ def test_ready_only_never_dispatches_load(control):
     request = envelope('route.prepare', {'profile': 'local', 'ready_only': True})
     assert c.post('/v1/control', json=request).json()['error']['kind'] == 'model_not_ready'
     rig.rows = [{'id': 'local', 'model': 'local-model', 'state': 'ready', 'port': 11434, 'ctx_size': 8192}]
-    assert c.post('/v1/control', json=request).json()['result'] == {'port': 11434}
+    assert c.post('/v1/control', json=request).json()['result'] == {'route': {
+        'schema': 'orchestration-runtime-route/1', 'node_id': 'local', 'port': 11434}}
     rig.rows[0]['model'] = 'another-model'
     assert c.post('/v1/control', json=request).json()['error']['kind'] == 'model_not_ready'
     assert Manager.calls == []
 
 def test_missing_optional_profile_catalog_still_exposes_cli_service(tmp_path):
-    app = service.create_app(token='fixture', state_root=tmp_path, rig=Rig(), reconcile=False)
+    app = service.create_app(token='fixture', state_root=tmp_path, node_id='local',
+                             rig=Rig(), reconcile=False)
     with TestClient(app) as c:
         response = c.post('/v1/control', headers={'Authorization': 'Bearer fixture'}, json=envelope('capabilities', {})).json()
         assert response['result']['local_runtime_authority'] is True
+        assert response['result']['node']['node_id'] == 'local'
+
+
+def test_snapshot_identifies_one_machine_node(control):
+    c, _, _ = control
+    result = c.post('/v1/control', json=envelope('snapshot', {}, 'snapshot-node')).json()['result']
+    assert result['node'] == {
+        'schema': 'orchestration-node/1',
+        'node_id': 'local',
+        'scope': 'one-machine',
+        'runtime_route_schema': 'orchestration-runtime-route/1',
+    }

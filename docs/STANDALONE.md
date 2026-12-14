@@ -1,5 +1,7 @@
 # Standalone Orchestration
 
+[Set up a new GPU rig from this checkout alone](NEW_GPU_RIG.md).
+
 Run this repository on the runtime host with its declared Python dependencies and supported
 container/GPU runtime. Configure model paths and hardware on that host. No Gateway or Benchmarking
 service is required. Local executable profiles are separate from imported evidence artifacts.

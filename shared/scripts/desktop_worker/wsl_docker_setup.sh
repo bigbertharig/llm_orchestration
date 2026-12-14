@@ -1,6 +1,8 @@
 #!/bin/bash
 # Native docker-ce + NVIDIA container toolkit inside WSL Ubuntu (run as root).
 set -e
+: "${RIG_ACCOUNT:?Set RIG_ACCOUNT to the WSL user}"
+id -u "$RIG_ACCOUNT" >/dev/null
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -y -q ca-certificates curl gnupg
@@ -16,7 +18,7 @@ curl -fsSL https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-contai
 apt-get update -q
 apt-get install -y -q docker-ce docker-ce-cli containerd.io docker-buildx-plugin nvidia-container-toolkit
 nvidia-ctk runtime configure --runtime=docker
-usermod -aG docker bryan
+usermod -aG docker "$RIG_ACCOUNT"
 systemctl enable --now docker
 systemctl restart docker
 docker version --format 'docker {{.Server.Version}}'

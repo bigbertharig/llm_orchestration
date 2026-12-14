@@ -1,4 +1,4 @@
-#!/home/bryan/llm-orchestration-venv/bin/python
+#!/usr/bin/env python3
 """Rig hardware guard: always-on power, thermal and memory watch, and load admission. Rig-side.
 
     hw_guard.py run                 the service loop (rig-guard.service)
@@ -42,7 +42,7 @@ from pathlib import Path
 LOCAL = Path(__file__).resolve().parents[2]
 # The rig's hardware state lives in one rig-local place, whichever copy of this file runs (the rig
 # checkout, or the shared drive's copy that run_runtime.sh callers use). RIG_HW_DIR overrides.
-_RIG_LOCAL_HW = Path("/home/bryan/llm_orchestration/shared/brain/hw")
+_RIG_LOCAL_HW = Path(str(Path.home() / "llm_orchestration/shared/brain/hw"))
 HW_DIR = Path(os.getenv("RIG_HW_DIR") or (_RIG_LOCAL_HW if _RIG_LOCAL_HW.is_dir() else LOCAL / "brain" / "hw"))
 STATE_PATH = Path(os.getenv("RIG_GUARD_STATE", str(HW_DIR / "guard_state.json")))
 EVENTS_PATH = HW_DIR / "guard_events.log"

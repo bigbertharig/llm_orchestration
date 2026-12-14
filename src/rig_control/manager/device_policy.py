@@ -52,10 +52,28 @@ def normalize_device(row: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(used, (int, float)) or used < 0:
         raise ValueError("accelerator used_mb must be nonnegative")
     vendor = _vendor(row)
+    raw_uuid = str(row.get("uuid") or "").strip()
+    device_uid = str(row.get("device_uid") or "").strip()
+    if not device_uid:
+        device_uid = f"{vendor}:{raw_uuid}" if raw_uuid else f"legacy:{raw_id}"
+    pci_address = row.get("pci_bus") or row.get("bus")
+    if pci_address and len(str(pci_address).split(":")) == 2:
+        pci_address = "0000:" + str(pci_address)
+    location = dict(row.get("location") or {})
+    location.setdefault("pci_address", pci_address)
+    location.setdefault("render_node", row.get("render_node"))
+    addresses = dict(row.get("addresses") or {})
+    addresses.setdefault("legacy_id", raw_id)
     normalized = dict(row)
     normalized.update({
         "device_id": raw_id,
         "index": raw_id,  # compatibility for current leases and runtime adapters
+        "legacy_id": raw_id,
+        "device_uid": device_uid,
+        "identity_source": row.get("identity_source") or ("vendor_uuid" if raw_uuid else "legacy_id"),
+        "identity_stable": bool(row.get("identity_stable", bool(raw_uuid))),
+        "location": location,
+        "addresses": addresses,
         "capacity_mb": int(capacity),
         "total_mb": int(capacity),
         "used_mb": used,
@@ -71,6 +89,9 @@ def normalize_devices(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     ids = [row["device_id"] for row in devices]
     if len(ids) != len(set(ids)):
         raise ValueError("accelerator device_id values must be unique")
+    uids = [row["device_uid"] for row in devices]
+    if len(uids) != len(set(uids)):
+        raise ValueError("accelerator device_uid values must be unique")
     return devices
 
 

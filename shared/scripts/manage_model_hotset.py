@@ -35,7 +35,7 @@ from typing import Iterable
 
 
 ROOT_BLOBS = Path("/usr/share/ollama/.ollama/models/blobs")
-USER_BLOBS = Path("/home/bryan/.ollama/models/blobs")
+USER_BLOBS = Path(str(Path.home() / ".ollama/models/blobs"))
 IMPORT_DIR = Path("/var/lib/ollama-import")
 ARCHIVE_MODELS = Path("/mnt/shared/models")
 # The checkout this script lives in (<tree>/scripts/manage_model_hotset.py).

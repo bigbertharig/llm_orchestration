@@ -7,10 +7,10 @@ Wants=network-online.target remote-fs.target docker.service
 
 [Service]
 Type=oneshot
-User=bryan
-Group=bryan
+User=riguser
+Group=riguser
 # /usr/local/bin/rig links to the rig-local checkout, so boot does not wait for network storage.
-ExecStartPre=/usr/bin/python3 /home/bryan/llm_orchestration/shared/scripts/sync_model_library.py sync-if-available
+ExecStartPre=/usr/bin/python3 /home/riguser/llm_orchestration/shared/scripts/sync_model_library.py sync-if-available
 ExecStart=/usr/local/bin/rig boot
 RemainAfterExit=yes
 

@@ -22,6 +22,7 @@ from .profiles import Profiles
 from .rig import Rig, RigUnavailable
 from .chat_runtime import ChatRuntime, SHARED_PROFILES
 from .shared_chat_contract import ROUTE_PREFIX_BY_MODEL
+from .node_contract import Node
 
 SCHEMA = 'orchestration-control/1'
 MANAGER_READS = {'status', 'chat_availability', 'leases', 'claims', 'plan', 'runs', 'observe',
@@ -30,8 +31,9 @@ MANAGER_WRITES = {'unload_profile', 'load_model', 'kill', 'remove_claim', 'recov
                   'dismiss_run', 'stop_run', 'cancel_item'}
 
 
-def create_app(*, token, state_root, rig=None, profiles_path=None, controller_id='orchestration',
-               start_timeout=900, reconcile=True, model_prefix='gpu-rig'):
+def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
+               controller_id='orchestration', start_timeout=900, reconcile=True,
+               model_prefix='gpu-rig'):
     if not token:
         raise ValueError('ORCHESTRATION_CONTROL_TOKEN is required')
     root = Path(state_root)
@@ -59,6 +61,7 @@ def create_app(*, token, state_root, rig=None, profiles_path=None, controller_id
             return {}
         return source.all()
     chat = ChatRuntime(manager, profiles, db)
+    node = Node(node_id)
     tasks = set()
     @asynccontextmanager
     async def lifespan(app):
@@ -87,7 +90,9 @@ def create_app(*, token, state_root, rig=None, profiles_path=None, controller_id
 
     async def dispatch(op, args):
         if op == 'capabilities':
-            return {'schema': SCHEMA, 'local_runtime_authority': True, 'operations': sorted(MANAGER_READS | MANAGER_WRITES)}
+            return {'schema': SCHEMA, 'local_runtime_authority': True,
+                    'node': node.descriptor(),
+                    'operations': sorted(MANAGER_READS | MANAGER_WRITES)}
         if op == 'catalog.role':
             from . import role_model
             return role_model.resolve_model(args['model']) if 'model' in args else role_model.resolve(args['role'])
@@ -96,7 +101,8 @@ def create_app(*, token, state_root, rig=None, profiles_path=None, controller_id
                 summary = models.catalog().get('summary') or {}
             except (OSError, ValueError):
                 summary = {'models': [], 'roles': {}, 'key_tests': [], 'error': 'No optional model evidence imported'}
-            return {'model_prefix': model_prefix, 'profiles': profiles(), 'chat_offers': chat.offers(), 'summary': summary,
+            return {'node': node.descriptor(), 'model_prefix': model_prefix,
+                    'profiles': profiles(), 'chat_offers': chat.offers(), 'summary': summary,
                     'shared_profiles': SHARED_PROFILES, 'route_prefixes': ROUTE_PREFIX_BY_MODEL}
         if op == 'rig.status':
             return await rig.status()
@@ -113,14 +119,19 @@ def create_app(*, token, state_root, rig=None, profiles_path=None, controller_id
                         type(row.get('ctx_size')) is not int or row['ctx_size'] <= 0 or
                         type(row.get('port')) is not int or not 1 <= row['port'] <= 65535):
                     raise ManagerError(409, 'Requested local profile is not ready', kind='model_not_ready')
-                return {'port': row['port']}
+                return {'route': node.route(row['port'])}
             port = await rig.ensure_ready(pid, start=lambda: manager.load_profile(pid, profiles()[pid]))
-            return {'port': port}
+            return {'route': node.route(port)}
         if op == 'shared.turn':
             # Local inference is the only raw shared-runtime operation exposed to clients.
             return await rig.shared_kv('turn', **args)
         if op == 'chat.prepare':
-            return await chat.prepare(**args)
+            result = await chat.prepare(**args)
+            if type(result.get('port')) is int:
+                port = result['port']
+                result = {key: value for key, value in result.items() if key != 'port'}
+                result['runtime_route'] = node.route(port)
+            return result
         if op == 'chat.release':
             return await chat.release(**args)
         if op == 'chat.compact':
@@ -230,9 +241,16 @@ def main():
     token = os.environ.get('ORCHESTRATION_CONTROL_TOKEN', '')
     if not token:
         parser.error('ORCHESTRATION_CONTROL_TOKEN is required')
+    node_id = os.environ.get('ORCHESTRATION_NODE_ID', '')
+    if not node_id:
+        parser.error('ORCHESTRATION_NODE_ID is required')
     if args.command == 'serve':
         import uvicorn
-        uvicorn.run(create_app(token=token, state_root=args.state_root, profiles_path=args.profiles, model_prefix=os.getenv('ORCHESTRATION_MODEL_PREFIX', 'gpu-rig')), host=args.bind, port=args.port)
+        uvicorn.run(create_app(token=token, state_root=args.state_root,
+            profiles_path=args.profiles,
+            model_prefix=os.getenv('ORCHESTRATION_MODEL_PREFIX', 'gpu-rig'),
+            node_id=node_id),
+            host=args.bind, port=args.port)
     else:
         rid = args.request_id or uuid4().hex
         response = httpx.post(os.environ.get('ORCHESTRATION_URL', 'http://127.0.0.1:8092') + '/v1/control',

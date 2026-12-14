@@ -31,7 +31,9 @@ from typing import Any, Iterator
 SHARED = Path(__file__).resolve().parents[2]
 PATH: str | None = None  # override (tests); else RIG_FIT_OBSERVATIONS, else rig-local hardware state
 KINDS = ("load", "load_failed", "depth_memory", "performance")
-CARD_KEYS = ("index", "uuid", "name", "total_mb", "bus", "link_gen", "link_width", "root_port", "via")
+CARD_KEYS = ("index", "device_id", "legacy_id", "device_uid", "uuid", "identity_source", "identity_stable",
+             "name", "total_mb", "bus", "pci_bus", "render_node", "location", "addresses",
+             "runtime_backends", "link_gen", "link_width", "root_port", "via")
 
 
 def path() -> str:

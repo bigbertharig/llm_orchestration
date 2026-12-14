@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-src=/home/bryan/llm_orchestration/shared/scripts/rig/llama_kv_chat_server.cpp
+src="$(dirname "$0")/llama_kv_chat_server.cpp"
 llama_src=/data/bench-staging/kvchat-b11669-src
 llama_build=/data/bench-staging/kvchat-b11669-build
 image=4bfa1cb0a955

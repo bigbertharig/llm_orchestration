@@ -51,6 +51,11 @@ Rig guard (scripts/rig/hw_guard.py, rig-guard.service):
   LLAMA_GUARD_WAIT_S (default 600), and is refused (exit 75) if it does not. A guard that is not
   running admits with a warning. LLAMA_GUARD=off skips the check (emergencies only).
 
+Hardware inventory:
+  Every real runtime start refreshes the rig inventory after acquiring the load lock and before
+  admission. LLAMA_RIG_SCAN_BIN defaults to /usr/local/bin/rig. LLAMA_RIG_SCAN=off skips the
+  refresh for tests or emergencies only; a missing or failed scanner refuses the start.
+
 Power limits (scripts/rig/hw_power.py, rig-power.service):
   Before the lock, the load's cards are checked against their planned power limit (GTX 1060s 100 W, 156 W boards 120 W).
   A card off plan is re-applied once (sudo -n systemctl restart rig-power.service); if it is still
@@ -65,7 +70,7 @@ Host prompt cache:
 Lease audit:
   Every load is logged to <RIG_HW_DIR>/lease_audit.log with its lease, or "no-lease", and
   whether the lease holds these GPUs and this port. Audit only for now; nothing is refused.
-  RIG_HW_DIR (rig hardware state) defaults to the rig-local /home/bryan/llm_orchestration/shared/brain/hw.
+  RIG_HW_DIR (rig hardware state) defaults to the rig-local $HOME/llm_orchestration/shared/brain/hw.
 
 Example:
   run_runtime.sh \
@@ -101,14 +106,14 @@ LEASE=""
 EXTRA_ARGS=()
 TREE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 GUARD_SCRIPT="${TREE}/scripts/rig/hw_guard.py"
-GUARD_PYTHON="${LLAMA_GUARD_PYTHON:-/home/bryan/llm-orchestration-venv/bin/python}"
+GUARD_PYTHON="${LLAMA_GUARD_PYTHON:-$HOME/llm-orchestration-venv/bin/python}"
 [ -x "${GUARD_PYTHON}" ] || GUARD_PYTHON="python3"
 GUARD_WAIT_S="${LLAMA_GUARD_WAIT_S:-600}"
 POWER_SCRIPT="${TREE}/scripts/rig/hw_power.py"
 # The rig's hardware state (guard, lease record, audit) lives in one rig-local place, whichever copy
 # of this script runs (rig checkout, or the shared drive's copy that lanes and the stack use).
 if [ -z "${RIG_HW_DIR:-}" ]; then
-  RIG_HW_DIR="/home/bryan/llm_orchestration/shared/brain/hw"
+  RIG_HW_DIR="$HOME/llm_orchestration/shared/brain/hw"
   [ -d "${RIG_HW_DIR}" ] || RIG_HW_DIR="${TREE}/brain/hw"
 fi
 export RIG_HW_DIR
@@ -121,6 +126,7 @@ LOAD_LOCK="${LLAMA_LOAD_LOCK:-/run/lock/llama-model-load.lock}"
 LOAD_LOCK_WAIT_S="${LLAMA_LOAD_LOCK_WAIT_S:-3600}"
 LOAD_READY_TIMEOUT_S="${LLAMA_LOAD_READY_TIMEOUT_S:-900}"
 LOAD_SETTLE_S="${LLAMA_LOAD_SETTLE_S:-5}"
+RIG_SCAN_BIN="${LLAMA_RIG_SCAN_BIN:-/usr/local/bin/rig}"
 # Every container this script starts carries these labels, so a later load can find
 # runtimes that are still loading (for example after a launcher was killed).
 RUNTIME_LABEL="org.llm-orchestration.llama-runtime"
@@ -375,6 +381,22 @@ if ! flock -w "${LOAD_LOCK_WAIT_S}" 9; then
   exit 75
 fi
 wait_for_other_loads || exit 75
+
+# Persist the identity -> location -> address snapshot at the same boundary as a real llama
+# startup. Doing this after the load lock means a queued restart cannot use a scan taken hours
+# earlier. A failed scan is an admission failure: starting against an unknown layout could bind
+# a legacy integer to a different physical card.
+if [ "${LLAMA_RIG_SCAN:-on}" != "off" ]; then
+  if [ ! -x "${RIG_SCAN_BIN}" ]; then
+    log "hardware inventory scanner is unavailable: ${RIG_SCAN_BIN}; refusing to start"
+    exit 75
+  fi
+  log "refreshing hardware inventory"
+  if ! "${RIG_SCAN_BIN}" scan >/dev/null; then
+    log "hardware inventory refresh failed; refusing to start"
+    exit 75
+  fi
+fi
 
 # Rig guard: a new load adds power, heat and memory. Checked with the lock held, so it sees the
 # rig after the previous load settled.

@@ -8,6 +8,8 @@ receipt mapping the rig identity to CUDA/Vulkan identity.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import Iterable
 
 
@@ -29,15 +31,43 @@ def normalize(card: dict) -> dict:
     backends = list(dict.fromkeys(str(value).lower() for value in backends))
     if not backends or any(value not in {"cuda", "vulkan", "metal"} for value in backends):
         raise AcceleratorPolicyError(f"accelerator {device_id} has no supported runtime backend")
-    row.update(device_id=device_id, index=device_id,
+    raw_uuid = str(row.get("uuid") or "").strip()
+    device_uid = str(row.get("device_uid") or "").strip()
+    if not device_uid:
+        device_uid = f"{vendor}:{raw_uuid}" if raw_uuid else f"legacy:{device_id}"
+    pci_address = row.get("pci_bus") or row.get("bus")
+    if pci_address and len(str(pci_address).split(":")) == 2:
+        pci_address = "0000:" + str(pci_address)
+    location = dict(row.get("location") or {})
+    location.setdefault("pci_address", pci_address)
+    location.setdefault("render_node", row.get("render_node"))
+    addresses = dict(row.get("addresses") or {})
+    addresses.setdefault("legacy_id", device_id)
+    row.update(device_id=device_id, index=device_id, legacy_id=device_id,
                capacity_mb=capacity_mb, total_mb=capacity_mb,
                used_mb=int(row.get("used_mb", 0)), vendor=vendor,
-               runtime_backends=backends)
+               runtime_backends=backends, device_uid=device_uid,
+               identity_source=row.get("identity_source") or ("vendor_uuid" if raw_uuid else "legacy_id"),
+               identity_stable=bool(row.get("identity_stable", bool(raw_uuid))),
+               location=location, addresses=addresses)
     return row
 
 
 def normalize_all(cards: Iterable[dict]) -> list[dict]:
     return [normalize(card) for card in cards]
+
+
+def inventory_generation(cards: Iterable[dict]) -> str:
+    """Hash physical identity, current location and launch capabilities."""
+    rows = normalize_all(cards)
+    basis = [{
+        "device_uid": row["device_uid"],
+        "location": row["location"],
+        "capacity_mb": row["capacity_mb"],
+        "runtime_backends": row["runtime_backends"],
+    } for row in sorted(rows, key=lambda item: item["device_uid"])]
+    digest = hashlib.sha256(json.dumps(basis, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return "sha256:" + digest
 
 
 def backend_for(cards: Iterable[dict]) -> str | None:
@@ -75,6 +105,8 @@ def runtime_mapping(cards: Iterable[dict], requested_backend: str | None = None)
         raise AcceleratorPolicyError("at least one accelerator is required")
     if len({row["device_id"] for row in rows}) != len(rows):
         raise AcceleratorPolicyError("accelerator device IDs must be unique")
+    if len({row["device_uid"] for row in rows}) != len(rows):
+        raise AcceleratorPolicyError("accelerator device UIDs must be unique")
     backend = backend_for(rows)
     if requested_backend is not None and requested_backend != backend:
         raise AcceleratorPolicyError(
@@ -92,17 +124,25 @@ def runtime_mapping(cards: Iterable[dict], requested_backend: str | None = None)
         ordinal = groups[engine].index(row)
         runtime_device = {"cuda": "CUDA", "vulkan": "Vulkan", "metal": "Metal"}[engine] + str(ordinal)
         runtime_devices.append(runtime_device)
+        addresses = {**row["addresses"], "runtime": runtime_device}
         receipt.append({
             "device_id": row["device_id"],
+            "device_uid": row["device_uid"],
+            "identity_source": row["identity_source"],
+            "identity_stable": row["identity_stable"],
             "vendor": row["vendor"],
             "backend": engine,
             "runtime_device": runtime_device,
+            "runtime_address": runtime_device,
+            "location": row["location"],
+            "addresses": addresses,
             "uuid": row.get("uuid"),
             "pci_bus": row.get("pci_bus") or row.get("bus"),
             "render_node": row.get("render_node"),
         })
     return {
         "runtime_backend": backend,
+        "inventory_generation": inventory_generation(rows),
         "runtime_devices": runtime_devices,
         "cuda_device_ids": [row["device_id"] for row in groups["cuda"]],
         "render_nodes": [row["render_node"] for row in groups["vulkan"] if row.get("render_node")],

@@ -26,6 +26,8 @@ def test_inventory_normalizes_vendor_and_legacy_fields():
     assert amd["vendor"] == "amd"
     assert amd["runtime_backends"] == ["vulkan"]
     assert amd["index"] == amd["device_id"] == 3816
+    assert amd["device_uid"] == "legacy:3816"
+    assert amd["addresses"] == {"legacy_id": 3816}
     legacy = normalize_device({"index": 7, "name": "GeForce", "total_mb": 6144})
     assert legacy["capacity_mb"] == 6144 and legacy["vendor"] == "nvidia"
 

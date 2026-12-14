@@ -1,5 +1,7 @@
 # LLM Orchestration Engine
 
+[Set up a new GPU rig from this checkout alone](docs/NEW_GPU_RIG.md).
+
 Orchestration owns local-model decisions and execution: model profiles and offers, fit,
 placement, admission, scheduling, leases, context reservations, loading, recovery and observed
 runtime state. It works through its CLI/API without Gateway. Gateway is an optional dashboard

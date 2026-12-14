@@ -28,7 +28,7 @@ PARENT_CLAIM = "qwen35-kv-main"
 MODEL_ID = "qwen3.6:35b-a3b-xl"
 NEMO_ID = "nemotron-3.5-bolt:74b-a9b"
 NEMO_MODEL = Path("/data/model-hotset/nemotron-3.5-bolt-74b-a9b/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-UD-Q3_K_XL.gguf")
-NEMO_OVERRIDES = Path("/mnt/shared/plans/shoulders/benchmarking/results/runtime_experiments/kv_expert_chat_20261107/nemo_experts_1234.tsv")
+NEMO_OVERRIDES = Path(__file__).resolve().with_name("nemo_experts_1234.tsv")
 MODEL_LIBRARY = ROOT / "model_library/model_library.json"
 MODELS = {
     MODEL_ID: {"path": MODEL, "mode": "gpu0-main-q4", "gpus": (0,), "kv": "q4_0",
@@ -118,6 +118,11 @@ def run(argv, *, check=True):
     if check and p.returncode:
         raise RuntimeError(f"{' '.join(argv)} failed ({p.returncode}): {(p.stderr or p.stdout).strip()}")
     return p
+
+
+def refresh_hardware_inventory():
+    """Persist a new identity/location snapshot at each shared llama startup."""
+    run(["rig", "scan"])
 
 
 @contextlib.contextmanager
@@ -538,6 +543,7 @@ def main():
                 p.error("model hotset or KV server binary missing; build the runtime first")
             if selected_model == NEMO_ID and not NEMO_OVERRIDES.is_file():
                 p.error("Nemo expert override file missing")
+            refresh_hardware_inventory()
             rig = json.loads(run(["rig", "status", "--json"]).stdout)
             if rig["mode"] != "idle" or rig.get("profiles"):
                 p.error("rig has an active load; stop it intentionally before starting shared-weight mode")

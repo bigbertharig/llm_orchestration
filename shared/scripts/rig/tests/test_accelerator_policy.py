@@ -8,12 +8,12 @@ import accelerator_policy
 
 
 NVIDIA = {"index": 2, "total_mb": 8192, "used_mb": 0, "vendor": "nvidia",
-          "uuid": "GPU-nvidia", "pci_bus": "0000:09:00.0"}
+          "device_uid": "nvidia:GPU-nvidia", "uuid": "GPU-nvidia", "pci_bus": "0000:09:00.0"}
 AMD_A = {"index": 3816, "total_mb": 8176, "used_mb": 0, "vendor": "amd",
-         "uuid": "amd-pci:0000:0b:00.0", "pci_bus": "0000:0b:00.0",
+         "device_uid": "amd:vega-a", "uuid": "amd:vega-a", "pci_bus": "0000:0b:00.0",
          "render_node": "/dev/dri/renderD128"}
 AMD_B = {"index": 5864, "total_mb": 8176, "used_mb": 0, "vendor": "amd",
-         "uuid": "amd-pci:0000:13:00.0", "pci_bus": "0000:13:00.0",
+         "device_uid": "amd:vega-b", "uuid": "amd:vega-b", "pci_bus": "0000:13:00.0",
          "render_node": "/dev/dri/renderD129"}
 
 
@@ -22,6 +22,9 @@ def test_normalization_preserves_wire_fields_and_adds_generic_aliases():
     assert (row["device_id"], row["capacity_mb"]) == (2, 8192)
     assert (row["index"], row["total_mb"]) == (2, 8192)
     assert row["runtime_backends"] == ["cuda"]
+    assert row["device_uid"] == "nvidia:GPU-nvidia"
+    assert row["location"]["pci_address"] == "0000:09:00.0"
+    assert row["addresses"] == {"legacy_id": 2}
 
 
 def test_mixed_mapping_preserves_tensor_order_and_groups_runtime_ordinals():
@@ -32,6 +35,10 @@ def test_mixed_mapping_preserves_tensor_order_and_groups_runtime_ordinals():
     assert result["render_nodes"] == ["/dev/dri/renderD129", "/dev/dri/renderD128"]
     assert [(row["device_id"], row["runtime_device"]) for row in result["receipt"]] == [
         (5864, "Vulkan0"), (2, "CUDA0"), (3816, "Vulkan1")]
+    assert [row["device_uid"] for row in result["receipt"]] == [
+        "amd:vega-b", "nvidia:GPU-nvidia", "amd:vega-a"]
+    assert result["receipt"][0]["addresses"] == {"legacy_id": 5864, "runtime": "Vulkan0"}
+    assert result["inventory_generation"].startswith("sha256:")
 
 
 @pytest.mark.parametrize(("cards", "backend", "devices"), [
@@ -52,6 +59,12 @@ def test_requested_backend_mismatch_fails_before_launch():
 def test_duplicate_device_identity_is_refused():
     with pytest.raises(accelerator_policy.AcceleratorPolicyError, match="unique"):
         accelerator_policy.runtime_mapping([NVIDIA, NVIDIA])
+
+
+def test_duplicate_stable_identity_is_refused_even_with_different_legacy_ids():
+    duplicate = {**NVIDIA, "index": 9}
+    with pytest.raises(accelerator_policy.AcceleratorPolicyError, match="UIDs"):
+        accelerator_policy.runtime_mapping([NVIDIA, duplicate])
 
 
 def test_vulkan_device_without_render_node_is_refused_before_container_start():

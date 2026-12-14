@@ -9,9 +9,9 @@ After=nvidia-persistenced.service rig-power.service
 
 [Service]
 Type=simple
-User=bryan
-Group=bryan
-ExecStart=/home/bryan/llm-orchestration-venv/bin/python /home/bryan/llm_orchestration/shared/scripts/rig/hw_guard.py run
+User=riguser
+Group=riguser
+ExecStart=/home/riguser/llm-orchestration-venv/bin/python /home/riguser/llm_orchestration/shared/scripts/rig/hw_guard.py run
 Restart=always
 RestartSec=5
 Nice=-5

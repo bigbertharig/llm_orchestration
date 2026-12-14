@@ -1,0 +1,2 @@
+[Service]
+Environment=ORCHESTRATION_NODE_ID=@NODE_ID@

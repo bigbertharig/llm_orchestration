@@ -60,3 +60,15 @@ shared/workspace/local/
 # Installed control-plane packaging outputs
 /build/
 *.egg-info/
+
+# Private preflight output, machine overrides and credentials
+/.rig-local/
+.env
+.env.*
+!.env.example
+*.local.json
+*.key
+*.pem
+
+/.claude/
+/docs/evidence/**/*.tar.gz

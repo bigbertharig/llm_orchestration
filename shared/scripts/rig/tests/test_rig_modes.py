@@ -18,10 +18,12 @@ class ModeTests(unittest.TestCase):
         with patch.object(rig, "Lock", return_value=nullcontext()), \
              patch.object(rig, "stop_everything") as stop, \
              patch.object(rig, "gpu_check", return_value=scan), \
+             patch.object(rig, "save_hardware_inventory") as save_inventory, \
              patch.object(rig, "write_state"), \
              patch.object(rig, "hold_plan_for_boot"):
             self.assertEqual(rig.cmd_boot(None), 0)
         stop.assert_called_once_with()
+        save_inventory.assert_called_once_with(scan)
 
     def test_lease_preview_uses_live_admission_without_writing_a_lease(self):
         cards = [{"index": 1, "total_mb": 6144, "used_mb": 0},
@@ -99,7 +101,12 @@ class ModeTests(unittest.TestCase):
     def test_scan_saves_live_card_identity_without_a_fixed_card_count(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "hardware_inventory.json"
-            cards = [{"index": 3, "uuid": "GPU-example", "name": "Example GPU",
+            cards = [{"index": 3, "device_id": 3, "legacy_id": 3,
+                      "device_uid": "nvidia:GPU-example", "uuid": "GPU-example",
+                      "identity_source": "nvidia_uuid", "identity_stable": True,
+                      "name": "Example GPU", "vendor": "nvidia", "runtime_backends": ["cuda"],
+                      "pci_bus": "0000:01:00.0", "location": {"pci_address": "0000:01:00.0", "render_node": None},
+                      "addresses": {"legacy_id": 3},
                       "total_mb": 6144, "bus": "01:00.0", "link_gen": 3,
                       "link_width": 8, "root_port": None, "via": []}]
             scan = {"ok": True, "visible": cards, "errors": [], "changes": [],
@@ -107,7 +114,9 @@ class ModeTests(unittest.TestCase):
             with patch.object(rig, "INVENTORY_PATH", path), patch.object(rig, "gpu_check", return_value=scan):
                 self.assertEqual(rig.cmd_scan(None), 0)
             saved = json.loads(path.read_text())
-            self.assertEqual(saved["schema"], "rig-hardware-inventory/1")
+            self.assertEqual(saved["schema"], "rig-hardware-inventory/2")
+            self.assertTrue(saved["generation"].startswith("sha256:"))
+            self.assertEqual(saved["cards"][0]["device_uid"], "nvidia:GPU-example")
             self.assertEqual(saved["cards"][0]["uuid"], "GPU-example")
             self.assertEqual(saved["cards"][0]["total_mb"], 6144)
 
@@ -116,6 +125,15 @@ class ModeTests(unittest.TestCase):
         self.assertEqual(rig.load_mode({"use": "chat"}), "remote")
         self.assertEqual(rig.load_mode({"use": "worker"}), "remote")
         self.assertEqual(rig.load_mode({"id": "published"}), "remote")
+
+    def test_mixed_mode_claim_reports_busy_without_stopping_work(self):
+        with patch.object(rig, "read_state", return_value={"mode": "bench"}), \
+             patch.object(rig, "spec_profile", return_value={"use": "chat"}), \
+             patch.object(rig, "stop_everything") as stop:
+            with self.assertRaisesRegex(rig.RigError, "busy in bench.*remote") as caught:
+                rig.claim_remote(["child"], False, {"gpus": [0]}, {"use": "chat"})
+            self.assertEqual(caught.exception.code, rig.EXIT_BUSY)
+            stop.assert_not_called()
 
     def test_one_mode_at_a_time(self):
         self.assertFalse(rig.mode_blocks("idle", "bench", force=False))

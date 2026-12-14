@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 AGENTS = Path(__file__).resolve().parents[1]
-PROFILE = AGENTS / "power_profiles" / "bryan-gpu-rig.json"
+PROFILE = AGENTS / "power_profiles" / "mixed-eight-card.json"
 sys.path.insert(0, str(AGENTS))
 import hw_power  # noqa: E402
 

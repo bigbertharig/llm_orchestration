@@ -9,11 +9,11 @@ Wants=docker.service rig-guard.service
 
 [Service]
 Type=simple
-User=bryan
-Group=bryan
-Environment=HOME=/home/bryan
-ExecStartPre=/usr/bin/python3 /home/bryan/llm_orchestration/shared/scripts/sync_model_library.py sync-if-available
-ExecStart=/home/bryan/llm-orchestration-venv/bin/python /home/bryan/llm_orchestration/shared/scripts/rig/rig.py plan run
+User=riguser
+Group=riguser
+Environment=HOME=/home/riguser
+ExecStartPre=/usr/bin/python3 /home/riguser/llm_orchestration/shared/scripts/sync_model_library.py sync-if-available
+ExecStart=/home/riguser/llm-orchestration-venv/bin/python /home/riguser/llm_orchestration/shared/scripts/rig/rig.py plan run
 Restart=always
 RestartSec=5
 
