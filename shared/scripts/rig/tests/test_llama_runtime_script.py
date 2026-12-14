@@ -39,6 +39,12 @@ class LlamaRuntimeScriptTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr)
             return proc.stdout.strip()
 
+    def test_cuda_order_matches_split_even_when_card_sizes_differ(self):
+        out = self._dry_run("device=3,1,2", "--tensor-split", "4,7,3")
+        self.assertIn(r"CUDA_VISIBLE_DEVICES=GPU-at-index-3\,GPU-at-index-1\,GPU-at-index-2", out)
+        self.assertNotIn("CUDA_VISIBLE_DEVICES", self._dry_run("device=2"))
+        self.assertNotIn("CUDA_VISIBLE_DEVICES", self._dry_run("none", "--image", "test"))
+
     def test_dry_run_quotes_multi_gpu_device_request_for_docker(self):
         out = self._dry_run("device=1,3")
         self.assertIn('--gpus \\"device=1\\,3\\"', out)

@@ -59,6 +59,24 @@ def _limit(wait_s: float) -> str:
     return "with no time limit" if wait_s < 0 else f"up to {wait_s:.0f} s"
 
 
+def _runtime_parallel(default: int, args: list[str]) -> tuple[int, list[str]]:
+    """Resolve slot overrides once so the load receipt and launcher agree."""
+    parallel = default
+    remaining = []
+    tokens = iter(args)
+    for arg in tokens:
+        flag, sep, value = arg.partition("=")
+        if flag not in ("--parallel", "-np"):
+            remaining.append(arg)
+            continue
+        if not sep:
+            value = next(tokens, "")
+        if not value.isascii() or not value.isdecimal() or len(value) > 9 or int(value) < 1:
+            raise ManagerError(400, "parallel must be a positive integer")
+        parallel = int(value)
+    return parallel, remaining
+
+
 class Manager:
     def __init__(self, rig: Rig, start_timeout_s: float = 900, controller_id: str = "controller",
                  mirror_path: Path | None = None, *, default_agent_slots: int = 0,
@@ -1068,12 +1086,18 @@ class Manager:
         gpus = plan_["gpus"]
         pid = profile_id or models.profile_id(r["model"], gpus)  # a published profile keeps its own id
         batch = int(fit_kw.get("batch_size") or rt.get("batch_size", 64))
+        parallel, runtime_args = _runtime_parallel(
+            int(rt.get("parallel", 1)), [*r.get("extra_args", []), *(extra_args or [])])
+        if plan_.get("backend") != "strata":
+            if parallel > plan_["ctx"]:
+                raise ManagerError(400, "parallel exceeds total context")
+            plan_ = {**plan_, "parallel": parallel, "per_slot_ctx": plan_["ctx"] // parallel}
         spec = {"model": r["model"], "gguf_path": r["gguf_path"], "ctx_size": plan_["ctx"],
-                "batch_size": batch, "parallel": int(rt.get("parallel", 1)),
+                "batch_size": batch, "parallel": parallel,
                 "n_gpu_layers": plan_.get("n_gpu_layers", "all"), "allow_partial_offload": plan_.get("placement") == "ram",
                  "backend": plan_.get("backend", "llama"),
                  **({"strata": r["strata"]} if plan_.get("backend") == "strata" else {}),
-                 "extra_args": [*r.get("extra_args", []), *(extra_args or [])],
+                 "extra_args": runtime_args,
                 "runtime_backend": plan_.get("runtime_backend", "cuda"),
                 "image": r.get("image") if plan_.get("runtime_backend", "cuda") == "cuda" else None,
                 "use": use, "registry_profile": r["profile"],

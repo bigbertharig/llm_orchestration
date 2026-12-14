@@ -25,6 +25,30 @@ launch. Separate GPUs on the same rig do not remove that mode constraint.
 
 Orchestration owns model servers, device bindings, claims and capacity. Benchmarking owns the comparisons. Gateway only needs an instance-scoped offer, context limit, route and session identity. Coordinate GPU time with research (`benchmarking/docs/INFERENCE_RESEARCH.md`).
 
+## Multi-GPU worker launch check, December 13
+
+The first four-slot Qwen4 35B A3B request failed after the server reported
+ready. Docker made the right five cards visible, but CUDA enumerated the
+8 GiB card before a 6 GiB card. The 7,11,8,8,7 split put the 5,453 MiB
+buffer on a 6 GiB card. Its projected free memory fell to 21 MiB and
+cuBLAS could not create a handle when work arrived.
+
+For a multi-card numeric device list, the runtime wrapper resolves UUIDs
+on the host in the planned order and sets CUDA_VISIBLE_DEVICES inside
+the container. The same split then left at least 1,603 MiB projected
+free on every card. The original failure case passed on replay. Dry runs
+use index placeholders. Keep actual UUIDs local.
+
+A positive --parallel or -np override now becomes the slot count in the
+launch spec and the load estimate. The per-slot context is the total
+divided by that count. Verify the live slot count and context before
+admitting work. This estimate does not account for every runtime allocation.
+Include first-token checks in readiness trials, especially on mixed cards.
+
+The eight-task benchmark compares one and four slots per model. Keep
+routing and placement defaults unchanged until longer independent tasks
+and a second rig reproduce the result.
+
 ## Why test RAM first
 
 In the December 13 solo runs the same Qwen3.8 27B UD Q4_K_M model kept its main weights on the RTX 3090 Ti. The secondary chat used either host RAM or CUDA3, a GTX 1060. The model also had a 682 MiB CPU-mapped buffer in both. Each secondary context reserved 4,096 tokens. The 2,048-token runs show 256 MiB KV and 149.62 MiB recurrent state on the requested device. The weights did not migrate.
