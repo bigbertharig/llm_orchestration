@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import argparse
-import json
 import asyncio
+import csv
+import json
 import os
 import shutil
 import socket
 import subprocess
+import time
 from uuid import uuid4
 from urllib.parse import quote, urlsplit
 
@@ -34,14 +36,21 @@ def gpu_inventory():
         return {"state": "limited", "mode": "hardware monitor"}
     try:
         report = subprocess.run(
-            [executable, "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+            [executable, "--query-gpu=name,memory.total,memory.used,temperature.gpu,utilization.gpu",
+             "--format=csv,noheader,nounits"],
             check=True, text=True, capture_output=True, timeout=5,
         )
-        devices = [int(value.strip()) for value in report.stdout.splitlines() if value.strip()]
+        devices = []
+        for name, *values in csv.reader(report.stdout.splitlines(), skipinitialspace=True):
+            numbers = [int(value.strip()) if value.strip().lstrip("-").isdigit() else None
+                       for value in values]
+            if len(numbers) == 4:
+                devices.append(dict(zip(("total_mib", "used_mib", "temp_c", "util_pct"), numbers),
+                                    name=name.strip()[:32]))
     except (OSError, ValueError, subprocess.SubprocessError):
         return {"state": "limited", "mode": "hardware monitor"}
     return {"state": "online" if devices else "limited", "gpus": len(devices),
-            "mode": "hardware monitor"}
+            "mode": "hardware monitor", "devices": devices}
 
 
 async def controller_inventory(manager):
@@ -93,8 +102,13 @@ async def advertise(node_id, read_inventory, *, once=False):
                 report = await asyncio.wait_for(read_inventory(), timeout=10)
             except Exception:
                 report = {"state": "unreachable", "mode": "controller"}
+            cards = report.pop("devices", [])[:8]
+            properties = {"node": node.node_id, "report": json.dumps(report),
+                          "tick": str(int(time.monotonic()))}
+            for index, card in enumerate(cards):
+                properties[f"gpu{index}"] = json.dumps(card, ensure_ascii=False, separators=(",", ":"))
             info = ServiceInfo(service_type, f"{instance}.{service_type}", port=0,
-                               properties={"node": node.node_id, "report": json.dumps(report)},
+                               properties=properties,
                                server=f"{instance}.local.", host_ttl=45, other_ttl=45)
             if service is None:
                 await publisher.async_register_service(info)
