@@ -23,7 +23,7 @@ from .rig import Rig, RigUnavailable
 from .chat_runtime import ChatRuntime, SHARED_PROFILES
 from .shared_chat_contract import ROUTE_PREFIX_BY_MODEL
 from .node_contract import Node
-from .fleet_report import announce, controller_inventory, gateway_origin
+from .fleet_report import advertise, announce, controller_inventory, gateway_origin
 
 SCHEMA = 'orchestration-control/1'
 MANAGER_READS = {'status', 'chat_availability', 'leases', 'claims', 'plan', 'runs', 'observe',
@@ -73,9 +73,12 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
         with (root / 'service.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             worker = asyncio.create_task(manager.run_reconciler()) if reconcile else None
-            reporter = asyncio.create_task(announce(
-                fleet_target, node_id, lambda: controller_inventory(manager)
-            )) if fleet_target else None
+            reporter = None
+            if reconcile and os.getenv("ORCHESTRATION_FLEET_DISCOVERY", "1") != "0":
+                inventory = lambda: controller_inventory(manager)
+                reporter = asyncio.create_task(
+                    announce(fleet_target, node_id, inventory) if fleet_target else advertise(node_id, inventory)
+                )
             try:
                 yield
             finally:

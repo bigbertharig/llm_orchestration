@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import argparse
+import json
 import asyncio
 import os
 import shutil
 import socket
 import subprocess
+from uuid import uuid4
 from urllib.parse import quote, urlsplit
 
 import httpx
@@ -75,17 +77,53 @@ async def announce(url, node_id, read_inventory, *, once=False):
             await asyncio.sleep(10)
 
 
+async def advertise(node_id, read_inventory, *, once=False):
+    from zeroconf import IPVersion, ServiceInfo
+    from zeroconf.asyncio import AsyncZeroconf
+
+    node = Node(node_id)
+    service_type = "_llm-rig._tcp.local."
+    # The service carries a Fleet snapshot. It offers no control port.
+    instance = uuid4().hex
+    publisher = AsyncZeroconf(ip_version=IPVersion.V4Only)
+    service = None
+    try:
+        while True:
+            try:
+                report = await asyncio.wait_for(read_inventory(), timeout=10)
+            except Exception:
+                report = {"state": "unreachable", "mode": "controller"}
+            info = ServiceInfo(service_type, f"{instance}.{service_type}", port=0,
+                               properties={"node": node.node_id, "report": json.dumps(report)},
+                               server=f"{instance}.local.", host_ttl=45, other_ttl=45)
+            if service is None:
+                await publisher.async_register_service(info)
+            else:
+                await publisher.async_update_service(info)
+            service = info
+            if once:
+                return
+            await asyncio.sleep(10)
+    finally:
+        if service:
+            await publisher.async_unregister_service(service)
+        await publisher.async_close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gateway", default=os.getenv("ORCHESTRATION_FLEET_GATEWAY"))
     parser.add_argument("--node", default=os.getenv("ORCHESTRATION_NODE_ID") or socket.gethostname().lower())
     parser.add_argument("--once", action="store_true")
     args = parser.parse_args()
-    if not args.gateway:
-        parser.error("Set ORCHESTRATION_FLEET_GATEWAY or pass --gateway")
     async def inventory():
         return await asyncio.to_thread(gpu_inventory)
-    asyncio.run(announce(args.gateway, args.node, inventory, once=args.once))
+
+    if args.once:
+        print(json.dumps(gpu_inventory()))
+        return
+    asyncio.run(announce(args.gateway, args.node, inventory)
+                if args.gateway else advertise(args.node, inventory))
 
 
 if __name__ == "__main__":

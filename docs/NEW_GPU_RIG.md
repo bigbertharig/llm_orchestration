@@ -87,13 +87,14 @@ If running the optional control service, install the package and follow
 
 ## Show this machine in Gateway Fleet
 
-Set `ORCHESTRATION_FLEET_GATEWAY` in the controller service environment to
-an HTTPS Gateway origin or the HTTP address of a trusted loopback tunnel,
-then start the controller. The rig reports every ten seconds using
-`ORCHESTRATION_NODE_ID`. If the Gateway requires a bearer key, set
-`ORCHESTRATION_FLEET_TOKEN_FILE` to a private file containing the key.
+Start the controller on the same network as Gateway. It advertises its
+Fleet status using DNS-SD every ten seconds under `ORCHESTRATION_NODE_ID`.
+Compatible Gateways show the rig under Fleet. For routed networks where
+multicast cannot travel, set `ORCHESTRATION_FLEET_GATEWAY` to an HTTPS
+Gateway origin or an HTTP loopback tunnel. If that Gateway requires a
+bearer key, set `ORCHESTRATION_FLEET_TOKEN_FILE` to a private key file.
 
-For a monitoring-only install, run `rig-fleet-report --gateway URL --node ID`.
+For a monitoring-only install, run `rig-fleet-report --node ID`.
 This uses NVIDIA's `nvidia-smi` where available. It reports hardware visibility
 without starting the GPU control service or admitting workloads.
 
