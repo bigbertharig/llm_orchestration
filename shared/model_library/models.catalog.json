@@ -591,6 +591,53 @@
         "brain",
         "moe"
       ]
+    },
+    {
+      "id": "inkling-2:mini",
+      "tier": 3,
+      "placement": "single_gpu",
+      "gguf_path": "/mnt/shared/models/inkling-2-mini/Inkling-2-Mini-UD-Q4_K_M.gguf",
+      "in_testing": true,
+      "tags": [
+        "capacity_candidate",
+        "moe"
+      ]
+    },
+    {
+      "id": "k2-horizon:36b-a4b",
+      "tier": 3,
+      "placement": "single_gpu",
+      "gguf_path": "/mnt/shared/models/k2-horizon-mova-36b-a4b/K2-Horizon-MoVA-36B-A4B-Q4_K_M.gguf",
+      "in_testing": true,
+      "tags": [
+        "capacity_candidate",
+        "moe"
+      ]
+    },
+    {
+      "id": "ripple:65b-preview",
+      "tier": 3,
+      "placement": "split_gpu",
+      "gguf_path": "/mnt/shared/models/ripple-65b-preview/Ripple-65B-Preview-Q4_K_M.gguf",
+      "in_testing": true,
+      "split_groups": [
+        {
+          "id": "all_gpus_capacity",
+          "members": [
+            "gpu-0",
+            "gpu-1",
+            "gpu-2",
+            "gpu-3",
+            "gpu-4",
+            "gpu-5"
+          ],
+          "port": 11445
+        }
+      ],
+      "tags": [
+        "capacity_candidate",
+        "dense"
+      ]
     }
   ]
 }
