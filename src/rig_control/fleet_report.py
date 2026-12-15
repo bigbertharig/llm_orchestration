@@ -60,9 +60,19 @@ async def controller_inventory(manager):
     cards = status.get("gpus") or []
     limited = ((status.get("guard") or {}).get("loads_admitted") is False
                or (status.get("gpu_scan") or {}).get("ok") is False)
+    devices = []
+    for card in cards:
+        observed = card.get("observed") or {}
+        devices.append({"name": str(card.get("name") or "GPU")[:32], "total_mib": card.get("vram_mb"),
+                        "used_mib": observed.get("used_mb"), "temp_c": observed.get("temp_c"),
+                        "util_pct": observed.get("util_pct")})
+    plan = status.get("plan") or {}
     return {"state": "limited" if limited else "online",
-            "mode": "controller", "gpus": len(cards),
-            "free_gpus": sum(card.get("verdict") == "free" for card in cards)}
+            "mode": "controller", "gpus": len(cards), "devices": devices,
+            "free_gpus": sum(card.get("verdict") == "free" for card in cards),
+            "loaded_models": sum(profile.get("state") == "ready"
+                                 for profile in (status.get("profiles") or {}).values()),
+            "active_jobs": sum(item.get("state") in {"queued", "running"} for item in plan.get("items", []))}
 
 
 async def announce(url, node_id, read_inventory, *, once=False):
