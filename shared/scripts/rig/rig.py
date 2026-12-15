@@ -1642,8 +1642,12 @@ def cmd_inspect(args) -> int:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(prog="rig", description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(
+        prog="rig", description="Inspect this host and manage local inference.",
+        epilog="New rig? Start with rig scan, rig status and rig models list. See docs/NEW_GPU_RIG.md.")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    import starter_models
+    starter_models.add_commands(sub, sys.modules[__name__])
     s = sub.add_parser('wire', help='Versioned transport for supported rig CLI operations')
     s.add_argument('--request', required=True)
     s.set_defaults(fn=lambda args: __import__('wire').command(args.request, HW_STATE_ROOT / 'wire'))
@@ -1657,10 +1661,10 @@ def main() -> int:
     path = inspect_sub.add_parser("model-path", help="resolve an archive path on this runtime host")
     path.add_argument("--path", required=True)
     s.set_defaults(fn=cmd_inspect)
-    s = sub.add_parser("status")
+    s = sub.add_parser("status", help="show current mode, GPUs and loaded profiles")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_status)
-    s = sub.add_parser("start")
+    s = sub.add_parser("start", help="advanced launch with an admitted spec and placement")
     s.add_argument("mode", choices=MODES)
     s.add_argument("profiles", nargs="*", help="remote: one manager load id with --spec")
     s.add_argument("--force", action="store_true", help="stop the current mode first")
@@ -1792,12 +1796,12 @@ def main() -> int:
         x.add_argument("--controller", required=True)
         x.add_argument("--reason", default="")
     s.set_defaults(fn=cmd_run)
-    s = sub.add_parser("stop")
+    s = sub.add_parser("stop", help="unload named profiles (no names stops everything)")
     s.add_argument("profiles", nargs="*", help="remote profile ids to unload (default: stop everything)")
     s.set_defaults(fn=cmd_stop)
-    sub.add_parser("boot").set_defaults(fn=cmd_boot)
+    sub.add_parser("boot", help="initialize rig state at boot").set_defaults(fn=cmd_boot)
     args = ap.parse_args()
-    if args.cmd not in ("inspect", "api", "wire"):
+    if args.cmd not in ("inspect", "api", "wire", "models"):
         STATE_PATH.parent.mkdir(exist_ok=True)
     try:
         return args.fn(args)

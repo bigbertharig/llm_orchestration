@@ -1,0 +1,28 @@
+{
+  "minicpm5:2b": {
+    "repository": "openbmb/MiniCPM5-2B-GGUF",
+    "revision": "8ad02b786ab81e33d465e1c80562640c55ab2877",
+    "purpose": "First GPU and chat check",
+    "sha256": "ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd"
+  },
+  "ministral-3:8b": {
+    "repository": "unsloth/Ministral-3-8B-Instruct-2512-GGUF",
+    "revision": "3731507ec3e867db16d620f73e14d689125758f4",
+    "purpose": "Small instruction model"
+  },
+  "phi-4:14b": {
+    "repository": "unsloth/phi-4-GGUF",
+    "revision": "5110b7771e8166d5530e73346a15aea096a8cb99",
+    "purpose": "Larger dense model"
+  },
+  "qwen4:35b-a3b": {
+    "repository": "ggml-org/Qwen4-35B-A3B-GGUF",
+    "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06",
+    "purpose": "Mixture of experts"
+  },
+  "nemotron-3.5-bolt:74b-a9b": {
+    "repository": "unsloth/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-GGUF",
+    "revision": "34841e360524d421c564cc3ed247aa04a865473b",
+    "purpose": "Large multi-GPU test"
+  }
+}

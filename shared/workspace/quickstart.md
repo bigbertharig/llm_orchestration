@@ -1,7 +1,18 @@
 # Rig quickstart
 
-This quickstart describes the active Gateway-managed deployment. The rig hardware layer
-accepts prepared model requests and keeps authoritative hardware state on the rig. The old Pi plan-submit and manual model-load wrappers have been removed.
+Run `./rig` from the checkout after [setting up a new GPU rig](../../docs/NEW_GPU_RIG.md).
+Use `rig` for an installed CLI. Orchestration works independently. Gateway adds the dashboard.
+
+## Try a local model
+
+```bash
+./rig models list
+./rig models pull minicpm5:2b
+./rig models run minicpm5:2b --gpus 0
+```
+
+Choose a free GPU on a provisioned standalone host. See the
+[starter guide](../../docs/NEW_GPU_RIG.md#try-a-starter-model) for setup and cleanup.
 
 ## Inspect the rig
 
@@ -26,21 +37,10 @@ Preview is read-only and reports selected cards/port or a typed refusal. Capacit
 
 ## Request a model in the active managed deployment
 
-Use Gateway's Manager API or `rigctl` from the controller. Gateway selects a model and prepared service configuration; Orchestration performs physical admission, launches it, and returns observed readiness. The controller may run on the GPU host or another local machine. See Gateway's `docs/MANAGER.md` for request and lease commands.
-
-## Results and model data
-
-Benchmarking submits deterministic campaign requests through Gateway and saves durable receipts. Model files and benchmark results can live on shared storage; the rig's hardware authority stays local. The old Markdown plan and shared task queues are no longer running or published.
-
-For service, guard, and recovery details see [the hardware layer guide](../scripts/rig/README.md). For repository boundaries see [CONTEXT.md](CONTEXT.md).
-
-## Standalone workflow (Planned)
-
-Orchestration owns local model/profile registration and load/observe/stop. This user workflow
-must work without Gateway or a Benchmarking registry entry, while preserving controller
-ownership, leases and guard checks. The existing prepared-spec CLI is a primitive, not a
-completed standalone onboarding workflow. Follow the [implementation status](../../README.md#implementation-status); no new local
-load command is documented as available until its acceptance tests pass.
+Use the [Orchestration control service](../../docs/CONTROL_PLANE.md) for managed
+requests, placement and admission. A connected Gateway displays the controller’s
+published routes. Use [standalone operations](../../docs/STANDALONE.md) to
+register your own GGUF without a dashboard.
 
 ## Read-only direct-client operations
 

@@ -6,6 +6,8 @@ Run this repository on the runtime host with its declared Python dependencies an
 container/GPU runtime. Configure model paths and hardware on that host. No Gateway or Benchmarking
 service is required. Local executable profiles are separate from imported evidence artifacts.
 
+For a first test, use [the starter CLI](NEW_GPU_RIG.md#try-a-starter-model). It handles profile registration, controller ownership and cleanup for one prompt.
+
 The supported direct API is `python shared/scripts/rig/rig.py api --request JSON` (or installed
 `rig api`). Every request uses `schema: "rig-lifecycle/1"` and an `operation`. Mutations also
 require an immutable `request_id`. Query `capabilities` for the operation list.

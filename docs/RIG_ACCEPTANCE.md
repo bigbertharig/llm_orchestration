@@ -21,7 +21,7 @@ The Orchestration control CLI and Gateway run as Python services. Docker package
 
 Reuse a compatible local model or download one if the rig is empty. A quantized instruction model around 0.3B to 1B parameters makes a small starting point. For a larger single-card baseline, an existing 1B to 5B model or the intended workload model is useful. Check file size, quantization, runtime support and usable VRAM separately. Budget context and runtime buffers alongside weights.
 
-Record the model source, revision, hashes, quantization, runtime build, backend, initial context, concurrency and intended placement. Start with one slot and a conservative context. Use the model's supported chat template. Choose a placement based on current inventory. Optional [Gateway starter cards](https://github.com/bigbertharig/llm-gateway) can make model discovery easier.
+Record the model source, revision, hashes, quantization, runtime build, backend, initial context, concurrency and intended placement. Start with one slot and a conservative context. Use the model's supported chat template. Choose a placement based on current inventory. Use [Orchestration starters](NEW_GPU_RIG.md#try-a-starter-model) to pull and verify MiniCPM5 2B for a first inference test.
 
 For the managed path, follow [standalone registration and lifecycle](STANDALONE.md). Prove a small known-answer request. Verify that weights are on the intended GPU and that observed offload matches the profile. Stop the runtime and confirm its allocation, port and lease are released. A native endpoint smoke establishes its own inference result. Gateway managed chat integration has a separate [control-plane configuration](CONTROL_PLANE.md).
 

@@ -7,6 +7,28 @@ placement, admission, scheduling, leases, context reservations, loading, recover
 runtime state. It works through its CLI/API without Gateway. Gateway is an optional dashboard
 that makes requests. Benchmarking evidence is optional; Harness owns agent/tool execution.
 
+## Try your first local model
+
+From the checkout on a Linux GPU host, install the CLI dependencies once.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+./rig models list
+```
+
+The list works offline. [Prepare your GPU and Docker runtime](docs/NEW_GPU_RIG.md)
+before running inference. On an idle rig with GPU 0 available, use
+
+```bash
+./rig models pull minicpm5:2b
+./rig models run minicpm5:2b --gpus 0
+```
+
+The first command downloads and verifies 1.56 GB. The second expects `4` from
+a short arithmetic prompt and unloads the model. See the [starter guide](docs/NEW_GPU_RIG.md#try-a-starter-model)
+for storage, custom prompts and larger models. Use `./rig --help` for the command list.
+
 ## Product boundary
 
 When a local-runtime decision is ambiguous, Orchestration owns it. Its control service and

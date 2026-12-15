@@ -1,5 +1,7 @@
 # Rig hardware layer
 
+[First model setup](../../../docs/NEW_GPU_RIG.md#try-a-starter-model) covers `rig models list`, `pull` and `run`.
+
 How fast the rig runs models on which cards (card vs bus, splits, PCIe links, context capacity) and the tools that measure it: benchmarking `RIG_PERFORMANCE.md`.
 
 Rig-side code for the GPU rig. It carries out commands from a controller (Orchestration's local

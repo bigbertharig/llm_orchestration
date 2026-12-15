@@ -80,7 +80,7 @@ If running the optional control service, install the package and follow
    rig observe, guard freshness, device mapping and current ownership.
    Resolve missing sensors, existing claims or conflicting service owners
    before loading anything. A preflight receipt never authorizes a load.
-3. Follow [standalone operations](STANDALONE.md) to register a local GGUF
+3. Try a starter below or follow [standalone operations](STANDALONE.md) to register a local GGUF
    profile, acquire controller ownership, start with one suitable device,
    renew ownership and observe readiness. Test a local request. Stop the
    profile, release ownership and verify cleanup before testing splits.
@@ -88,6 +88,63 @@ If running the optional control service, install the package and follow
    and calibration only. A new host needs its own measurements. Never
    inherit another host's placement thresholds or copy experimental
    ordinals into production settings.
+
+## Try a starter model
+
+Run commands from the Orchestration checkout. The `./rig` launcher uses its
+`.venv`. If your system already has the same checkout installed as `rig`, you
+can use that command instead. Gateway and Benchmarking are optional.
+
+```bash
+./rig models list
+./rig models pull minicpm5:2b
+```
+
+| Starter ID | Approximate download | What to try |
+|---|---:|---|
+| `minicpm5:2b` | 1.56 GB | Verify the first GPU can answer a prompt |
+| `ministral-3:8b` | 5.20 GB | Follow a short instruction |
+| `phi-4:14b` | 9.05 GB | Compare a larger dense model |
+| `qwen4:35b-a3b` | 36.01 GB | Try a mixture of experts |
+| `nemotron-3.5-bolt:74b-a9b` | 39.03 GB | Test a larger placement across GPUs |
+
+Download sizes describe disk space. GPU memory also depends on context,
+runtime buffers and placement. The list shows file presence. Pull checks
+the file and resumes an interrupted transfer when the publisher supports it.
+It refuses to replace a mismatched existing GGUF. Use the first directory in
+`model_search_roots` or the default `~/.local/share/llm-orchestration/models`.
+Pass the same `--directory /path/to/models` to list, pull and run to override it.
+
+On an idle NVIDIA rig with an installed runtime image, check the hardware
+and controller before starting. Replace GPU 0 with an available index.
+
+```bash
+./rig scan
+./rig status
+./rig controller show
+./rig models run minicpm5:2b --gpus 0
+./rig models run minicpm5:2b --gpus 0 --prompt "Explain what VRAM does in one sentence."
+./rig lease list
+```
+
+The default question asks for 2 + 2 and checks for exactly `4`. Each run
+verifies the file, registers a local test profile with one 2,048-token slot,
+claims temporary controller ownership, requests admission, sends one local
+prompt and unloads. The file and registration stay available for reuse.
+Use `--image your-local-tag` for a compatible image you have built. To test a
+split, pass a comma-separated list such as `--gpus 0,1` after checking capacity.
+A successful test does not promote a candidate or publish a chat route.
+
+If a controller already owns the rig, use that controller for managed loads.
+If a run is interrupted, inspect `./rig observe`, `./rig controller show` and
+`./rig lease list` before retrying. For ongoing chat, configure the
+[control service and published routes](CONTROL_PLANE.md) and connect Gateway.
+
+The [five starter entries](../shared/model_library/starters.json) pin publisher
+revisions and refer to the [shipped library](../shared/model_library/model_library.json)
+by model ID. MiniCPM5 includes a pinned SHA-256. The other four obtain SHA-256
+from the pinned publisher file metadata on first pull and retain a local receipt.
+Check publisher filenames, revisions, sizes and checksums when changing the list.
 
 ## Mixed CUDA, Vulkan and optional host layers
 
