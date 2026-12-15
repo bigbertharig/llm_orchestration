@@ -11,6 +11,7 @@ dependencies = ["fastapi>=0.142,<1", "httpx>=0.28,<1", "uvicorn>=0.54,<1"]
 
 [project.scripts]
 rig-control = "rig_control.service:main"
+rig-fleet-report = "rig_control.fleet_report:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -85,6 +85,18 @@ If running the optional control service, install the package and follow
    inherit another host's placement thresholds or copy experimental
    ordinals into production settings.
 
+## Show this machine in Gateway Fleet
+
+Set `ORCHESTRATION_FLEET_GATEWAY` in the controller service environment to
+an HTTPS Gateway origin or the HTTP address of a trusted loopback tunnel,
+then start the controller. The rig reports every ten seconds using
+`ORCHESTRATION_NODE_ID`. If the Gateway requires a bearer key, set
+`ORCHESTRATION_FLEET_TOKEN_FILE` to a private file containing the key.
+
+For a monitoring-only install, run `rig-fleet-report --gateway URL --node ID`.
+This uses NVIDIA's `nvidia-smi` where available. It reports hardware visibility
+without starting the GPU control service or admitting workloads.
+
 ## Keep the site local
 
 Use the preflight above for first boot. The optional legacy prepare_rig.sh

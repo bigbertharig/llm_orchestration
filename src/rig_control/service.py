@@ -23,6 +23,7 @@ from .rig import Rig, RigUnavailable
 from .chat_runtime import ChatRuntime, SHARED_PROFILES
 from .shared_chat_contract import ROUTE_PREFIX_BY_MODEL
 from .node_contract import Node
+from .fleet_report import announce, controller_inventory, gateway_origin
 
 SCHEMA = 'orchestration-control/1'
 MANAGER_READS = {'status', 'chat_availability', 'leases', 'claims', 'plan', 'runs', 'observe',
@@ -63,17 +64,25 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
     chat = ChatRuntime(manager, profiles, db)
     node = Node(node_id)
     tasks = set()
+    fleet_target = os.getenv('ORCHESTRATION_FLEET_GATEWAY')
+    if fleet_target:
+        gateway_origin(fleet_target)
+
     @asynccontextmanager
     async def lifespan(app):
         with (root / 'service.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             worker = asyncio.create_task(manager.run_reconciler()) if reconcile else None
+            reporter = asyncio.create_task(announce(
+                fleet_target, node_id, lambda: controller_inventory(manager)
+            )) if fleet_target else None
             try:
                 yield
             finally:
-                if worker:
-                    worker.cancel()
-                    await asyncio.gather(worker, return_exceptions=True)
+                background = [task for task in (worker, reporter) if task]
+                for task in background:
+                    task.cancel()
+                await asyncio.gather(*background, return_exceptions=True)
                 if tasks:
                     await asyncio.gather(*list(tasks), return_exceptions=True)
     app = FastAPI(lifespan=lifespan)
