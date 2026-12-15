@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-08",
+  "version": "2026-12-14",
   "notes": "Generated from model_registry.json by scripts/active/model_library.py export. Do not edit.",
   "models": {
     "DeepSeek-R1-Distill-Qwen-14B-Q4_K_M.gguf": {
@@ -1078,6 +1078,81 @@
     },
     "qwen4:35b-a3b": {
       "_alias_of": "Qwen4-35B-A3B-Q4_K_M.gguf"
+    },
+    "Inkling-2-Mini-UD-Q4_K_M.gguf": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a strict worker assistant. Follow instructions exactly and keep output minimal. When JSON is requested, return raw JSON only. Never wrap JSON in ```json code blocks or markdown formatting. Start JSON with { and end with }.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 16384,
+        "batch_size": 128,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Q4 single-chat smoke at 16,384 tokens. Half of HumanEval answers were empty. Review reasoning effort and output budget before coding comparisons."
+    },
+    "inkling-2:mini": {
+      "_alias_of": "Inkling-2-Mini-UD-Q4_K_M.gguf"
+    },
+    "K2-Horizon-MoVA-36B-A4B-Q4_K_M.gguf": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a strict worker assistant. Follow instructions exactly and keep output minimal. When JSON is requested, return raw JSON only. Never wrap JSON in ```json code blocks or markdown formatting. Start JSON with { and end with }.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 16384,
+        "batch_size": 128,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Q4 single-chat smoke at 16,384 tokens. Adding an 8 GiB GTX 1070 passed both probes at 83,456 configured tokens. Inspect IFM delimiters and MMLU-Pro extraction."
+    },
+    "k2-horizon:36b-a4b": {
+      "_alias_of": "K2-Horizon-MoVA-36B-A4B-Q4_K_M.gguf"
+    },
+    "Ripple-65B-Preview-Q4_K_M.gguf": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a strict worker assistant. Follow instructions exactly and keep output minimal. When JSON is requested, return raw JSON only. Never wrap JSON in ```json code blocks or markdown formatting. Start JSON with { and end with }.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 16384,
+        "batch_size": 128,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Q4 single-chat smoke at 16,384 tokens. Adding a fourth 6 GiB GTX 1060 passed both probes at 126,976 configured tokens. Allow for slow split decode."
+    },
+    "ripple:65b-preview": {
+      "_alias_of": "Ripple-65B-Preview-Q4_K_M.gguf"
     }
   }
 }

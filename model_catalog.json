@@ -1,7 +1,7 @@
 {
   "_comment": "Imported by tools/generate_profiles.py from the benchmarking model library. Do not edit; the Orchestration reads models only from here. Re-run the importer to take in new lessons.",
-  "source_sha256": "6cf6a4f8408ecba654a4252442935ed14db261a5eb28ee2609a742e4df2ab376",
-  "registry_updated": "2026-12-08",
+  "source_sha256": "ac9b73dd88a79baa12e8d9a946e32a30e5cd6de27966ae7da6c57617be3212dc",
+  "registry_updated": "2026-12-14",
   "roles_updated": "2026-11-27",
   "image": "llama-runtime:b12977",
   "models": {
@@ -3499,6 +3499,197 @@
           "context_bounds": {
             "min": 8192,
             "max": 1048576,
+            "max_basis": "gguf_train"
+          }
+        }
+      }
+    },
+    "inkling-2:mini": {
+      "status": "candidate",
+      "in_testing": true,
+      "loading_stage": {
+        "state": "ready_for_benchmark",
+        "runtime": "llama.cpp/b12977",
+        "recipe": "RTX 3090 Ti 24 GiB, full GPU offload, one slot, reasoning off",
+        "default_context": 16384,
+        "context_limit": 349440,
+        "context_basis": "Full offload at 349,440 configured tokens. Final-answer recall passed at 34,164 and 317,167 prompt tokens. Single trials, not a quality guarantee.",
+        "limits": "Half of HumanEval answers were empty. Review reasoning effort and output budget before coding comparisons."
+      },
+      "aliases": [],
+      "gguf_path": "/mnt/shared/models/inkling-2-mini/Inkling-2-Mini-UD-Q4_K_M.gguf",
+      "model_size_bytes": 16610544608,
+      "ngram_size_bytes": 0,
+      "total_size_bytes": 16610544608,
+      "strata": null,
+      "profiles": {
+        "default": {
+          "in_testing": true,
+          "schedule": {
+            "tier": 3,
+            "placement": "single_gpu",
+            "tags": [
+              "capacity_candidate",
+              "moe"
+            ]
+          },
+          "system_prompt": "You are a strict worker assistant. Follow instructions exactly and keep output minimal. When JSON is requested, return raw JSON only. Never wrap JSON in ```json code blocks or markdown formatting. Start JSON with { and end with }.",
+          "inference": {
+            "temperature": 0.0,
+            "top_p": 1.0,
+            "max_tokens": 512
+          },
+          "runtime": {
+            "ctx_size": 16384,
+            "batch_size": 128,
+            "parallel": 1,
+            "n_gpu_layers": 999
+          },
+          "extra_args": [
+            "--reasoning",
+            "off"
+          ],
+          "tuning": {
+            "status": "untuned",
+            "last_tuned_at": null,
+            "benchmark_suite": "phase4"
+          },
+          "notes": "Q4 single-chat smoke at 16,384 tokens. Half of HumanEval answers were empty. Review reasoning effort and output budget before coding comparisons.",
+          "context_bounds": {
+            "min": 8192,
+            "max": 1048576,
+            "max_basis": "gguf_train"
+          }
+        }
+      }
+    },
+    "k2-horizon:36b-a4b": {
+      "status": "candidate",
+      "in_testing": true,
+      "loading_stage": {
+        "state": "ready_for_benchmark",
+        "runtime": "llama.cpp/b12977",
+        "recipe": "RTX 3090 Ti 24 GiB, full GPU offload, one slot, reasoning off",
+        "default_context": 16384,
+        "context_limit": 23040,
+        "context_basis": "Full offload at 23,040 configured tokens. Final-answer recall passed at 1,998 and 20,179 prompt tokens. Single trials, not a quality guarantee.",
+        "limits": "Adding an 8 GiB GTX 1070 passed both probes at 83,456 configured tokens. Inspect IFM delimiters and MMLU-Pro extraction."
+      },
+      "aliases": [],
+      "gguf_path": "/mnt/shared/models/k2-horizon-mova-36b-a4b/K2-Horizon-MoVA-36B-A4B-Q4_K_M.gguf",
+      "model_size_bytes": 22368011616,
+      "ngram_size_bytes": 0,
+      "total_size_bytes": 22368011616,
+      "strata": null,
+      "profiles": {
+        "default": {
+          "in_testing": true,
+          "schedule": {
+            "tier": 3,
+            "placement": "single_gpu",
+            "tags": [
+              "capacity_candidate",
+              "moe"
+            ]
+          },
+          "system_prompt": "You are a strict worker assistant. Follow instructions exactly and keep output minimal. When JSON is requested, return raw JSON only. Never wrap JSON in ```json code blocks or markdown formatting. Start JSON with { and end with }.",
+          "inference": {
+            "temperature": 0.0,
+            "top_p": 1.0,
+            "max_tokens": 512
+          },
+          "runtime": {
+            "ctx_size": 16384,
+            "batch_size": 128,
+            "parallel": 1,
+            "n_gpu_layers": 999
+          },
+          "extra_args": [
+            "--reasoning",
+            "off"
+          ],
+          "tuning": {
+            "status": "untuned",
+            "last_tuned_at": null,
+            "benchmark_suite": "phase4"
+          },
+          "notes": "Q4 single-chat smoke at 16,384 tokens. Adding an 8 GiB GTX 1070 passed both probes at 83,456 configured tokens. Inspect IFM delimiters and MMLU-Pro extraction.",
+          "context_bounds": {
+            "min": 8192,
+            "max": 524288,
+            "max_basis": "gguf_train"
+          }
+        }
+      }
+    },
+    "ripple:65b-preview": {
+      "status": "candidate",
+      "in_testing": true,
+      "loading_stage": {
+        "state": "ready_for_benchmark",
+        "runtime": "llama.cpp/b12977",
+        "recipe": "RTX 3090 Ti 24 GiB + GTX 1070 8 GiB + 3 x GTX 1060 6 GiB, full GPU offload, one slot, reasoning off",
+        "default_context": 16384,
+        "context_limit": 95488,
+        "context_basis": "Full offload at 95,488 configured tokens. Final-answer recall passed at 9,136 and 85,124 prompt tokens. Single trials, not a quality guarantee.",
+        "limits": "Adding a fourth 6 GiB GTX 1060 passed both probes at 126,976 configured tokens. Allow for slow split decode."
+      },
+      "aliases": [],
+      "gguf_path": "/mnt/shared/models/ripple-65b-preview/Ripple-65B-Preview-Q4_K_M.gguf",
+      "model_size_bytes": 38798820576,
+      "ngram_size_bytes": 0,
+      "total_size_bytes": 38798820576,
+      "strata": null,
+      "profiles": {
+        "default": {
+          "in_testing": true,
+          "schedule": {
+            "tier": 3,
+            "placement": "split_gpu",
+            "tags": [
+              "capacity_candidate",
+              "dense"
+            ],
+            "split_groups": [
+              {
+                "id": "all_gpus_capacity",
+                "members": [
+                  "gpu-0",
+                  "gpu-1",
+                  "gpu-2",
+                  "gpu-3",
+                  "gpu-4",
+                  "gpu-5"
+                ],
+                "port": 11445
+              }
+            ]
+          },
+          "system_prompt": "You are a strict worker assistant. Follow instructions exactly and keep output minimal. When JSON is requested, return raw JSON only. Never wrap JSON in ```json code blocks or markdown formatting. Start JSON with { and end with }.",
+          "inference": {
+            "temperature": 0.0,
+            "top_p": 1.0,
+            "max_tokens": 512
+          },
+          "runtime": {
+            "ctx_size": 16384,
+            "batch_size": 128,
+            "parallel": 1,
+            "n_gpu_layers": 999
+          },
+          "extra_args": [
+            "--reasoning",
+            "off"
+          ],
+          "tuning": {
+            "status": "untuned",
+            "last_tuned_at": null,
+            "benchmark_suite": "phase4"
+          },
+          "notes": "Q4 single-chat smoke at 16,384 tokens. Adding a fourth 6 GiB GTX 1060 passed both probes at 126,976 configured tokens. Allow for slow split decode.",
+          "context_bounds": {
+            "min": 8192,
+            "max": 2097152,
             "max_basis": "gguf_train"
           }
         }
@@ -17374,6 +17565,44 @@
         }
       },
       {
+        "model": "inkling-2:mini",
+        "status": "candidate",
+        "placement": "single_gpu",
+        "tier": 3,
+        "profiles": [
+          "default"
+        ],
+        "roles": [],
+        "source_url": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/8078d149286eec7193795413b9e0643da6d11fa1/Mainline_Support/Inkling-2-Mini-UD-Q4_K_M.gguf_file",
+        "superseded_by": null,
+        "scores": {},
+        "score_groups": {},
+        "pipeline": null,
+        "pipeline_tests": 0,
+        "pipeline_by_group": [],
+        "pipeline_evidence": {},
+        "runtime": null
+      },
+      {
+        "model": "k2-horizon:36b-a4b",
+        "status": "candidate",
+        "placement": "single_gpu",
+        "tier": 3,
+        "profiles": [
+          "default"
+        ],
+        "roles": [],
+        "source_url": "https://huggingface.co/IFM/K2-Horizon-MoVA-36B-A4B-GGUF/resolve/ee39be74ac2cfe841af7895b5a420a105ad1b9a8/K2-Horizon-MoVA-36B-A4B-Q4_K_M.gguf",
+        "superseded_by": null,
+        "scores": {},
+        "score_groups": {},
+        "pipeline": null,
+        "pipeline_tests": 0,
+        "pipeline_by_group": [],
+        "pipeline_evidence": {},
+        "runtime": null
+      },
+      {
         "model": "k2-v2-instruct:70b",
         "status": "candidate",
         "placement": "split_gpu",
@@ -20089,6 +20318,25 @@
             }
           }
         },
+        "runtime": null
+      },
+      {
+        "model": "ripple:65b-preview",
+        "status": "candidate",
+        "placement": "split_gpu",
+        "tier": 3,
+        "profiles": [
+          "default"
+        ],
+        "roles": [],
+        "source_url": "https://huggingface.co/AtomicChat/Ripple-65B-Preview-GGUF/resolve/df550a7178a87bbfb6ee2bdbd37603c553d536ee/Ripple-65B-Preview-Q4_K_M.gguf",
+        "superseded_by": null,
+        "scores": {},
+        "score_groups": {},
+        "pipeline": null,
+        "pipeline_tests": 0,
+        "pipeline_by_group": [],
+        "pipeline_evidence": {},
         "runtime": null
       },
       {
