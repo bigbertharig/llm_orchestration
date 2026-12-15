@@ -1,0 +1,8 @@
+{
+  "version": "rig-quick-smoke-v1",
+  "stability_requests": 2,
+  "ttft_requests": 1,
+  "throughput_max_tokens": 32,
+  "context_word_targets": [120],
+  "context_max_tokens": 4
+}

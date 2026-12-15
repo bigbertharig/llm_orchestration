@@ -1,5 +1,9 @@
 # Bring up one new GPU rig
 
+Use the [rig smoke and acceptance checklist](RIG_ACCEPTANCE.md) to choose a
+fresh or existing host setup, initialize Docker for managed operation, and
+verify the first model before testing larger placements.
+
 The only product checkout needed here is llm_orchestration. The local
 lifecycle API and hardware executor live in this tree. Gateway, Harness and
 Benchmarking are optional clients. No existing rig's controller state, model

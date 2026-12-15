@@ -13,6 +13,21 @@ import rig  # noqa: E402
 
 
 class ModeTests(unittest.TestCase):
+    def test_observe_reports_missing_docker_as_runtime_unavailable(self):
+        state = Mock()
+        state.leases.return_value = []
+        state.claims.return_value = []
+        missing = FileNotFoundError(2, "No such file or directory", "docker")
+        with patch.object(rig, "plan_report_safe", return_value={}), \
+             patch.object(rig, "read_state", return_value={"mode": "idle"}), \
+             patch.object(rig, "open_hw_state", return_value=state), \
+             patch.object(rig, "llama_containers", side_effect=missing), \
+             patch.object(rig, "emit", side_effect=lambda payload, code=0: (payload, code)):
+            payload, code = rig.cmd_observe(None)
+        self.assertEqual(code, rig.EXIT_FAIL)
+        self.assertEqual(payload["kind"], "container_runtime_unavailable")
+        self.assertIn("Docker CLI is missing", payload["error"])
+
     def test_boot_stops_managed_runtimes_before_recording_idle(self):
         scan = {"ok": True, "visible": [], "ids": [], "errors": [], "changes": []}
         with patch.object(rig, "Lock", return_value=nullcontext()), \

@@ -1,0 +1,8 @@
+{
+  "version": "rig-acceptance-v1",
+  "stability_requests": 12,
+  "ttft_requests": 5,
+  "throughput_max_tokens": 128,
+  "context_word_targets": [400, 1200, 3200],
+  "context_max_tokens": 8
+}

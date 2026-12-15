@@ -1470,7 +1470,13 @@ def cmd_observe(_args) -> int:
         record = {"leases": hs.leases(), "claims": hs.claims()}
     except hw_state.StateError as exc:
         record = {"leases": [], "claims": [], "state_error": str(exc)}
-    containers = llama_containers()
+    try:
+        containers = llama_containers()
+    except FileNotFoundError as exc:
+        if exc.filename != "docker":
+            raise
+        return emit({"error": "Docker CLI is missing on the rig. Managed container observation is unavailable.",
+                     "kind": "container_runtime_unavailable"}, EXIT_FAIL)
     running = {c["name"] for c in containers}
     g = gpu_check()
     print(json.dumps({
