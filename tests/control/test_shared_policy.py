@@ -288,6 +288,7 @@ def test_manager_can_choose_a_separate_small_model_instead_of_loaded_shared_mode
     worker_model = "qwen2.5-coder:7b"
     monkeypatch.setattr("rig_control.manager.routes.models.catalog", lambda: {
         "models": {shared_model: {"status": "active"}, worker_model: {"status": "active"}},
+        "agent_role_order": {"coding": ["brain_code"]},
         "roles": {"brain_code": {"model": worker_model}},
         "subagent_catalog": {"schema_version": 1, "candidates": {
             "qwen35_shared_1060": {"provider": "rig_shared_chat", "model": shared_model,

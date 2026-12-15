@@ -1,12 +1,10 @@
 # Orchestration model-library import
 
-Benchmarking owns the identities, status, roles, measured profiles, recipes and evidence
-inside its published artifact. Orchestration owns executable local runtime configuration.
-Standalone registration of unbenchmarked models remains Planned; local configuration will
-retain separate provenance rather than changing an imported snapshot.
-Orchestration imports this knowledge into its own files and owns the executable
-runtime settings and GPU placement. Rig chat services, benchmark campaigns, and model tools read the imported files,
-not the benchmarking checkout.
+Benchmarking publishes `gpu-rig-model-library/2`. Orchestration applies
+[`model_policy.json`](../../model_policy.json) to that verified export in one import.
+The controller and rig use the same resolved profiles and source hash.
+The importer stages all six files before replacement and restores previous
+files on write failure. Local registrations stay in the rig lifecycle store.
 
 On the Pi, after benchmarking exports and checks its model library:
 
@@ -31,6 +29,8 @@ with explicit `sync`; review `what-new` first. The Pi checkout remains the deplo
 
 | Orchestration-owned file | Runtime use |
 | --- | --- |
+| `../../model_catalog.json` | Controller profiles, evidence summary, local roles and routing order. |
+| `../../remote_profiles.json` | Published client routes. |
 | `model_library.json` | Imported registry, roles, and passive recipe records, with source hash. Rig chat services use it for reviewed candidate settings; model tools use it for paths and the runtime image. |
 | `model_tuning_profiles.json` | Imported resolved tuning profiles with the source hash. |
 | `models.catalog.json` | Local benchmark and runtime catalog, replacing the old symlink into Benchmarking. |

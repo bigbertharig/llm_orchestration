@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-14",
+  "version": "2026-12-15",
   "notes": "Generated from model_registry.json by scripts/active/model_library.py export. Do not edit.",
   "models": {
     "DeepSeek-R1-Distill-Qwen-14B-Q4_K_M.gguf": {
@@ -1099,7 +1099,7 @@
         "--reasoning",
         "off"
       ],
-      "notes": "Q4 single-chat smoke at 16,384 tokens. Half of HumanEval answers were empty. Review reasoning effort and output budget before coding comparisons."
+      "notes": "Q4 single-chat smoke at 16,384 tokens. Half of HumanEval answers were empty. Native capacity passed eight simultaneous 16K slots at 80% depth, but needed a 512-token allowance to reach final answers. Keep batch 128; the batch-256 check did not improve decode and hurt the short-prompt prefill measurement."
     },
     "inkling-2:mini": {
       "_alias_of": "Inkling-2-Mini-UD-Q4_K_M.gguf"
@@ -1124,7 +1124,7 @@
         "--reasoning",
         "off"
       ],
-      "notes": "Q4 single-chat smoke at 16,384 tokens. Adding an 8 GiB GTX 1070 passed both probes at 83,456 configured tokens. Inspect IFM delimiters and MMLU-Pro extraction."
+      "notes": "Q4 single-chat smoke at 16,384 tokens. Adding an 8 GiB GTX 1070 passed both probes at 83,456 configured tokens. Two simultaneous 8K slots passed at 80% depth on GPU0 with only 1,016 MiB free. Keep batch 128; batch 256 did not improve decode. Inspect IFM delimiters and MMLU-Pro extraction."
     },
     "k2-horizon:36b-a4b": {
       "_alias_of": "K2-Horizon-MoVA-36B-A4B-Q4_K_M.gguf"
@@ -1149,7 +1149,7 @@
         "--reasoning",
         "off"
       ],
-      "notes": "Q4 single-chat smoke at 16,384 tokens. Adding a fourth 6 GiB GTX 1060 passed both probes at 126,976 configured tokens. Allow for slow split decode."
+      "notes": "Q4 single-chat smoke at 16,384 tokens. Adding a fourth 6 GiB GTX 1060 passed both probes at 126,976 configured tokens. Fixed native two- and four-chat 16K cases passed but took 260.8 and 526.3 seconds. Prefer the validated four-card 16K split 47,10,14,10 for compact interactive use; it moved 47 layers to GPU0 and measured 6.18 tok/s shallow and 5.83 tok/s deep."
     },
     "ripple:65b-preview": {
       "_alias_of": "Ripple-65B-Preview-Q4_K_M.gguf"

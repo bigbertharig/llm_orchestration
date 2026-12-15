@@ -76,11 +76,9 @@ python3 scripts/active/export_model_library.py sync
 cd ~/llm_orchestration
 BENCHMARKING_ROOT=~/benchmarking python3 shared/scripts/sync_model_library.py sync
 BENCHMARKING_ROOT=~/benchmarking python3 shared/scripts/sync_model_library.py check
-BENCHMARKING_ROOT=~/benchmarking python3 tools/generate_profiles.py
-BENCHMARKING_ROOT=~/benchmarking python3 tools/generate_profiles.py --check
 ```
 
-Deploy the four files in `shared/model_library/` to the rig's matching local checkout
+Deploy the matching controller catalog, remote profiles and four files in `shared/model_library/` to the rig's matching local checkout
 (`model_library.json`, `model_tuning_profiles.json`, `models.catalog.json`,
 `model_access.json`). The controller rereads the generated catalog when it changes.
 Do not remove the old image until managed loads and smoke pass; rollback is restoring

@@ -46,13 +46,28 @@ class API:
                 raise ValueError('unsupported operation')
             receipt['operation'] = operation
             if operation == 'capabilities':
-                return dict(receipt, ok=True, operations=list(OPERATIONS), profile_source='local_configuration',
+                return dict(receipt, ok=True, operations=list(OPERATIONS), profile_sources=['local_configuration', 'benchmarking'],
                             controller_policy='explicit_claim', resume_policy='reconcile_uncertain_no_replay')
             if operation == 'observe':
                 return dict(receipt, ok=True, observation=self.rig.status_payload())
             if operation == 'profile.list':
                 with self.connect() as db:
-                    return dict(receipt, ok=True, profiles=[json.loads(row[0]) for row in db.execute('SELECT spec FROM profiles ORDER BY id')])
+                    profiles = [json.loads(row[0]) for row in db.execute('SELECT spec FROM profiles ORDER BY id')]
+                library = getattr(self.rig, 'orchestration_model_library', None)
+                if library and library.SNAPSHOT_PATH.is_file():
+                    try:
+                        snapshot = library.load_snapshot()
+                        for model, entry in sorted(snapshot['registry']['models'].items()):
+                            for name, spec in sorted(entry['profiles'].items()):
+                                profiles.append({
+                                    'model': model, 'profile': name, 'status': entry['status'],
+                                    'in_testing': bool(entry.get('in_testing')),
+                                    'ctx_size': spec.get('runtime', {}).get('ctx_size'),
+                                    'provenance': {'kind': 'benchmarking', 'evidence': snapshot['source_sha256']},
+                                })
+                    except (RuntimeError, KeyError, TypeError, AttributeError) as exc:
+                        return dict(receipt, kind='invalid_library', message=str(exc))
+                return dict(receipt, ok=True, profiles=profiles)
             request_id = identifier(request.get('request_id'))
             receipt['request_id'] = request_id
             digest = hashlib.sha256(json.dumps(request, sort_keys=True, separators=(',', ':')).encode()).hexdigest()

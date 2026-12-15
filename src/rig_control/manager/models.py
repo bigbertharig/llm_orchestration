@@ -1,7 +1,7 @@
 """Models for "load model X on N cards" (MANAGER.md, "Model loads").
 
 How each model loads (GGUF, context, batch, extra args per named profile) comes from the Orchestration's own
-`model_catalog.json`, which `tools/generate_profiles.py` imports from Benchmarking at startup when available.
+`model_catalog.json`, which `shared/scripts/sync_model_library.py sync` imports from Benchmarking at startup when available.
 The last valid local snapshot remains usable if Benchmarking is unavailable. This module checks
 catalog offers and builds the requested load spec; the rig computes detailed fit and placement.
 """
@@ -45,7 +45,7 @@ def find_model(model: str) -> tuple[str, dict[str, Any]]:
     for mid, entry in models.items():
         if model in entry.get("aliases", []):
             return mid, entry
-    raise KeyError(f"model {model} is not in {CATALOG_PATH.name}; re-run tools/generate_profiles.py if it is new")
+    raise KeyError(f"model {model} is not in {CATALOG_PATH.name}; re-run shared/scripts/sync_model_library.py sync if it is new")
 
 
 def local_path(catalog_path: str) -> str:

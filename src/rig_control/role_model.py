@@ -3,7 +3,7 @@
     python3 tools/role_model.py [ROLE]          print the model id (default: single_1060)
     python3 tools/role_model.py ROLE --json     model, profile, gguf_path, gguf_relative
 
-Run tools/sync_model_library.py after benchmarking publishes a new model export.
+Run shared/scripts/sync_model_library.py sync after benchmarking publishes a new model export.
 This helper reads no benchmarking checkout or Python module. Standard library only.
 """
 

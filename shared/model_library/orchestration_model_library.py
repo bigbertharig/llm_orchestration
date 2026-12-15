@@ -18,9 +18,9 @@ def load_snapshot(path: Path = SNAPSHOT_PATH) -> dict[str, Any]:
         raise RuntimeError(
             f"orchestration model library unavailable at {path}; run shared/scripts/sync_model_library.py"
         ) from exc
-    if data.get("schema") != "orchestration-model-library/1":
+    if data.get("schema") != "orchestration-model-library/2":
         raise RuntimeError(f"unsupported orchestration model library schema in {path}")
-    if not isinstance(data.get("registry", {}).get("models"), dict) or not isinstance(data.get("roles", {}).get("roles"), dict):
+    if not isinstance(data.get("registry", {}).get("models"), dict) or not isinstance(data.get("roles"), dict):
         raise RuntimeError(f"incomplete orchestration model library at {path}")
     if not isinstance(data.get("resolved_tuning_profiles"), dict):
         raise RuntimeError(f"missing resolved tuning profiles in orchestration model library at {path}")
@@ -51,21 +51,4 @@ def resolve(model_id: str, profile: str = "default", registry: dict[str, Any] | 
     profiles = entry["profiles"]
     if profile not in profiles:
         raise KeyError(f"model {canonical} has no profile {profile}")
-    merged = copy.deepcopy(profiles["default"])
-    if profile != "default":
-        for key, value in profiles[profile].items():
-            if key == "runtime":
-                merged["runtime"] = {**merged.get("runtime", {}), **value}
-            else:
-                merged[key] = copy.deepcopy(value)
-    merged.setdefault("extra_args", [])
-    gguf = Path(entry["gguf"])
-    return {
-        "model": canonical,
-        "profile": profile,
-        "status": entry["status"],
-        **({"in_testing": True} if entry.get("in_testing") else {}),
-        "gguf_path": str(gguf if gguf.is_absolute() else Path(registry["archive_root"]) / gguf),
-        "schedule": copy.deepcopy(entry.get("schedule", {})),
-        **merged,
-    }
+    return copy.deepcopy(profiles[profile])

@@ -10,7 +10,7 @@ class ProfileError(RuntimeError):
 
 
 class Profiles:
-    """remote_profiles.json (written by tools/generate_profiles.py), re-read whenever it changes.
+    """remote_profiles.json (written by shared/scripts/sync_model_library.py sync), re-read whenever it changes.
 
     The file is already resolved against the model registry: every profile carries its ctx_size,
     gguf_path and launch settings, so the gateway never imports the benchmarking repo.

@@ -23,7 +23,7 @@ an explicitly configured SSH command. `MODEL_CATALOG` names optional reviewed mo
 root. One service process holds the state-directory lock. Run one active controller per rig.
 
 The optional checked-in `model_catalog.json` and `remote_profiles.json` are imported snapshots.
-To refresh them, run `BENCHMARKING_ROOT=/path/to/export python3 tools/generate_profiles.py`.
+To refresh them, run `python3 shared/scripts/sync_model_library.py sync --source /path/to/export-directory`.
 This is an explicit import, never a required sibling checkout or service-start mutation.
 Copy/reference the resulting files in the service's explicit configuration. Missing optional
 profiles/evidence leaves capabilities and hardware status accessible, with no fabricated offers.
@@ -37,15 +37,19 @@ batch size, and runtime arguments. The managed loader uses the requested profile
 or selects one for chat, worker, or benchmarking use, then runs placement and
 admission against the rig. Benchmarking supplies measured settings and results.
 
-For named routes, edit the `OFFER` list in
-[`tools/generate_profiles.py`](../tools/generate_profiles.py). Edit it when adding,
-retiring, or renaming a stable client route, or changing the model/profile that
-backs one. Each entry binds an `id` to a model and registry profile. It can set
-the use, description, default flag, and minimum context for that route. Use the
-runtime profile for inference settings and let the manager place the model.
-Use the same generator when refreshing model evidence. It produces
-`remote_profiles.json` and `model_catalog.json`; review both diffs before
-deploying them. `--check` validates the offer and reports generated file drift.
+Edit [model_policy.json](../model_policy.json) to change deployment policy.
+`roles` maps capabilities to active models and profiles. `agent_role_order` gives
+the role preference for each type of automatic child request. Ready selection
+follows that order and cold selection reverses it. An empty list disables
+automatic separate-model selection for that type. Explicit candidates have
+their own eligibility and readiness checks.
+
+`routes` maps stable client IDs to models and profiles. Edit this list to
+publish, rename, retire or redirect a route. An entry can specify use,
+description, default flag and minimum context. The importer validates the
+policy against the export and generates the controller and rig files together.
+Review changes with `python3 shared/scripts/sync_model_library.py what-new`,
+then use `sync` and `check`. See the [import guide](../shared/model_library/MODEL_LIBRARY_SYNC.md).
 
 An active model is eligible for a managed load by model ID. Gateway's Chat
 picker uses the owner's `chat_offers` snapshot, which applies the route's chat
@@ -54,19 +58,10 @@ For generated routes, the runtime profile's `good_for` list supplies the
 `chatbot` tag that enables that visibility. Keep experimental and explicit
 Harness routes out of the general picker unless they are intended for chat.
 
-For child routing, the manager supports explicit candidate IDs and checks
-readiness, context, and placement. Requests without a candidate still use the
-imported Benchmarking roles for automatic separate-model selection. Migration
-to Orchestration-owned selection policy needs to cover that fallback,
-`catalog.role`, and consumers of capability offers before roles can leave the
-Benchmarking export.
-
-Standalone `profile.register` stores immutable local recipes in the rig's own
-lifecycle store. Those recipes can be used through `rig api`. They enter the
-controller's current route list only through its separate profile configuration.
-The target for a unified library is one Orchestration lookup for local and
-imported recipes, with provenance on each entry and explicit publication policy
-for dashboard and agent routes.
+The rig’s `profile.list` combines registered and imported profiles with
+provenance. Local IDs address immutable executable registrations. Imported
+entries use the model and profile name with the Benchmarking source hash.
+Only registered IDs can be used for the standalone lifecycle load operation.
 
 ## Request protocol
 

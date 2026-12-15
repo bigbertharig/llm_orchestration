@@ -16,12 +16,9 @@ from ..rig import RigUnavailable
 from ..shared_chat_contract import ROUTE_PREFIX_BY_MODEL, serving_approved, validate_admission
 
 
-# Agent capability policy names reviewed benchmarking roles, never models or GPUs.
-# Ready routes favor quality; cold loads try smaller workers first.
-AGENT_ROLE_ORDER = {
-    "coding": ("brain_code", "single_1060_code"),
-    "research": ("brain", "single_1060", "text_extraction"),
-}
+AGENT_TYPES = ("coding", "research")
+
+
 def _shared_candidates(catalog: dict) -> dict[str, dict]:
     """Reviewed shared services; a candidate only attaches to its already-loaded model."""
     entries = (catalog.get("subagent_catalog") or {}).get("candidates") or {}
@@ -59,7 +56,7 @@ def _agent_profile_order(agent_type: str, published: dict[str, dict], *, cold: b
     catalog = models.catalog()
     entries = catalog.get("models", {})
     roles = catalog.get("roles", {})
-    order = list(AGENT_ROLE_ORDER[agent_type])
+    order = list(catalog.get("agent_role_order", {}).get(agent_type, []))
     if cold:
         order.reverse()
     selected = []
@@ -211,7 +208,7 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
                 "roles": [{"agent_type": role, "description": (
                     "Analyze sources, extract evidence, and identify limits" if role == "research" else
                     "Review or solve bounded coding tasks")}
-                    for role in AGENT_ROLE_ORDER],
+                    for role in AGENT_TYPES],
                 "default": "The manager selects a ready local model or loads one for the requested role; slot admission is authoritative at delegation time",
                 "candidates": candidates}
 
@@ -323,8 +320,8 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
         agent_type, parent_id = b.get("agent_type"), b.get("parent_route")
         candidate_id = b.get("candidate_id")
         worker_strategy = b.get("worker_strategy", "auto")
-        if agent_type not in AGENT_ROLE_ORDER or not isinstance(parent_id, str):
-            raise ManagerError(400, f"agent_type must be one of {sorted(AGENT_ROLE_ORDER)} and parent_route is required")
+        if agent_type not in AGENT_TYPES or not isinstance(parent_id, str):
+            raise ManagerError(400, f"agent_type must be one of {sorted(AGENT_TYPES)} and parent_route is required")
         if worker_strategy not in ("auto", "shared_model", "separate_model"):
             raise ManagerError(400, "worker_strategy must be auto, shared_model, or separate_model")
         prefix = model_prefix + "/"

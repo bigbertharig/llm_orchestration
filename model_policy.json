@@ -1,0 +1,232 @@
+{
+  "schema": "orchestration-model-policy/1",
+  "updated": "2026-12-15",
+  "roles": {
+    "brain": {
+      "model": "qwen3.6:27b",
+      "profile": "default",
+      "lane": "3090",
+      "why": "Running brain model; Qwen3.8-27B is the next candidate.",
+      "good_for": [
+        "general",
+        "planning",
+        "orchestration_brain"
+      ],
+      "evidence": "20260813_limit5_all provisional review; operator choice 2026-10-15"
+    },
+    "brain_code": {
+      "model": "qwen3-coder:30b-a3b",
+      "profile": "default",
+      "lane": "3090",
+      "why": "Leads MBPP+ base 87.8% vs 85.7%; code-only brain work.",
+      "good_for": [
+        "coding",
+        "code_review",
+        "orchestration_brain"
+      ],
+      "evidence": "20260813_limit5_all full EvalPlus"
+    },
+    "split_quality": {
+      "model": "ministral-3:14b",
+      "profile": "default",
+      "lane": "2x1060",
+      "why": "Split-worker quality and code; current full HumanEval+ base 87.8%, plus 82.3%, and BBH flexible 37.2%.",
+      "good_for": [
+        "data_preparation",
+        "coding",
+        "split_worker"
+      ],
+      "evidence": "ministral14b-full-gap-20261127; exact commands and scores in results/model_benchmark_records.jsonl"
+    },
+    "split_speed": {
+      "model": "ministral-3:8b",
+      "profile": "default",
+      "lane": "2x1060",
+      "why": "Faster split lane for parallel import prep and code work; 20.39 generation tok/s versus 14B at 13.60 on the measured runtime task.",
+      "good_for": [
+        "data_preparation",
+        "small_coding",
+        "split_worker"
+      ],
+      "evidence": "role-bbh-ministral8b-20261127; role-runtime-full-gap-20261127; full code 2026-10-18; exact commands in results/model_benchmark_records.jsonl"
+    },
+    "single_1060": {
+      "model": "ornith-1.5:9b",
+      "profile": "default",
+      "lane": "1x1060",
+      "why": "General single-1060 worker: structured extraction, document prep, QA. Provisional; leads qwen2.5-coder:7b on reasoning, ambiguity, orchestration and long context.",
+      "good_for": [
+        "structured_extraction",
+        "document_preparation",
+        "question_answering"
+      ],
+      "evidence": "smoke suites 2026-10-19 (full code and l50 reasoning pending); switched 2026-10-20"
+    },
+    "single_1060_code": {
+      "model": "qwen2.5-coder:7b",
+      "profile": "default",
+      "lane": "1x1060",
+      "why": "Code on one 1060: HumanEval+ base 88.4%, plus 84.1%; current BBH flexible 69.3% and runtime 22.57 generation tok/s.",
+      "good_for": [
+        "coding",
+        "small_coding",
+        "single_gpu_worker"
+      ],
+      "evidence": "role-bbh-qwen7b-retry-20261127; role-runtime-full-gap-20261127; full code 2026-10-18; exact commands in results/model_benchmark_records.jsonl"
+    },
+    "single_1060_compact": {
+      "model": "ministral-3:3b",
+      "profile": "default",
+      "lane": "1x1060",
+      "why": "Compact speed option at 38.62 generation tok/s; BBH flexible 10.5% limits it to small tasks.",
+      "good_for": [
+        "compact_worker",
+        "small_tasks"
+      ],
+      "evidence": "role-bbh-ministral3b-20261127; role-runtime-full-gap-20261127; full code 2026-10-18; exact commands in results/model_benchmark_records.jsonl"
+    },
+    "text_extraction": {
+      "model": "gemma-4:e2b-q8",
+      "profile": "default",
+      "lane": "1x1060",
+      "why": "Text extraction and reading comprehension; current BBH flexible 76.0% and runtime 31.58 generation tok/s; code remains secondary.",
+      "good_for": [
+        "document_qa",
+        "reading_comprehension",
+        "text_extraction"
+      ],
+      "evidence": "role-bbh-gemmae2b-retry-20261127; role-runtime-full-gap-20261127; full code 2026-10-18; exact commands in results/model_benchmark_records.jsonl"
+    },
+    "safe_tool_use": {
+      "model": "phi-4:14b",
+      "profile": "default",
+      "lane": "2x1060",
+      "why": "Command safety and tool sequencing; not for complex reasoning.",
+      "good_for": [
+        "tool_sequencing",
+        "command_safety"
+      ],
+      "evidence": "model_task_library 2026-04-28"
+    }
+  },
+  "routes": [
+    {
+      "id": "chat-27b",
+      "model": "qwen3.6:27b",
+      "profile": "interactive",
+      "default": true,
+      "description": "Strong general/coding model for interactive agents (Roo)."
+    },
+    {
+      "id": "coder-7b",
+      "model": "qwen2.5-coder:7b",
+      "profile": "interactive",
+      "default": true,
+      "description": "Fast small coder for scoped/bulk tasks. No native tool calls."
+    },
+    {
+      "id": "coder-30b",
+      "model": "qwen3-coder:30b-a3b",
+      "profile": "interactive",
+      "default": false,
+      "description": "Coding MoE (30B, 3B active). Roo candidate."
+    },
+    {
+      "id": "devstral-24b",
+      "model": "devstral-small:24b",
+      "profile": "interactive",
+      "default": false,
+      "description": "Agentic coding model (built for tool-using agents). Roo candidate."
+    },
+    {
+      "id": "gpt-oss-20b",
+      "model": "gpt-oss:20b",
+      "profile": "interactive",
+      "default": false,
+      "description": "MoE (21B, 3.6B active), strong tool calling, fast. Roo candidate."
+    },
+    {
+      "id": "harness-7b",
+      "model": "qwen2.5-coder:7b",
+      "profile": "interactive",
+      "default": false,
+      "description": "Separate 7B parent route for harness size comparisons."
+    },
+    {
+      "id": "harness-14b",
+      "model": "qwen2.5-coder:14b",
+      "profile": "orchestration",
+      "default": false,
+      "description": "14B parent route for harness size comparisons."
+    },
+    {
+      "id": "harness-gemma4-e4b-64k",
+      "model": "gemma-4:e4b",
+      "profile": "default",
+      "default": false,
+      "ctx_size": 65536,
+      "description": "One GTX 1060 parent route for harness comparison."
+    },
+    {
+      "id": "harness-gemma4-12b-64k",
+      "model": "gemma-4:12b",
+      "profile": "default",
+      "default": false,
+      "ctx_size": 65536,
+      "description": "Two GTX 1060 parent route for harness comparison."
+    },
+    {
+      "id": "harness-ministral-8b",
+      "model": "ministral-3:8b",
+      "profile": "default",
+      "default": false,
+      "description": "Alternate small-model parent route for harness tool comparisons."
+    },
+    {
+      "id": "harness-ministral-3b",
+      "model": "ministral-3:3b",
+      "profile": "default",
+      "default": false,
+      "description": "Compact single-GPU route for harness tool comparisons."
+    },
+    {
+      "id": "harness-ornith-9b",
+      "model": "ornith-1.5:9b",
+      "profile": "default",
+      "default": false,
+      "description": "Alternate small-model parent route for harness tool comparisons."
+    },
+    {
+      "id": "harness-phi-14b",
+      "model": "phi-4:14b",
+      "profile": "default",
+      "default": false,
+      "description": "Alternate 14B parent route for harness tool comparisons."
+    },
+    {
+      "id": "harness-74b",
+      "model": "nemotron-3.5-bolt:74b-a9b",
+      "profile": "default",
+      "default": false,
+      "description": "74B parent route for harness size comparisons."
+    },
+    {
+      "id": "harness-qwen38-27b",
+      "model": "qwen3.8:27b",
+      "profile": "interactive",
+      "default": false,
+      "description": "Validated Qwen 3.8 27B route for supervised Harness trials."
+    }
+  ],
+  "agent_role_order": {
+    "coding": [
+      "brain_code",
+      "single_1060_code"
+    ],
+    "research": [
+      "brain",
+      "single_1060",
+      "text_extraction"
+    ]
+  }
+}

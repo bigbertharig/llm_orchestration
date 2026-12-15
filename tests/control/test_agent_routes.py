@@ -173,6 +173,7 @@ def test_child_route_order_uses_reviewed_roles(monkeypatch):
     monkeypatch.setattr("rig_control.manager.models.catalog", lambda: {
         "models": {"reviewed": {"status": "active", "in_testing": False},
                    "trial": {"status": "candidate", "in_testing": True}},
+        "agent_role_order": {"coding": ["brain_code", "single_1060_code"]},
         "roles": {"brain_code": {"model": "trial"},
                   "single_1060_code": {"model": "reviewed"}},
     })

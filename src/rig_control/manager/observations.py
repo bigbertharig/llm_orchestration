@@ -3,7 +3,7 @@
 Every load the manager places is one row in `lessons/load_observations.jsonl` in this repo, committed like any
 other file, so the history carries across sessions and machines. The manager learns from it (`fit.compute_mb`,
 `fit.overhead_mb`, `fit.growth_margin_mb`, `fit.failed_ceiling`, and measured placement); benchmarking reads it when it wants to learn from real loads (the
-other direction is the importer, tools/generate_profiles.py). Nothing here reads another repo. Kinds:
+other direction is the importer, shared/scripts/sync_model_library.py sync). Nothing here reads another repo. Kinds:
 
 - `load`: a ready load. Model, GGUF, micro-batch, use, the cards by UUID with their link and root port (the
   rig's scan), the manager's estimate per card, what llama.cpp allocated per card (the rig's `fit`), memory in

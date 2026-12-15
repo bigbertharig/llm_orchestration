@@ -99,16 +99,16 @@ def test_gateway_reads_the_generated_file(tmp_path):
     assert Profiles(path).all()["s"]["ctx_size"] == 16384
 
 
-def test_the_offer_in_the_script_is_well_formed():
-    ids = [o["id"] for o in gen.OFFER]
+def test_the_offer_in_the_policy_is_well_formed():
+    ids = [o["id"] for o in gen.load_policy()["routes"]]
     assert len(ids) == len(set(ids))
-    for o in gen.OFFER:  # the offer names no cards: the fit places each published profile
+    for o in gen.load_policy()["routes"]:  # the offer names no cards: the fit places each published profile
         assert "gpus_needed" not in o and "tensor_split" not in o, o["id"]
 
 
 def test_committed_file_matches_the_offer_ids():
     committed = json.loads((gen.OUTPUT_PATH).read_text(encoding="utf-8"))
-    assert [p["id"] for p in committed["remote_profiles"]] == [o["id"] for o in gen.OFFER]
+    assert [p["id"] for p in committed["remote_profiles"]] == [o["id"] for o in gen.load_policy()["routes"]]
 
 
 def test_use_is_carried_and_checked():
@@ -122,8 +122,7 @@ def test_subagent_catalog_accepts_a_known_gateway_profile_model(tmp_path, monkey
     catalog = {"schema_version": 1, "candidates": {
         "small_worker": {"provider": "gateway_profile", "model": "small:7b",
                          "agent_types": ["coding"]}}}
-    monkeypatch.setattr(gen, "load_export", lambda root: {"subagent_catalog": catalog})
-    assert gen.load_subagent_catalog(tmp_path, REGISTRY) == catalog
+    assert gen.load_subagent_catalog({"subagent_catalog": catalog}, REGISTRY) == catalog
 
 
 def test_the_catalog_copies_every_model_with_resolved_profiles_and_the_roles():
@@ -157,3 +156,11 @@ def test_the_manager_resolves_from_the_catalog(tmp_path, monkeypatch):
     assert r["gguf_path"] == "/archive/small/small.gguf" and r["image"] == "llama-runtime:test"
     assert r["runtime"]["batch_size"] == 64
     assert (r["model_size_bytes"], r["ngram_size_bytes"], r["total_size_bytes"]) == (100, 25, 125)
+
+
+def test_route_cannot_bypass_promoted_context(monkeypatch):
+    monkeypatch.setitem(REGISTRY["models"]["small:7b"], "loading_stage",
+                        {"state": "ready_for_benchmark", "context_limit": 16384})
+    doc, errors = build([{"id": "large", "model": "small:7b", "ctx_size": 32768}])
+    assert not doc["remote_profiles"]
+    assert "exceeds promoted context" in errors[0]

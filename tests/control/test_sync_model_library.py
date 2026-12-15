@@ -10,15 +10,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 spec = importlib.util.spec_from_file_location(
-    "sync_model_library", Path(__file__).resolve().parents[2] / "tools" / "sync_model_library.py")
+    "sync_model_library", Path(__file__).resolve().parents[2] / "shared/scripts" / "sync_model_library.py")
 sync = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sync)
 
 
 def write_export(root: Path, recipes: dict | None = None) -> Path:
     root.mkdir(parents=True, exist_ok=True)
-    payload = {"schema": "gpu-rig-model-library/1",
-               "registry": {"models": {"model-a": {}}}, "resolved_profiles": {},
+    payload = {"schema": "gpu-rig-model-library/2",
+               "registry": {"models": {"model-a": {"profiles": {}}}}, "resolved_profiles": {"model-a": {}},
                "load_recipes": {"schema_version": 1, "recipes": recipes or {}}}
     digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
                                        ensure_ascii=True).encode()).hexdigest()
@@ -27,54 +27,25 @@ def write_export(root: Path, recipes: dict | None = None) -> Path:
     return path
 
 
-def test_changed_keys_reports_add_remove_and_content_change():
-    assert sync.changed_keys({"same": 1, "old": 1, "edit": 1},
-                             {"same": 1, "new": 1, "edit": 2}) == {
-        "added": ["new"], "removed": ["old"], "changed": ["edit"]}
-
-
-def test_inspect_detects_profile_change_from_export(tmp_path, monkeypatch):
-    root = tmp_path / "benchmarking"
-    write_export(root)
-    catalog_path = tmp_path / "model_catalog.json"
-    offer_path = tmp_path / "remote_profiles.json"
-    old_catalog = {"models": {"a": {"profiles": {"default": {"runtime": {"ctx_size": 4096}}}}},
-                   "roles": {}, "summary": {}, "image": "llama-runtime:x",
-                   "load_recipes": {"schema_version": 1, "recipes": {}}}
-    catalog_path.write_text(sync.gen.render(old_catalog))
-    offer = {"remote_profiles": [{"id": "a", "ctx_size": 4096}]}
-    offer_path.write_text(sync.gen.render(offer))
-    monkeypatch.setattr(sync.gen, "CATALOG_PATH", catalog_path)
-    monkeypatch.setattr(sync.gen, "OUTPUT_PATH", offer_path)
-    fresh = json.loads(json.dumps(old_catalog))
-    report = sync.inspect(root, fresh, offer)
-    assert not report["catalog_stale"] and not report["offers_stale"]
-    fresh["models"]["a"]["profiles"]["default"]["runtime"]["ctx_size"] = 8192
-    report = sync.inspect(root, fresh, {"remote_profiles": [{"id": "a", "ctx_size": 8192}]})
-    assert report["catalog_stale"] and report["offers_stale"]
-    assert report["models"]["changed"] == ["a"]
-    assert report["offers"]["changed"] == ["a"]
-
-
 def test_recipe_handoff_is_evidence_linked_and_not_executable(tmp_path):
     root = tmp_path / "benchmarking"
     recipe = {"model": "model-a", "status": "research", "procedure": "private_kv_v1",
               "placement": {"weights": ["gpu0"], "chat_state": ["gpu_workers"]},
               "evidence": ["results/runtime_experiments/case/README.md"]}
     write_export(root, {"case_v1": recipe})
-    assert sync.gen.load_recipes(root, {"models": {"model-a": {}}})["recipes"]["case_v1"] == recipe
+    assert sync.gen.load_recipes(sync.gen.load_export(root), {"models": {"model-a": {}}})["recipes"]["case_v1"] == recipe
 
     recipe["status"] = "manager_ready"
     write_export(root, {"case_v1": recipe})
     import pytest
     with pytest.raises(ValueError, match="Manager execution requires"):
-        sync.gen.load_recipes(root, {"models": {"model-a": {}}})
+        sync.gen.load_recipes(sync.gen.load_export(root), {"models": {"model-a": {}}})
 
     recipe["status"] = "validated"
     recipe["evidence"] = ["../outside.md"]
     write_export(root, {"case_v1": recipe})
     with pytest.raises(ValueError, match="missing or invalid evidence"):
-        sync.gen.load_recipes(root, {"models": {"model-a": {}}})
+        sync.gen.load_recipes(sync.gen.load_export(root), {"models": {"model-a": {}}})
 
 
 def test_export_hash_tampering_is_rejected(tmp_path):
@@ -87,45 +58,53 @@ def test_export_hash_tampering_is_rejected(tmp_path):
         sync.gen.load_export(tmp_path)
 
 
-def test_atomic_text_replaces_complete_file(tmp_path):
-    path = tmp_path / "catalog.json"
-    path.write_text("old")
-    sync._atomic_text(path, "new\n")
-    assert path.read_text() == "new\n"
-    assert list(tmp_path.iterdir()) == [path]
+def test_reject_old_contract(tmp_path):
+    import pytest
+    path = write_export(tmp_path)
+    path.write_text(path.read_text().replace("gpu-rig-model-library/2", "gpu-rig-model-library/1"))
+    with pytest.raises(ValueError, match="unsupported"):
+        sync.gen.load_export(tmp_path)
 
 
-def test_sync_preserves_reviewed_subagent_candidates(tmp_path, monkeypatch):
-    root = tmp_path / "benchmarking"
-    write_export(root)
-    candidates = {"schema_version": 1, "candidates": {"child": {"provider": "codex", "model": "gpt-test"}}}
+def test_roles_require_active_reviewed_profiles():
+    import pytest
+    policy = {"agent_role_order": {"coding": ["worker"], "research": []}, "roles": {"worker": {"model": "m", "profile": "default", "good_for": ["coding"]}}}
+    entry = {"status": "active", "profiles": {"default": {}}}
+    registry = {"models": {"m": entry}}
+    sync.gen.validate_policy(policy, registry)
+    for field, value in (("status", "archived"), ("in_testing", True), ("profiles", {})):
+        with pytest.raises(ValueError, match="role worker"):
+            sync.gen.validate_policy(policy, {"models": {"m": {**entry, field: value}}})
 
-    class Library:
-        def load_registry(self, path):
-            return {"models": {"model-a": {}}}
 
-        def load_roles(self, path):
-            return {"roles": {}}
+def test_controller_and_rig_share_exact_profiles():
+    digest = sync.verify_local_snapshot()
+    controller = sync.read_json(sync.gen.CATALOG_PATH)
+    rig = sync.read_json(sync.SNAPSHOT)
+    assert controller["summary"]["source_sha256"] == digest
+    assert controller["subagent_catalog"] == rig["subagent_catalog"]
+    assert set(controller["models"]) == set(rig["registry"]["models"])
+    for mid, entry in rig["registry"]["models"].items():
+        profiles = controller["models"][mid]["profiles"]
+        assert set(profiles) == set(entry["profiles"])
+        for name, row in entry["profiles"].items():
+            assert profiles[name] == {k: v for k, v in row.items()
+                                      if k not in ("model", "profile", "status", "gguf_path")}
 
-        def validate(self, registry, roles):
-            return []
 
-        def generated_drift(self, registry):
-            return []
+def test_failed_replacement_restores_previous_documents(tmp_path, monkeypatch):
+    import pytest
+    a, b = tmp_path / "first", tmp_path / "second"
+    a.write_text("a")
+    b.write_text("b")
+    replace = sync.os.replace
 
-    monkeypatch.setattr(sync.gen, "benchmarking_root", lambda: root)
-    monkeypatch.setattr(sync.gen, "load_library", lambda root: Library())
-    monkeypatch.setattr(sync.gen, "build", lambda *args: ({"remote_profiles": []}, []))
-    monkeypatch.setattr(sync.gen, "load_recipes", lambda *args: {"schema_version": 1, "recipes": {}})
-    monkeypatch.setattr(sync.gen, "load_subagent_catalog", lambda *args: candidates)
-    monkeypatch.setattr(sync.gen, "_summary", lambda root: {})
-    monkeypatch.setattr(sync.gen, "build_catalog", lambda library, registry, roles, summary, recipes, subagents:
-                        {"models": {}, "roles": {}, "load_recipes": recipes, "image": "test",
-                         "subagent_catalog": subagents})
-    catalog_path = tmp_path / "model_catalog.json"
-    monkeypatch.setattr(sync.gen, "CATALOG_PATH", catalog_path)
-    monkeypatch.setattr(sync.gen, "OUTPUT_PATH", tmp_path / "remote_profiles.json")
-    monkeypatch.setattr(sys, "argv", ["sync_model_library.py"])
+    def fail_second(src, dst):
+        if dst == b:
+            raise OSError("replace failed")
+        replace(src, dst)
 
-    assert sync.main() == 0
-    assert json.loads(catalog_path.read_text())["subagent_catalog"] == candidates
+    monkeypatch.setattr(sync.os, "replace", fail_second)
+    with pytest.raises(OSError, match="replace failed"):
+        sync.write_files({a: {}, b: {}})
+    assert (a.read_text(), b.read_text()) == ("a", "b")

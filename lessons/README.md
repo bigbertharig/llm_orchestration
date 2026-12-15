@@ -5,7 +5,7 @@ so benchmarking can read it. This is one half of how the four repos share knowle
 each other:
 
 - **In:** benchmarking keeps its lessons in the model library (registry and roles). This repo's importer,
-  `tools/generate_profiles.py`, reads the library and writes this repo's own `model_catalog.json` and
+  `shared/scripts/sync_model_library.py sync`, reads the library and writes this repo's own `model_catalog.json` and
   `remote_profiles.json`.
 - **Out:** this folder. Benchmarking (or anyone) reads it when it wants to; this repo never writes into
   another repo, and nothing here needs another repo to run.

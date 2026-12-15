@@ -54,7 +54,7 @@ def lane(entry: dict, model_id: str) -> tuple[str, str | None]:
 
 def models_in_use() -> list[str]:
     roles = model_library.load_roles()
-    used = [spec["model"] for spec in roles["roles"].values()]
+    used = [spec["model"] for spec in roles.values()]
     access = json.loads((TREE / "model_library" / "model_access.json").read_text(encoding="utf-8"))
     used += access["models"]
     used += PROMOTION_MODELS

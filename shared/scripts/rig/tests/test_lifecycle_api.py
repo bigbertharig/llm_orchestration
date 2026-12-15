@@ -91,3 +91,21 @@ def test_live_power_session_uses_installed_helper_and_restores_base_plan(monkeyp
     monkeypatch.setattr(power_session.subprocess, 'run', run)
     assert power_session.apply(0,None)['applied_w']==350
     assert calls[0]==['sudo','-n','/usr/local/libexec/rig-power-override','0','restore','350.0']
+
+
+def test_profile_inventory_keeps_registration_and_evidence_distinct(tmp_path):
+    rig = FakeRig(tmp_path / 'hw')
+    api = lifecycle_api.API(rig, tmp_path / 'api')
+    path = tmp_path / 'model.gguf'
+    path.write_bytes(b'fixture')
+    spec = {'model': 'same', 'ctx_size': 4096, 'gguf_path': str(path)}
+    assert api.request(dict(schema=lifecycle_api.SCHEMA, operation='profile.register',
+                            request_id='one', profile_id='default', spec=spec))['ok']
+    entry = {'status': 'candidate', 'profiles': {'default': {'runtime': {'ctx_size': 8192}}}}
+    snapshot = {'source_sha256': 'a' * 64, 'registry': {'models': {'same': entry}}}
+    rig.orchestration_model_library = SimpleNamespace(SNAPSHOT_PATH=path, load_snapshot=lambda: snapshot)
+    local, measured = api.request(dict(schema=lifecycle_api.SCHEMA, operation='profile.list'))['profiles']
+    assert local['id'] == 'default' and local['ctx_size'] == 4096
+    assert measured['profile'] == 'default' and measured['ctx_size'] == 8192
+    assert measured['provenance']['evidence'] == 'a' * 64
+    assert 'id' not in measured and 'gguf_path' not in measured

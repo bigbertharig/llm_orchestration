@@ -10,6 +10,11 @@ The supported direct API is `python shared/scripts/rig/rig.py api --request JSON
 `rig api`). Every request uses `schema: "rig-lifecycle/1"` and an `operation`. Mutations also
 require an immutable `request_id`. Query `capabilities` for the operation list.
 
+Use `rig api --request '{"schema":"rig-lifecycle/1","operation":"profile.list"}'`
+to inspect the combined inventory. Local registrations have an executable `id`.
+Benchmarking entries carry a model, profile, context and source hash. Use the
+managed loader for those entries. Neither inventory indicates current residency.
+
 1. `profile.register`: `profile_id` and `spec` containing `model`, an existing absolute
    `gguf_path`, positive `ctx_size`, and optional runtime settings such as `batch_size`,
    `tensor_split` and `extra_args`. The profile need not exist in any imported registry.

@@ -8,7 +8,7 @@ the last valid local snapshot stays in service and its source hash is logged.
 from __future__ import annotations
 
 import argparse
-import hashlib
+import fcntl
 import json
 import os
 import re
@@ -19,6 +19,9 @@ from pathlib import Path
 
 
 SHARED = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(SHARED.parent / "tools"))
+import generate_profiles as gen
+
 MODEL_LIBRARY_DIR = SHARED / "model_library"
 DEFAULT_SOURCE = SHARED.parent.parent / "benchmarking"
 SNAPSHOT = MODEL_LIBRARY_DIR / "model_library.json"
@@ -53,6 +56,8 @@ def verify_local_snapshot() -> str:
     for path in (CATALOG, ACCESS, TUNING):
         if not isinstance(read_json(path), dict):
             raise ValueError(f"local Orchestration projection is invalid: {path.name}")
+    if snapshot.get("schema") != "orchestration-model-library/2" or gen.verify_local_snapshot() != digest:
+        raise ValueError("controller and rig snapshots must use the same library")
     return digest
 
 
@@ -64,23 +69,24 @@ def rendered(value: dict) -> str:
     return json.dumps(value, indent=2, ensure_ascii=True) + "\n"
 
 
-def build(source: Path) -> tuple[dict, dict, dict, dict]:
-    artifact = read_json(source / SOURCE_NAME)
-    if artifact.get("schema") != "gpu-rig-model-library/1":
-        raise ValueError("unsupported benchmarking model library export")
-    payload = {key: value for key, value in artifact.items() if key != "source_sha256"}
-    digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
-                                       ensure_ascii=True).encode("utf-8")).hexdigest()
-    if digest != artifact.get("source_sha256"):
-        raise ValueError("benchmarking model library export hash mismatch")
-    registry, roles, recipes, catalog, tuning = (artifact[key] for key in
-        ("registry", "roles", "load_recipes", "models_catalog", "tuning_profiles"))
+def build(source: Path) -> tuple[dict, ...]:
+    artifact = gen.load_export(source)
+    policy = gen.load_policy()
+    registry = artifact["registry"]
+    if registry.get("schema") != "model-registry/1":
+        raise ValueError("unsupported benchmarking registry schema")
+    gen.validate_policy(policy, registry)
+    library = gen.ExportLibrary(artifact)
+    offers, errors = gen.build(policy["routes"], library, registry)
+    if errors:
+        raise ValueError(", ".join(errors))
+    recipes = gen.load_recipes(artifact, registry)
+    subagents = gen.load_subagent_catalog(artifact, registry)
+    summary = {**artifact["summary"], "source_sha256": artifact["source_sha256"]}
+    controller = gen.build_catalog(library, registry, policy, summary, recipes, subagents)
+    catalog = artifact["models_catalog"]
+    tuning = artifact["tuning_profiles"]
     resolved_tuning = artifact["resolved_tuning_profiles"]
-    subagents = artifact["subagent_catalog"]
-    if registry.get("schema") != "model-registry/1" or roles.get("schema") != "model-roles/1":
-        raise ValueError("unsupported benchmarking registry or roles schema")
-    if recipes.get("schema_version") != 1 or not isinstance(recipes.get("recipes"), dict):
-        raise ValueError("unsupported benchmarking load-recipes schema")
     if not isinstance(tuning.get("models"), dict):
         raise ValueError("benchmarking tuning profiles have no models")
     if not isinstance(resolved_tuning, dict) or set(resolved_tuning) != set(tuning["models"]):
@@ -90,17 +96,14 @@ def build(source: Path) -> tuple[dict, dict, dict, dict]:
     models = registry.get("models")
     if not isinstance(models, dict) or not models:
         raise ValueError("benchmarking registry has no models")
-    for role, spec in roles["roles"].items():
-        if spec.get("model") not in models:
-            raise ValueError(f"role {role} names an unknown model")
-    for recipe_id, recipe in recipes["recipes"].items():
-        if recipe.get("model") not in models:
-            raise ValueError(f"recipe {recipe_id} names an unknown model")
+    # Both consumers use Benchmarking's exact merged profiles.
+    runtime_models = {mid: {**entry, "profiles": artifact["resolved_profiles"][mid]}
+                      for mid, entry in models.items()}
     snapshot = {
-        "schema": "orchestration-model-library/1",
+        "schema": "orchestration-model-library/2",
         "source_sha256": artifact["source_sha256"],
-        "registry": registry,
-        "roles": roles,
+        "registry": {**registry, "models": runtime_models},
+        "roles": policy["roles"],
         "load_recipes": recipes,
         "subagent_catalog": subagents,
         "resolved_tuning_profiles": resolved_tuning,
@@ -112,7 +115,7 @@ def build(source: Path) -> tuple[dict, dict, dict, dict]:
                          if entry.get("status") == "active" and not entry.get("in_testing")
                          and "interactive" in entry.get("profiles", {})),
     }
-    return snapshot, catalog, access, tuning
+    return snapshot, catalog, access, tuning, controller, offers
 
 
 def changes(old: dict, new: dict) -> dict[str, list[str]]:
@@ -137,7 +140,7 @@ def report(snapshot: dict, catalog: dict, access: dict, tuning: dict) -> dict:
         "source_sha256": snapshot["source_sha256"],
         "current_sha256": old.get("source_sha256"),
         "models": changes(old.get("registry", {}).get("models", {}), snapshot["registry"]["models"]),
-        "roles": changes(old.get("roles", {}).get("roles", {}), snapshot["roles"]["roles"]),
+        "roles": changes(old.get("roles", {}), snapshot["roles"]),
         "load_recipes": changes(old.get("load_recipes", {}).get("recipes", {}),
                                 snapshot["load_recipes"]["recipes"]),
         "subagents": changes(old.get("subagent_catalog", {}).get("candidates", {}),
@@ -168,7 +171,7 @@ def write_files(files: dict[Path, dict]) -> None:
                 handle.write("\n")
                 handle.flush()
                 os.fsync(handle.fileno())
-                os.chmod(handle.name, 0o644)
+                os.chmod(handle.name, path.stat().st_mode & 0o777 if path.exists() else 0o600)
                 staged[path] = Path(handle.name)
         for path, temp in staged.items():
             os.replace(temp, path)
@@ -194,11 +197,17 @@ def main() -> int:
     parser.add_argument("action", nargs="?", choices=("sync", "what-new", "check", "sync-if-available"), default="what-new")
     parser.add_argument("--source", type=Path, default=Path(os.getenv("BENCHMARKING_ROOT", DEFAULT_SOURCE)))
     args = parser.parse_args()
+    with Path(__file__).open("rb") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return run(args)
+
+
+def run(args) -> int:
     try:
         if args.action == "sync-if-available" and not (args.source / SOURCE_NAME).is_file():
             print(f"Benchmarking unavailable; using Orchestration snapshot {verify_local_snapshot()}")
             return 0
-        snapshot, catalog, access, tuning = build(args.source.resolve())
+        snapshot, catalog, access, tuning, controller, offers = build(args.source.resolve())
         if args.action == "sync-if-available" and SNAPSHOT.is_file():
             current = read_json(SNAPSHOT)
             if would_downgrade_registry(current, snapshot):
@@ -207,11 +216,20 @@ def main() -> int:
                 verify_local_snapshot()
                 return 0
         summary = report(snapshot, catalog, access, tuning)
+        previous = read_json(gen.OUTPUT_PATH) if gen.OUTPUT_PATH.is_file() else {}
+        summary["routes"] = changes({row["id"]: row for row in previous.get("remote_profiles", [])},
+                                    {row["id"]: row for row in offers["remote_profiles"]})
+        for path, data in ((gen.CATALOG_PATH, controller), (gen.OUTPUT_PATH, offers)):
+            stale = not path.exists() or path.read_text(encoding="utf-8") != rendered(data)
+            summary[path.name] = "pending" if stale else "current"
+            summary["pending"] |= stale
         if args.action in ("sync", "sync-if-available") and summary["pending"]:
             snapshot["imported_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-            write_files({SNAPSHOT: snapshot, CATALOG: catalog, ACCESS: access, TUNING: tuning})
+            write_files({SNAPSHOT: snapshot, CATALOG: catalog, ACCESS: access, TUNING: tuning,
+                         gen.CATALOG_PATH: controller, gen.OUTPUT_PATH: offers})
             summary["pending"] = False
             summary["synced"] = True
+            summary[gen.CATALOG_PATH.name] = summary[gen.OUTPUT_PATH.name] = "current"
         if args.action == "sync-if-available":
             state = "updated" if summary.get("synced") else "current"
             print(f"Benchmarking source {summary['source_sha256']} from {args.source}: {state}")
