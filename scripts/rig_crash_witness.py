@@ -102,7 +102,7 @@ def main() -> int:
     watcher = sub.add_parser("watch")
     watcher.add_argument("--host", default="gpu")
     watcher.add_argument("--remote-script",
-                         default="/home/bryan/llm_orchestration/scripts/rig_crash_witness.py")
+                         default=str(Path.home() / "llm_orchestration/scripts/rig_crash_witness.py"))
     watcher.add_argument("--output", type=Path, required=True)
     watcher.add_argument("--interval", type=float, default=2)
     watcher.add_argument("--timeout", type=float, default=8)

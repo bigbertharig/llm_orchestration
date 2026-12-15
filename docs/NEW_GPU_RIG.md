@@ -146,6 +146,31 @@ by model ID. MiniCPM5 includes a pinned SHA-256. The other four obtain SHA-256
 from the pinned publisher file metadata on first pull and retain a local receipt.
 Check publisher filenames, revisions, sizes and checksums when changing the list.
 
+## Show this machine in Gateway Fleet
+
+Start the controller on the same network as Gateway. It advertises its
+Fleet status using DNS-SD every ten seconds under `ORCHESTRATION_NODE_ID`.
+Compatible Gateways show the rig under Fleet. For routed networks where
+multicast cannot travel, set `ORCHESTRATION_FLEET_GATEWAY` to an HTTPS
+Gateway origin or an HTTP loopback tunnel. If that Gateway requires a
+bearer key, set `ORCHESTRATION_FLEET_TOKEN_FILE` to a private key file.
+
+For a monitoring-only install, run `rig-fleet-report --node ID`.
+This uses NVIDIA's `nvidia-smi` where available. It reports hardware visibility
+without starting the GPU control service or admitting workloads.
+
+## Keep the site local
+
+Use the preflight above for first boot. The optional legacy prepare_rig.sh
+assumes a dedicated Linux host, a standard home directory and the checkout
+at ~/llm_orchestration. Review its dry run with RIG_DRIVER_BRANCH set before
+considering --apply. It changes host update policy and services. Manage NFS,
+time synchronization and sudo privileges separately. Service examples use
+riguser as a placeholder. The legacy installer renders the current user and group.
+Set SHARED_ROOT on the controller for a nonstandard shared mount. For a custom
+checkout set the same absolute RIG_HW_DIR for all runtime and guard processes.
+Keep measured power limits local and check every card before enabling a profile.
+
 ## Mixed CUDA, Vulkan and optional host layers
 
 Run inventory on the destination host. Select physical cards by the current

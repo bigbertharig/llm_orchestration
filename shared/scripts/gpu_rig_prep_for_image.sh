@@ -29,8 +29,8 @@ journalctl --vacuum-size=50M
 
 # Clean user caches
 echo "Cleaning user caches..."
-rm -rf /home/bryan/.cache/pip/* 2>/dev/null
-rm -rf /home/bryan/.cache/huggingface/* 2>/dev/null
+rm -rf "$HOME"/.cache/pip/* 2>/dev/null
+rm -rf "$HOME"/.cache/huggingface/* 2>/dev/null
 
 # Unmount NFS
 echo "Unmounting NFS..."

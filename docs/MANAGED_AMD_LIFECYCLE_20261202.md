@@ -1,8 +1,8 @@
-# Managed AMD and mixed-vendor lifecycle on Bryan's rig (2026-12-02)
+# Managed AMD and mixed-vendor lifecycle on riguser's rig (2026-12-02)
 
 The rig-local `rig-lifecycle/1` API now admits explicit AMD card selections, acquires its normal leases, starts a selected Vulkan or CUDA+Vulkan llama container through the model-load lock, verifies observed layer placement, and stops/releases it. The Pi's authenticated `rig-control request rig.status` reports both AMD cards and guard telemetry. These are live experimental paths; the Pi Manager's automatic model selection and admission have not been calibrated for AMD.
 
-[Raw lifecycle receipts and container logs](evidence/managed_amd_20261202/managed_amd_lifecycle_receipts.tar.gz) contain request/response JSON, layer and buffer logs for the two-card loads, overlap refusal, concurrent chats, final idle/empty-lease state, guard snapshot, and image identity. The GPU host also retains the receipts under `~/.local/state/llm_orchestration/managed_amd_20261202/`. Previous direct runtime characterization remains in [mixed GPU card behavior](MIXED_GPU_CARD_BEHAVIOR_20261202.md).
+Raw lifecycle receipts and container logs (retained privately) contain request/response JSON, layer and buffer logs for the two-card loads, overlap refusal, concurrent chats, final idle/empty-lease state, guard snapshot, and image identity. The GPU host also retains the receipts under `~/.local/state/llm_orchestration/managed_amd_20261202/`. Previous direct runtime characterization remains in [mixed GPU card behavior](MIXED_GPU_CARD_BEHAVIOR_20261202.md).
 
 ## Device and runtime mapping
 

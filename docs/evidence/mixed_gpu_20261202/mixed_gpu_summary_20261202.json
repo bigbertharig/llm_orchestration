@@ -2633,14 +2633,14 @@
         {
           "device": "Vulkan2",
           "port": 18200,
-          "log": "/home/bryan/.local/state/llm_orchestration/mixed_vulkan_native/isolated_chats_20261202/amd_isolated_0.log",
+          "log": "/home/riguser/.local/state/llm_orchestration/mixed_vulkan_native/isolated_chats_20261202/amd_isolated_0.log",
           "ready": true,
           "exit": null
         },
         {
           "device": "Vulkan4",
           "port": 18201,
-          "log": "/home/bryan/.local/state/llm_orchestration/mixed_vulkan_native/isolated_chats_20261202/amd_isolated_1.log",
+          "log": "/home/riguser/.local/state/llm_orchestration/mixed_vulkan_native/isolated_chats_20261202/amd_isolated_1.log",
           "ready": true,
           "exit": null
         }
@@ -2693,14 +2693,14 @@
         {
           "device": "Vulkan4",
           "port": 18200,
-          "log": "/home/bryan/.local/state/llm_orchestration/mixed_vulkan_native/isolated_chats_20261202/cross_isolated_0.log",
+          "log": "/home/riguser/.local/state/llm_orchestration/mixed_vulkan_native/isolated_chats_20261202/cross_isolated_0.log",
           "ready": true,
           "exit": null
         },
         {
           "device": "Vulkan0",
           "port": 18201,
-          "log": "/home/bryan/.local/state/llm_orchestration/mixed_vulkan_native/isolated_chats_20261202/cross_isolated_1.log",
+          "log": "/home/riguser/.local/state/llm_orchestration/mixed_vulkan_native/isolated_chats_20261202/cross_isolated_1.log",
           "ready": true,
           "exit": null
         }

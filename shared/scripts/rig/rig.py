@@ -1,4 +1,4 @@
-#!/home/bryan/llm-orchestration-venv/bin/python
+#!/usr/bin/env python3
 """Rig mode selector. Runs on the GPU rig; other machines call it over SSH.
 
     ssh rig rig status [--json]

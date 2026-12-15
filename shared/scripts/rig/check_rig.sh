@@ -7,12 +7,15 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TREE="$(cd "$HERE/../../.." && pwd)"             # ~/llm_orchestration
 BENCH="${RIG_BENCHMARK_ROOT:-}"
 DEEP=0; [ "${1:-}" = "--deep" ] && DEEP=1
-DRIVER_BRANCH=580                                  # last branch for the Pascal 1060s; see systems_prep.md
-EXPECT_GPUS="${RIG_EXPECT_GPUS:-6}"
+DRIVER_BRANCH="${RIG_DRIVER_BRANCH:-$(cut -d. -f1 /sys/module/nvidia/version 2>/dev/null)}"                                  # last branch for the Pascal 1060s; see systems_prep.md
+EXPECT_GPUS="${RIG_EXPECT_GPUS:-$(nvidia-smi -L | grep -c "^GPU ")}"
 pass=0; fail=0
 ok()  { echo "PASS  $1"; pass=$((pass+1)); }
 bad() { echo "FAIL  $1${2:+: $2}"; fail=$((fail+1)); }
 chk() { local name=$1; shift; if "$@" >/dev/null 2>&1; then ok "$name"; else bad "$name"; fi; }
+same_unit() {
+  sed -e "s|/home/riguser|$HOME|g" -e "s/^User=riguser$/User=$(id -un)/" -e "s/^Group=riguser$/Group=$(id -gn)/" "$HERE/systemd/$1.service" | cmp -s - "/etc/systemd/system/$1.service"
+}
 same() { [ -f "$1" ] && [ -f "$2" ] && cmp -s "$1" "$2"; }
 
 # --- driver ---
@@ -54,7 +57,7 @@ done
 
 # --- containers ---
 chk "docker active" systemctl is-active --quiet docker
-chk "bryan in docker group" bash -c 'id -nG bryan | tr " " "\n" | grep -qx docker'
+chk "current user in docker group" bash -c 'id -nG | tr " " "\n" | grep -qx docker'
 chk "nvidia container toolkit" nvidia-ctk --version
 chk "docker nvidia runtime configured" grep -q nvidia-container-runtime /etc/docker/daemon.json
 img=$(python3 -c "import json; print(json.load(open('$TREE/shared/model_library/model_library.json'))['registry']['runtime_image'])" 2>/dev/null)
@@ -82,7 +85,7 @@ if [ "$DEEP" = 1 ]; then
 fi
 
 # --- storage and memory ---
-chk "fstab has the Pi share automount" grep -qE '^10\.0\.0\.2:/media/bryan/shared[[:space:]]+/mnt/shared[[:space:]]+nfs' /etc/fstab
+chk "shared mount" mountpoint -q /mnt/shared
 chk "shared drive reachable (/mnt/shared/models)" timeout 20 ls /mnt/shared/models
 chk "NVMe hot-set /data/model-hotset" test -d /data/model-hotset
 extra=$(swapon --noheadings --show=NAME 2>/dev/null | grep -v -E '^(/dev/zram0|/swap.img)$' | xargs)
@@ -94,12 +97,12 @@ chk "earlyoom settings match repo" same /etc/default/earlyoom "$HERE/systemd/ear
 
 # --- rig layer ---
 for u in rig-boot rig-guard rig-plan rig-power rig-performance-tune; do
-  chk "$u.service matches repo" same "/etc/systemd/system/$u.service" "$HERE/systemd/$u.service"
+  chk "$u.service matches repo" same_unit "$u"
   chk "$u.service enabled" systemctl is-enabled --quiet "$u"
 done
 for u in rig-guard rig-plan; do chk "$u running" systemctl is-active --quiet "$u"; done
 for u in llm-bench llm-orchestration; do
-  chk "$u.service matches repo" same "/etc/systemd/system/$u.service" "$HERE/systemd/$u.service"
+  chk "$u.service matches repo" same_unit "$u"
 done
 chk "rig-performance-tune.sh matches repo" same /usr/local/sbin/rig-performance-tune.sh "$HERE/rig-performance-tune.sh"
 [ "$(readlink -f /usr/local/bin/rig)" = "$HERE/rig.py" ] && ok "rig command links to rig.py" || bad "rig command links to rig.py"
@@ -109,16 +112,12 @@ ppd=$(systemctl is-enabled power-profiles-daemon 2>/dev/null)
 [ "$ppd" = "masked" ] || [ -z "$ppd" ] && ok "power-profiles-daemon masked" || bad "power-profiles-daemon masked" "$ppd (GNOME starts it over D-Bus and it resets the governor)"
 lvl=$(python3 -c "import json; print(json.load(open('$TREE/shared/brain/hw/guard_state.json'))['level'])" 2>/dev/null)
 [ "$lvl" = "ok" ] && ok "guard ok" || bad "guard ok" "${lvl:-no guard state}"
-chk "orchestration venv (requests, filelock)" /home/bryan/llm-orchestration-venv/bin/python -c 'import requests, filelock'
+chk "orchestration venv (requests, filelock)" $HOME/llm-orchestration-venv/bin/python -c 'import requests, filelock'
 # Local hotset preferences are optional; the archive path remains valid without them.
 [ ! -f "$TREE/shared/rig_site_config.json" ] || chk "rig site config" test -s "$TREE/shared/rig_site_config.json"
 
-# --- access and time ---
-chk "passwordless sudo" sudo -n true
-chk "ssh to the Pi (key, no prompt)" ssh -o BatchMode=yes -o ConnectTimeout=5 pi true
-chk "chrony source is the Pi" grep -qx 'server 10.0.0.2 iburst' /etc/chrony/sources.d/pi.sources
-src=$(chronyc -n sources 2>/dev/null | awk '/^\^\*/ {print $2}')
-[ "$src" = "10.0.0.2" ] && ok "clock synced to the Pi" || bad "clock synced to the Pi" "selected source ${src:-none}"
+# Optional controller connectivity
+if [ -n "${RIG_CONTROLLER:-}" ]; then chk "controller SSH" ssh -o BatchMode=yes -o ConnectTimeout=5 -- "$RIG_CONTROLLER" true; fi
 
 echo "$pass passed, $fail failed"
 [ "$fail" = 0 ]

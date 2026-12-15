@@ -20,7 +20,7 @@ Next measure distinct prompts, peak memory, fairness and cancellation at
 defaults unchanged pending independent evidence. A worker budget describes
 a request, while runtime reservations depend on the admitted profile.
 For a [new rig](NEW_GPU_RIG.md), inventory first and preserve device identity.
-Commit 622eea9 reports incompatible bench and remote modes as busy before
+Commit private revision reports incompatible bench and remote modes as busy before
 launch. Separate GPUs on the same rig do not remove that mode constraint.
 
 Orchestration owns model servers, device bindings, claims and capacity. Benchmarking owns the comparisons. Gateway only needs an instance-scoped offer, context limit, route and session identity. Coordinate GPU time with research (`benchmarking/docs/INFERENCE_RESEARCH.md`).

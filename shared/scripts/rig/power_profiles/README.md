@@ -5,7 +5,7 @@
 at boot. Caps reset on reboot at the driver level, so installing a profile
 and enabling this service are both required. These files contain no secrets.
 
-Start from `example.json`. `bryan-gpu-rig.json` is the measured policy for
+Start from `example.json`. `mixed-eight-card.json` is the measured policy for
 the current eight-GPU rig: GTX 1060s 100 W, RTX 3090 Ti 350 W, both RX Vega
 64s 180 W, and cards without a matching rule at their factory default.
 The AMD choice comes from Benchmarking
@@ -13,7 +13,7 @@ The AMD choice comes from Benchmarking
 Copy a profile to the rig-local path and apply it:
 
 ```bash
-install -m 644 power_profiles/bryan-gpu-rig.json ../../brain/hw/power.json
+install -m 644 power_profiles/mixed-eight-card.json ../../brain/hw/power.json
 sudo systemctl enable --now rig-power.service
 sudo systemctl restart rig-power.service
 python3 hw_power.py show

@@ -69,3 +69,6 @@ shared/workspace/local/
 *.local.json
 *.key
 *.pem
+
+/.claude/
+/docs/evidence/**/*.tar.gz

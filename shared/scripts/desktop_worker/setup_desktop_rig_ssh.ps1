@@ -1,5 +1,6 @@
 # Run in an elevated PowerShell (Run as administrator).
 # Lets the Pi ssh into this desktop and land in WSL Ubuntu. Key-only, rig network only.
+param([Parameter(Mandatory)][string]$RigSubnet)
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 
@@ -31,13 +32,13 @@ icacls $keys /inheritance:r /grant 'Administrators:F' /grant 'SYSTEM:F' | Out-Nu
 
 # 4. Firewall: ssh and ping from the rig network only
 Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction SilentlyContinue | Disable-NetFirewallRule
-# Wired adapter only: nothing over Wi-Fi or VPN, even from a 10.0.0.x address
+# Wired adapter only: nothing over Wi-Fi or VPN, even from a 192.0.2.x address
 Get-NetFirewallRule -Name 'RigNet-SSH-In', 'RigNet-Ping-In' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
-New-NetFirewallRule -Name 'RigNet-SSH-In' -DisplayName 'SSH from rig network (Ethernet, 10.0.0.0/24)' `
-    -Direction Inbound -Protocol TCP -LocalPort 22 -RemoteAddress 10.0.0.0/24 -InterfaceAlias 'Ethernet' `
+New-NetFirewallRule -Name 'RigNet-SSH-In' -DisplayName 'SSH from rig network (Ethernet, configured subnet)' `
+    -Direction Inbound -Protocol TCP -LocalPort 22 -RemoteAddress $RigSubnet -InterfaceAlias 'Ethernet' `
     -Profile Private -Action Allow | Out-Null
-New-NetFirewallRule -Name 'RigNet-Ping-In' -DisplayName 'Ping from rig network (Ethernet, 10.0.0.0/24)' `
-    -Direction Inbound -Protocol ICMPv4 -IcmpType 8 -RemoteAddress 10.0.0.0/24 -InterfaceAlias 'Ethernet' `
+New-NetFirewallRule -Name 'RigNet-Ping-In' -DisplayName 'Ping from rig network (Ethernet, configured subnet)' `
+    -Direction Inbound -Protocol ICMPv4 -IcmpType 8 -RemoteAddress $RigSubnet -InterfaceAlias 'Ethernet' `
     -Profile Private -Action Allow | Out-Null
 
 Restart-Service sshd

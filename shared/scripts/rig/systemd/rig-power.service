@@ -8,7 +8,7 @@ Before=rig-guard.service rig-boot.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/python3 /home/bryan/llm_orchestration/shared/scripts/rig/hw_power.py apply
+ExecStart=/usr/bin/python3 /home/riguser/llm_orchestration/shared/scripts/rig/hw_power.py apply
 RemainAfterExit=yes
 
 [Install]

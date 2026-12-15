@@ -1,6 +1,6 @@
 # Nemotron shared chat service validation — 2026-11-16
 
-Rig checkout: `/home/bryan/llm_orchestration`. Model:
+Rig checkout: `/home/riguser/llm_orchestration`. Model:
 `nemotron-3.5-bolt:74b-a9b`. Service instance:
 `fe69182ae1e54d88b26f7b6c023993a7`. Mode:
 `gpu0-main-f16-experts1234`, port `11525`.

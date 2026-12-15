@@ -1,8 +1,8 @@
-# Mixed GPU card behavior on Bryan's rig (2026-12-02)
+# Mixed GPU card behavior on riguser's rig (2026-12-02)
 
 These are direct llama.cpp experiments on the GPU host. They establish runtime capability and card behavior; later [managed lifecycle checks](MANAGED_AMD_LIFECYCLE_20261202.md) exercise explicit Orchestration admission, launch, and cleanup. The host-native Vulkan build uses llama.cpp commit `7d58ebd90fb169f49ef5c55c953ef8c8e1413096` on Ubuntu 25.10. AMD RX Vega 64 cards at PCI `0b:00.0` and `13:00.0` were capped at 180 W by the versioned rig power profile. GPU indices below are llama Vulkan indices for this boot, not stable identities.
 
-The [compact result summary](evidence/mixed_gpu_20261202/mixed_gpu_summary_20261202.json) contains exact commands, per-card memory placement, endpoint timings, and sensor summaries. The [compressed raw evidence](evidence/mixed_gpu_20261202/mixed_gpu_evidence_20261202.tar.gz) contains each server log, request result, quarter-second card samples, and experiment scripts. Raw files also remain on the GPU host under `~/.local/state/llm_orchestration/mixed_vulkan_native/`.
+The [compact result summary](evidence/mixed_gpu_20261202/mixed_gpu_summary_20261202.json) contains exact commands, per-card memory placement, endpoint timings, and sensor summaries. The compressed raw evidence (retained privately) contains each server log, request result, quarter-second card samples, and experiment scripts. Raw files also remain on the GPU host under `~/.local/state/llm_orchestration/mixed_vulkan_native/`.
 
 ## Runtime finding
 
@@ -14,7 +14,7 @@ A local image based on `nvidia/cuda:12.9.2-devel-ubuntu24.04` built the same lla
 
 A Qwen2.5 Coder 7B Q4 layer split with `--device CUDA0,Vulkan0 --tensor-split 1,1 -ngl 999` loaded all 29/29 layers onto GPU. The model buffers were 1,995 MiB on CUDA0 and 2,173 MiB on Vulkan0; host telemetry independently reported about 2,635 MiB NVIDIA and 2,412 MiB AMD VRAM used after load. A 2K-context request generated 128 tokens at 64.2 decode tok/s (50 prompt tokens at 200.7 tok/s) and emitted the requested Python function text, which was truncated by the 128-token limit. A separate short arithmetic request answered `156`. These are capability checks, not controlled speed comparisons with the native Vulkan matrix: backend, build options, prompt, and generated length differ.
 
-The [dual-backend build and inference receipts](evidence/mixed_gpu_20261202/mixed_cuda_vulkan_evidence_20261202.tar.gz) include the Dockerfile, device listing, exact launch command in JSON, model-placement log, endpoint results, and timings. The image and build artifacts remain local to this GPU host; managed Orchestration admission and repeatability after restart still need implementation and validation.
+The dual-backend build and inference receipts (retained privately) include the Dockerfile, device listing, exact launch command in JSON, model-placement log, endpoint results, and timings. The image and build artifacts remain local to this GPU host; managed Orchestration admission and repeatability after restart still need implementation and validation.
 
 ## Controlled card comparison
 

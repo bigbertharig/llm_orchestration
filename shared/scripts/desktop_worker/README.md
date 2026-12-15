@@ -16,12 +16,12 @@ Turns a Windows desktop with an NVIDIA card into a second rig the Pi can reach o
 1. Windows NVIDIA driver on the 580 branch (582.78 for Pascal). WSL uses the Windows driver, and
    `llama-runtime:b11669` needs CUDA 12.9. Check: `nvidia-smi` shows "CUDA Version: 13.0".
 2. Copy the controller's public key next to the setup script as `pi_id_ed25519.pub` (gitignored),
-   then in an elevated PowerShell: `powershell -ExecutionPolicy Bypass -File setup_desktop_rig_ssh.ps1`.
+   then in an elevated PowerShell: `powershell -ExecutionPolicy Bypass -File setup_desktop_rig_ssh.ps1 -RigSubnet <rig-subnet>`.
 3. In WSL Ubuntu with `systemd=true` in `/etc/wsl.conf`:
-   `wsl.exe -d Ubuntu -u root -e bash wsl_docker_setup.sh`.
+   `wsl.exe -d Ubuntu -u root -e env RIG_ACCOUNT=<wsl-user> bash wsl_docker_setup.sh`.
 4. Runtime image from the rig: `ssh rig 'docker save llama-runtime:b11669' | wsl.exe -d Ubuntu -u root -e docker load`.
 5. Models on the WSL disk (for example `~/models/<family>/`); reading over NFS on gigabit is about 110 MB/s.
-6. On the Pi: a `desktop-rig` entry in `~/.ssh/config` (HostName <desktop-ip>, User bryan). Check with
+6. On the Pi: a `desktop-rig` entry in `~/.ssh/config` (HostName <desktop-ip>, User riguser). Check with
    `ssh desktop-rig nvidia-smi -L`.
 
 ## Worker mode
