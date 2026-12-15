@@ -29,6 +29,45 @@ Copy/reference the resulting files in the service's explicit configuration. Miss
 profiles/evidence leaves capabilities and hardware status accessible, with no fabricated offers.
 Direct local profile registration/loading through `rig api` remains available without evidence.
 
+## Model settings, roles, and published routes
+
+The manager resolves a model ID and a named runtime profile through the local
+`model_catalog.json`. A profile describes execution settings such as context,
+batch size, and runtime arguments. The managed loader uses the requested profile
+or selects one for chat, worker, or benchmarking use, then runs placement and
+admission against the rig. Benchmarking supplies measured settings and results.
+
+For named routes, edit the `OFFER` list in
+[`tools/generate_profiles.py`](../tools/generate_profiles.py). Edit it when adding,
+retiring, or renaming a stable client route, or changing the model/profile that
+backs one. Each entry binds an `id` to a model and registry profile. It can set
+the use, description, default flag, and minimum context for that route. Use the
+runtime profile for inference settings and let the manager place the model.
+Use the same generator when refreshing model evidence. It produces
+`remote_profiles.json` and `model_catalog.json`; review both diffs before
+deploying them. `--check` validates the offer and reports generated file drift.
+
+An active model is eligible for a managed load by model ID. Gateway's Chat
+picker uses the owner's `chat_offers` snapshot, which applies the route's chat
+visibility and use settings and also includes approved shared-chat services.
+For generated routes, the runtime profile's `good_for` list supplies the
+`chatbot` tag that enables that visibility. Keep experimental and explicit
+Harness routes out of the general picker unless they are intended for chat.
+
+For child routing, the manager supports explicit candidate IDs and checks
+readiness, context, and placement. Requests without a candidate still use the
+imported Benchmarking roles for automatic separate-model selection. Migration
+to Orchestration-owned selection policy needs to cover that fallback,
+`catalog.role`, and consumers of capability offers before roles can leave the
+Benchmarking export.
+
+Standalone `profile.register` stores immutable local recipes in the rig's own
+lifecycle store. Those recipes can be used through `rig api`. They enter the
+controller's current route list only through its separate profile configuration.
+The target for a unified library is one Orchestration lookup for local and
+imported recipes, with provenance on each entry and explicit publication policy
+for dashboard and agent routes.
+
 ## Request protocol
 
 `POST /v1/control`, authenticated with the service bearer token, accepts:
