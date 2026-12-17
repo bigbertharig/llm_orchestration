@@ -499,7 +499,8 @@ def test_cloud_parent_default_uses_ready_shared_service(monkeypatch):
         assert released.status_code == 200
 
 @pytest.mark.parametrize("parent", ["gpu-rig/shared-35b-main", "cloud/openrouter"])
-def test_shared_siblings_reuse_capacity_without_model_fallback(monkeypatch, parent):
+@pytest.mark.parametrize("strategy", ["auto", "shared_model"])
+def test_shared_siblings_reuse_capacity_without_model_fallback(monkeypatch, parent, strategy):
     from rig_control.rig import RigUnavailable
 
     class TwoSlots(SharedRig):
@@ -528,7 +529,7 @@ def test_shared_siblings_reuse_capacity_without_model_fallback(monkeypatch, pare
     with TestClient(app) as client:
         def submit():
             return client.post("/v1/manager/agent-routes/resolve", json={
-                "parent_route": parent, "agent_type": "coding", "worker_strategy": "shared_model"})
+                "parent_route": parent, "agent_type": "coding", "worker_strategy": strategy})
 
         def release(child):
             result = client.post("/v1/manager/agent-routes/release", json={

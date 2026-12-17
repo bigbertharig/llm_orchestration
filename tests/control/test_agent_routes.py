@@ -46,8 +46,12 @@ def test_agent_type_resolves_disjoint_ready_route_without_loading(env):
         return {"profiles": json.loads(state.read_text())["profiles"]}
     app.state.manager.status = observed
     with TestClient(app) as client:
-        response = client.post("/v1/manager/agent-routes/resolve", json={
+        refused = client.post("/v1/manager/agent-routes/resolve", json={
             "agent_type": "coding", "parent_route": "gpu-rig/chat-27b"})
+        assert refused.status_code == 409
+        assert env["starts"]() == []
+        response = client.post("/v1/manager/agent-routes/resolve", json={
+            "worker_strategy": "separate_model", "agent_type": "coding", "parent_route": "gpu-rig/chat-27b"})
     assert response.status_code == 200
     assert response.json()["route"] == "gpu-rig/coder-7b"
     assert response.json()["gpu_ids"] == [2]
@@ -66,7 +70,7 @@ def test_cloud_codex_parent_resolves_ready_local_child_without_loading(env):
     app.state.manager.status = observed
     with TestClient(app) as client:
         response = client.post("/v1/manager/agent-routes/resolve", json={
-            "agent_type": "coding", "parent_route": "cloud/codex"})
+            "worker_strategy": "separate_model", "agent_type": "coding", "parent_route": "cloud/codex"})
     assert response.status_code == 200
     assert response.json()["route"] == "gpu-rig/coder-7b"
     assert response.json()["gpu_ids"] == [2]
@@ -90,7 +94,7 @@ def test_cloud_codex_parent_prepares_cold_local_child(env):
     app.state.manager.rig.ensure_ready = ensure_ready
     with TestClient(app) as client:
         response = client.post("/v1/manager/agent-routes/resolve", json={
-            "agent_type": "coding", "parent_route": "cloud/codex"})
+            "worker_strategy": "separate_model", "agent_type": "coding", "parent_route": "cloud/codex"})
     assert response.status_code == 200
     assert response.json()["route"] == "gpu-rig/coder-7b"
     assert response.json()["gpu_ids"] == [2]
@@ -110,7 +114,7 @@ def test_agent_type_rejects_missing_separate_ready_route(env):
     app.state.manager.status = observed
     with TestClient(app) as client:
         response = client.post("/v1/manager/agent-routes/resolve", json={
-            "agent_type": "coding", "parent_route": "gpu-rig/chat-27b"})
+            "worker_strategy": "separate_model", "agent_type": "coding", "parent_route": "gpu-rig/chat-27b"})
     assert response.status_code == 503
     assert env["starts"]() == []
 
@@ -133,7 +137,7 @@ def test_agent_type_prepares_cold_route_through_manager(env):
     app.state.manager.rig.ensure_ready = ensure_ready
     with TestClient(app) as client:
         response = client.post("/v1/manager/agent-routes/resolve", json={
-            "agent_type": "coding", "parent_route": "gpu-rig/chat-27b"})
+            "worker_strategy": "separate_model", "agent_type": "coding", "parent_route": "gpu-rig/chat-27b"})
     assert response.status_code == 200
     assert response.json()["route"] == "gpu-rig/coder-7b"
     assert response.json()["gpu_ids"] == [2]
@@ -194,7 +198,7 @@ def test_research_type_selects_separate_ready_route(env):
     app.state.manager.status = observed
     with TestClient(app) as client:
         response = client.post("/v1/manager/agent-routes/resolve", json={
-            "agent_type": "research", "parent_route": "gpu-rig/coder-7b"})
+            "worker_strategy": "separate_model", "agent_type": "research", "parent_route": "gpu-rig/coder-7b"})
     assert response.status_code == 200
     assert response.json()["route"] == "gpu-rig/chat-27b"
     assert response.json()["gpu_ids"] == [0]

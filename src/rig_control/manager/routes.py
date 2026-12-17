@@ -352,14 +352,14 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
                 raise ManagerError(400, "unknown or unavailable local candidate")
         service = (await manager.rig.status()).get("shared_kv_service") or {}
         selected = None
-        inferred_shared = False
+        if worker_strategy == "auto":
+            worker_strategy = "separate_model" if profile_candidate is not None else "shared_model"
         if worker_strategy != "separate_model" and cloud_parent:
             if candidate_id is not None and profile_candidate is None:
                 selected = candidate_id if candidate_id in shared else None
             elif service.get("status") == "ready":
                 selected = next((cid for cid, row in shared.items()
                                  if _candidate_loaded(service, row)), None)
-                inferred_shared = selected is not None
         elif worker_strategy != "separate_model":
             selected = next((cid for cid, row in shared.items()
                              if parent_id.startswith(prefix + row["route_prefix"])
@@ -410,13 +410,8 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
             except RigUnavailable as exc:
                 if ("no eligible free GPU" in str(exc)
                         or "no admissible placement" in str(exc)):
-                    if worker_strategy == "auto" and inferred_shared and candidate_id is None:
-                        selected = None
-                    else:
-                        raise ManagerError(409, f"{selected} has no available worker slot") from exc
-                elif worker_strategy == "shared_model" or not inferred_shared:
-                    raise
-                candidate_id = None
+                    raise ManagerError(409, f"{selected} has no available worker slot") from exc
+                raise
             else:
                 try:
                     admission = validate_admission(
