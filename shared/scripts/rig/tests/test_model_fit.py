@@ -122,6 +122,24 @@ class ModelFitTests(unittest.TestCase):
             model_fit.preview({"model": "m"}, library=lib, cards=CARDS,
                               free=CARDS[1:], unavailable={0: "leased"}, host_available=8192)
 
+    def test_parallel_fit_charges_each_window_and_recurrent_state_once(self):
+        shape = fit.Shape("m", "llama", 16384, 8, [1024**3], [1024.0],
+                          [1024], [2 * 1024**2], 0, 0)
+        def preview(n):
+            return model_fit.preview({"model": "m", "use": "chat", "parallel": n},
+                                     library=Library(), cards=CARDS, free=CARDS,
+                                     unavailable={}, host_available=8192)
+        with patch.object(fit, "shape_for", return_value=shape):
+            one, four = preview(1), preview(4)
+            self.assertEqual(four["per_slot_ctx"], 2048)
+            self.assertEqual(four["cards"][0]["weights_mb"], one["cards"][0]["weights_mb"])
+            self.assertEqual(four["cards"][0]["kv_mb"], 12)
+            self.assertEqual(one["cards"][0]["kv_mb"], 3)
+            self.assertEqual(shape.fixed_state, [2 * 1024**2])
+            for n in (True, 0, 8193):
+                with self.assertRaises(model_fit.ModelFitError):
+                    preview(n)
+
     def test_ordinary_fit_uses_live_free_cards(self):
         shape = fit.Shape("m", "llama", 16384, 8, [1024**3], [1024.0],
                           [None], [0], 0, 0)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -155,9 +156,16 @@ def preview(request: dict, *, library: Any, cards: list[dict], free: list[dict],
             raise ModelFitError("not_found", str(exc)) from exc
         ctx, lower, upper = _context(r, request, shape.n_ctx_train)
         rt = r.get("runtime") or {}
+        parallel = _int(request, "parallel", int(rt.get("parallel", 1)))
+        if not parallel or parallel > (ctx or upper):
+            raise ModelFitError("invalid", "parallel must fit within the total context")
+        if parallel > 1:
+            # Independent recurrent state and attention windows, shared weights.
+            shape = replace(shape, fixed_state=[v * parallel for v in shape.fixed_state],
+                            kv_window=[v * parallel if v else v for v in shape.kv_window])
         kw = {"ctx": ctx, "ctx_min": lower, "ctx_max": upper,
               "ubatch": min(int(_int(request, "batch_size") or rt.get("batch_size", 64)), 512),
-              "parallel": int(rt.get("parallel", 1)),
+              "parallel": parallel,
               "margin_mb": request.get("margin_mb", fit.MARGIN_MB_DEFAULT),
               "runtime_image": snapshot["registry"].get("runtime_image")}
         mode = request.get("context_mode", "working")

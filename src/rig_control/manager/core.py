@@ -880,7 +880,7 @@ class Manager:
                         margin_mb: int = fit.MARGIN_MB_DEFAULT, requester: str = "",
                         batch_size: int | None = None, context_mode: str = "working",
                         engine: str = "auto", placement_policy: str | None = None,
-                        runtime_override: bool = False,
+                        runtime_override: bool = False, parallel: int | None = None,
                         reserve_agent_slots: int | None = None,
                         agent_min_capacity_mb: int | None = None) -> dict:
         """Request a rig-owned fit preview; no hardware state changes in this call."""
@@ -893,7 +893,7 @@ class Manager:
             model, use, cards=cards, gpu_ids=gpu_ids, ctx=ctx, ctx_min=ctx_min,
             profile=profile, claim=claim, margin_mb=margin_mb, batch_size=batch_size,
             context_mode=context_mode, engine=engine, placement_policy=placement_policy,
-            runtime_override=runtime_override, reserve_agent_slots=reserve_agent_slots,
+            runtime_override=runtime_override, parallel=parallel, reserve_agent_slots=reserve_agent_slots,
             agent_min_capacity_mb=agent_min_capacity_mb)
         if cards or gpu_ids or claim:
             return result
@@ -907,7 +907,7 @@ class Manager:
             model, use, assume_idle=True, ctx=ctx, ctx_min=ctx_min, profile=profile,
             margin_mb=margin_mb, batch_size=batch_size, context_mode=context_mode,
             engine=engine, placement_policy=placement_policy,
-            runtime_override=runtime_override, reserve_agent_slots=reserve_agent_slots,
+            runtime_override=runtime_override, parallel=parallel, reserve_agent_slots=reserve_agent_slots,
             agent_min_capacity_mb=agent_min_capacity_mb)
         size = {g["index"]: int(g["total_mb"]) for g in obs.get("gpus", [])}
         natural = {size[g] for g in idle.get("gpus", []) if g in size}
@@ -923,7 +923,7 @@ class Manager:
                 model, use, exclude_gpu_ids=excluded, ctx=ctx, ctx_min=ctx_min, profile=profile,
                 margin_mb=margin_mb, batch_size=batch_size, context_mode=context_mode,
                 engine=engine, placement_policy=placement_policy,
-                runtime_override=runtime_override, reserve_agent_slots=reserve_agent_slots,
+                runtime_override=runtime_override, parallel=parallel, reserve_agent_slots=reserve_agent_slots,
                 agent_min_capacity_mb=agent_min_capacity_mb)
             alternative["chosen_by"] = f"rig: alternative fit keeping {why}"
             return alternative
@@ -1042,7 +1042,12 @@ class Manager:
         owner unloads it and stops its waits, and so placement does not keep cards free from the owner's own
         demand."""
         await self._require_control()
+        if "parallel" in fit_kw:
+            raise ManagerError(400, "supply parallel through managed runtime arguments")
         if extra_args:
+            count, _ = _runtime_parallel(0, extra_args)
+            if count:
+                fit_kw["parallel"] = count
             # Published comparisons cover only the exact resolved profile.
             fit_kw = {**fit_kw, "runtime_override": True}
         gpu_ids = sorted({int(g) for g in fit_kw.get("gpu_ids") or []})

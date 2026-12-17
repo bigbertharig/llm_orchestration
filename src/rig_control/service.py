@@ -104,7 +104,10 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
         if op == 'capabilities':
             return {'schema': SCHEMA, 'local_runtime_authority': True,
                     'node': node.descriptor(),
-                    'operations': sorted(MANAGER_READS | MANAGER_WRITES)}
+                    'operations': sorted(MANAGER_READS | MANAGER_WRITES | {'agents.plan'})}
+        if op == 'agents.plan':
+            from .agent_plan import plan
+            return await plan(manager, models.catalog(), args)
         if op == 'catalog.role':
             from . import role_model
             return role_model.resolve_model(args['model']) if 'model' in args else role_model.resolve(args['role'])
@@ -169,7 +172,7 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
         raise ManagerError(400, 'Unknown Orchestration operation')
 
     def read_only(op, args):
-        return (op in ('capabilities', 'snapshot', 'rig.status', 'catalog.role') or
+        return (op in ('capabilities', 'snapshot', 'rig.status', 'catalog.role', 'agents.plan') or
                 op.startswith('manager.') and op[8:] in MANAGER_READS or
                 op == 'manager.http' and args.get('method') == 'GET' or
                 op == 'route.prepare' and args.get('ready_only') is True)

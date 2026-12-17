@@ -21,6 +21,7 @@ from pathlib import Path
 SHARED = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SHARED.parent / "tools"))
 import generate_profiles as gen
+from scenario_projection import project
 sys.path.insert(0, str(SHARED / "scripts" / "rig"))
 import reviewed_evidence
 
@@ -87,6 +88,8 @@ def build(source: Path) -> tuple[dict, ...]:
     subagents = gen.load_subagent_catalog(artifact, registry)
     summary = {**artifact["summary"], "source_sha256": artifact["source_sha256"]}
     controller = gen.build_catalog(library, registry, policy, summary, recipes, subagents)
+    if "scenario_library" in artifact:
+        controller["agent_scenarios"] = project(artifact, controller["models"])
     catalog = artifact["models_catalog"]
     tuning = artifact["tuning_profiles"]
     resolved_tuning = artifact["resolved_tuning_profiles"]
@@ -223,6 +226,7 @@ def run(args) -> int:
                 return 0
         summary = report(snapshot, catalog, access, tuning)
         previous = read_json(gen.OUTPUT_PATH) if gen.OUTPUT_PATH.is_file() else {}
+        summary["agent_scenarios_changed"] = previous.get("agent_scenarios") != controller.get("agent_scenarios")
         summary["routes"] = changes({row["id"]: row for row in previous.get("remote_profiles", [])},
                                     {row["id"]: row for row in offers["remote_profiles"]})
         for path, data in ((gen.CATALOG_PATH, controller), (gen.OUTPUT_PATH, offers)):
