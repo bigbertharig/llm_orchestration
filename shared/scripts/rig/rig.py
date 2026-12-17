@@ -505,6 +505,12 @@ def spec_profile(pid: str, spec: dict) -> dict:
     missing = [k for k in ("model", "gguf_path", "ctx_size") if not spec.get(k)]
     if missing:
         raise RigError(f"spec for {pid} lacks {missing}")
+    parallel = spec.get("parallel", 1)
+    if (type(spec["ctx_size"]) is not int or type(parallel) is not int
+            or not 1 <= parallel <= spec["ctx_size"]):
+        raise RigError("context and parallel must be positive integers with at least one token per slot")
+    if any(a.partition("=")[0] in ("--parallel", "-np") for a in spec.get("extra_args", [])):
+        raise RigError("parallel must be supplied in the managed spec")
     if spec.get("allow_partial_offload"):
         layers = spec.get("n_gpu_layers")
         if not isinstance(layers, int) or layers < 1:
@@ -744,6 +750,7 @@ def claim_remote(requested: list[str], force: bool, placement: dict | None = Non
         # Recorded before the launch: run_runtime.sh waits for the rig load lock and returns only once
         # the model serves, and observers (the Pi manager) need to see the load while it waits.
         loaded[pid] = {"model": p["model"], "port": port, "gpus": gpus, "ctx_size": p["ctx_size"],
+                       "parallel": 1 if p.get("backend") == "strata" else p["parallel"],
                        "state": "loading", "container": REMOTE_CONTAINER_PREFIX + pid,
                        "backend": p.get("backend", "llama"),
                        "runtime_backend": accelerator_map["runtime_backend"],
@@ -777,6 +784,25 @@ def partial_ready_error(pid: str, entry: dict, info: dict, mem_available_mb: int
     return None
 
 
+def slot_capacity(entry: dict, total: int) -> int | None:
+    """Cap a single chat by both its equal share and llama-server's reported slot size."""
+    count = entry.get("parallel")
+    if type(total) is not int or type(count) is not int or not 1 <= count <= total:
+        return None
+    code, body = http_get(f"http://127.0.0.1:{entry['port']}/props")
+    if code != 200:
+        return None
+    try:
+        props = json.loads(body)
+        reported = props["total_slots"]
+        capacity = props["default_generation_settings"]["n_ctx"]
+    except (TypeError, KeyError, ValueError):
+        return None
+    if type(reported) is not int or reported != count or type(capacity) is not int or capacity < 1:
+        return None
+    return min(capacity, total // count)
+
+
 def wait_remote(pid: str) -> str | None:
     """Wait (without the lock) until a profile is ready. Returns an error string or None."""
     deadline = time.time() + REMOTE_READY_TIMEOUT_S
@@ -805,6 +831,7 @@ def wait_remote(pid: str) -> str | None:
                     if pid in st.get("profiles", {}):
                         st["profiles"][pid]["upstream_model"] = upstream_model
                         st["profiles"][pid]["state"] = "ready"
+                        st["profiles"][pid]["per_slot_ctx"] = entry["ctx_size"]
                         st["profiles"][pid]["fit"] = {"n_ctx": entry["ctx_size"], "backend": "strata",
                                                        "mem_available_mb": mem}
                         save_state(refresh_remote_status(st))
@@ -835,11 +862,22 @@ def wait_remote(pid: str) -> str | None:
                 with Lock():
                     drop_remote_profile(read_state(), pid, error=err[:800])
                 return err
+            capacity = slot_capacity(entry, info["n_ctx"] or entry["ctx_size"])
+            if capacity is None:
+                err = f"{pid}: could not confirm the managed slot count and context from llama-server"
+                with Lock():
+                    st = read_state()
+                    if st.get("profiles", {}).get(pid) == entry:
+                        drop_remote_profile(st, pid, error=err)
+                return err
             with Lock():
                 st = read_state()
+                if st.get("profiles", {}).get(pid) != entry:
+                    return f"{pid}: profile changed during slot verification"
                 if pid in st.get("profiles", {}):
                     e = st["profiles"][pid]
                     e["state"] = "ready"
+                    e["per_slot_ctx"] = capacity
                     e["fit"] = {k: info[k] for k in ("n_ctx", "offloaded", "layers", "cards", "host_mb", "projection")}
                     if info["n_ctx"]:
                         e["ctx_size"] = info["n_ctx"]  # what llama.cpp allocated
@@ -966,7 +1004,7 @@ def status_payload() -> dict:
             kv = {"status": "down", "reason": str(exc)}
     g = gpu_check()
     profiles = [
-        {"id": pid, **{k: e.get(k) for k in ("model", "port", "gpus", "ctx_size", "state", "since", "from", "lease",
+        {"id": pid, **{k: e.get(k) for k in ("model", "port", "gpus", "ctx_size", "parallel", "per_slot_ctx", "state", "since", "from", "lease",
                                             "backend", "runtime_backend", "runtime_devices", "accelerator_mapping",
                                             "fit", "upstream_model")}}
         for pid, e in st.get("profiles", {}).items()
@@ -1498,7 +1536,7 @@ def cmd_observe(_args) -> int:
         "last_error": st.get("error"),
         # A profile whose container is no longer running (the guard stopped it, or it crashed) is "gone".
         "profiles": {pid: {**{k: e.get(k) for k in ("port", "gpus", "state", "container", "backend",
-                                                   "lease", "model", "ctx_size", "tensor_split", "fit",
+                                                   "lease", "model", "ctx_size", "parallel", "per_slot_ctx", "tensor_split", "fit",
                                                    "upstream_model")
                              if k in e or k in ("port", "gpus", "state", "container", "lease")},
                            **({"state": "gone"} if e.get("state") == "ready" and

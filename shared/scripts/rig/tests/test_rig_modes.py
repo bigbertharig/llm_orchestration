@@ -13,6 +13,24 @@ import rig  # noqa: E402
 
 
 class ModeTests(unittest.TestCase):
+    def test_slot_capacity_requires_live_slot_count_and_limits_by_share(self):
+        entry = {"parallel": 4, "port": 11434}
+        for slots, reported, expected in ((4, 65536, 16384), (4, 8192, 8192), (1, 65536, None),
+                                          (True, 65536, None), (4, None, None), (4, -1, None)):
+            props = {"total_slots": slots, "default_generation_settings": {"n_ctx": reported}}
+            with self.subTest(props=props), patch.object(rig, "http_get", return_value=(200, json.dumps(props))):
+                self.assertEqual(rig.slot_capacity(entry, 65536), expected)
+        for reply in [(503, ""), (200, "invalid"), (200, "{}")]:
+            with patch.object(rig, "http_get", return_value=reply):
+                self.assertIsNone(rig.slot_capacity(entry, 65536))
+
+    def test_managed_spec_rejects_slot_override(self):
+        spec = {"ctx_size": 65536, "model": "m", "gguf_path": "m.gguf", "parallel": 4}
+        for change in ({"parallel": False}, {"parallel": 0}, {"extra_args": ["-np", "8"]},
+                       {"extra_args": ["--parallel=8"]}):
+            with self.assertRaises(rig.RigError):
+                rig.spec_profile("test", {**spec, **change})
+
     def test_observe_reports_missing_docker_as_runtime_unavailable(self):
         state = Mock()
         state.leases.return_value = []
