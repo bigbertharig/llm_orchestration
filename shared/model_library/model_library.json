@@ -1,9 +1,9 @@
 {
   "schema": "orchestration-model-library/2",
-  "source_sha256": "1ff7b8597a48e8f04419ebef56e048918ca7de9e290412a5ee8bc98de5642690",
+  "source_sha256": "96b74cf2646abad6c3ec7f156d7010afb5652c97e582f682a1c538816d4a174a",
   "registry": {
     "schema": "model-registry/1",
-    "updated": "2026-12-15",
+    "updated": "2026-12-17",
     "about": "Every model the rig has tested, with its archive GGUF, status, scheduling placement, and named profiles. The only place model settings are edited. models.catalog.json, model_tuning_profiles.json and custom_tasks/model_prompt_profiles.json are generated from this file by scripts/active/model_library.py.",
     "archive_root": "/mnt/shared/models",
     "runtime_image": "llama-runtime:b12977",
@@ -1435,7 +1435,7 @@
           "default_context": 16384,
           "context_limit": 16384,
           "context_basis": "2026-11-26 managed load and short answer passed; 10%/90% final-answer recall passed at 1898/15399 prompt tokens. Receipt: results/runtime_experiments/ministral_3_3b_onboarding_depth_g1_16k_20261126.json.",
-          "limits": "One 16K chat on GPU 1 is checked; concurrent-chat capacity is unmeasured."
+          "limits": "One 16K chat on GPU 1 is checked. On GPU 6 two slots loaded at both 8192 and 4096 tokens each but failed exact recall (results/runtime_experiments/ready17/mini.json and mini4k.json)."
         },
         "gguf": "ministral-3-3b-instruct-2512/Ministral-3-3B-Instruct-2512-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/unsloth/Ministral-3-3B-Instruct-2512-GGUF/resolve/main/Ministral-3-3B-Instruct-2512-Q4_K_M.gguf",
@@ -3858,11 +3858,11 @@
         "loading_stage": {
           "state": "ready_for_benchmark",
           "runtime": "managed llama.cpp server (exact build not captured)",
-          "recipe": "Q4_K_M across GPUs 0, 1, 3, and 4, full GPU offload, one 16384-token slot",
+          "recipe": "UD-Q3_K_XL across GPUs 0, 1, 3, and 4, full GPU offload, one 16384-token slot",
           "default_context": 16384,
           "context_limit": 16384,
           "context_basis": "2026-11-26 managed load of 89/89 layers and 10%/90% final-answer recall passed at 1379/14881 prompt tokens. Receipt: results/runtime_experiments/nemotron_3_5_bolt_74b_a9b_onboarding_depth_g0-1-3-4_16k_20261126.json.",
-          "limits": "Load took 207 seconds. This is a single-chat 16K recipe; an older 32K short probe lacked depth recall. Concurrent-chat capacity is unmeasured."
+          "limits": "Load took 207 seconds. This is a single-chat 16K recipe; an older 32K short probe lacked depth recall. Separate native 9B run passed two 8192-token slots with at least 6307 input tokens each on GPUs 0,1,3,4 (results/runtime_experiments/ready17/nemo.json)."
         },
         "gguf": "nemotron-3.5-bolt-74b-a9b/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-UD-Q3_K_XL.gguf",
         "source_url": "https://huggingface.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-GGUF/resolve/main/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-UD-Q3_K_XL.gguf",
@@ -7066,5 +7066,5 @@
       "_resolved_from": "Ripple-65B-Preview-Q4_K_M.gguf"
     }
   },
-  "imported_at": "2026-12-17T18:47:07+00:00"
+  "imported_at": "2026-12-17T19:37:00+00:00"
 }
