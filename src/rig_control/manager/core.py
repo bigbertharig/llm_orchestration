@@ -77,6 +77,15 @@ def _runtime_parallel(default: int, args: list[str]) -> tuple[int, list[str]]:
     return parallel, remaining
 
 
+def chat_slot_context(row: dict) -> int | None:
+    """A ready route must prove its per-chat budget, even for one slot."""
+    total, count, capacity = row.get("ctx_size"), row.get("parallel"), row.get("per_slot_ctx")
+    if (any(type(n) is not int or n <= 0 for n in (total, count, capacity))
+            or capacity * count > total):
+        return None
+    return capacity
+
+
 class Manager:
     def __init__(self, rig: Rig, start_timeout_s: float = 900, controller_id: str = "controller",
                  mirror_path: Path | None = None, *, default_agent_slots: int = 0,
@@ -347,7 +356,7 @@ class Manager:
             raise ManagerError(409, "rig busy: " + availability["reason"], rig_busy=True)
         if context_tokens is not None and availability["requested_ready"]:
             observed = await self.observe(fresh=True)
-            current = ((observed.get("profiles") or {}).get(profile_id) or {}).get("ctx_size")
+            current = chat_slot_context((observed.get("profiles") or {}).get(profile_id) or {})
             if type(current) is not int or current < context_tokens:
                 raise ManagerError(
                     409,
@@ -365,11 +374,14 @@ class Manager:
         if (ready.get("state") != "ready" or ready.get("model") != profile.get("model")
                 or ready.get("port") != port):
             raise ManagerError(409, "loaded profile no longer matches the chosen model")
-        if context_tokens is not None and int(ready.get("ctx_size") or 0) < context_tokens:
+        capacity = chat_slot_context(ready)
+        if capacity is None or (context_tokens is not None and capacity < context_tokens):
             raise ManagerError(409, "loaded profile did not satisfy admitted job context",
-                               context_capacity_exhausted=True)
+                               context_capacity_exhausted=True,
+                               requested_context_tokens=context_tokens,
+                               available_context_tokens=capacity)
         return {"profile": profile_id, "state": "ready", "port": port,
-                "context_length": ready.get("ctx_size"), "gpu_ids": ready.get("gpus") or []}
+                "context_length": capacity, "gpu_ids": ready.get("gpus") or []}
 
     # ------------------------------------------------------------------ leases
 
@@ -801,6 +813,14 @@ class Manager:
         load keeps going on the rig, with its lease.
         """
         use = profile.get("use", "chat")
+        if context_tokens is not None:
+            try:
+                resolved = models.resolve(profile["model"], use, profile.get("registry_profile"))
+            except (KeyError, FileNotFoundError) as exc:
+                raise ManagerError(404, str(exc)) from exc
+            count, _ = _runtime_parallel(int((resolved.get("runtime") or {}).get("parallel", 1)),
+                                         resolved.get("extra_args") or [])
+            context_tokens *= count
         fit_kw = {"profile": profile.get("registry_profile"), "ctx": context_tokens, "gpu_ids": gpu_ids,
                   "ctx_min": (context_tokens if context_tokens is not None
                               else int(profile.get("ctx_size") or fit.CTX_MIN_DEFAULT)),

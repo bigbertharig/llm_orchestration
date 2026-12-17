@@ -821,3 +821,37 @@ def test_card_count_searches_other_available_card_classes(menv, registry):  # no
     assert p.status_code == 200 and p.json()["gpus"] == [0, 1]
     p = c.post("/v1/manager/models/fit", json={"model": "big:30b", "cards": 1})
     assert p.status_code == 200 and p.json()["gpus"] == [0]
+
+
+def test_chat_preparation_uses_one_live_slot_before_and_after_ready(menv, monkeypatch):
+    from rig_control.manager.errors import ManagerError
+    manager = menv["app"].state.manager
+    call = menv["client"].portal.call
+    row = {"model": "m", "state": "ready", "port": 11434, "ctx_size": 65536,
+           "parallel": 4, "per_slot_ctx": 16384}
+    ready = AsyncMock(return_value=11434)
+    monkeypatch.setattr(manager.rig, "ensure_ready", ready)
+    monkeypatch.setattr(manager, "observe", AsyncMock(return_value={"profiles": {"m": row}}))
+    for warm in (True, False):
+        monkeypatch.setattr(manager, "chat_availability",
+                            AsyncMock(return_value={"busy": False, "requested_ready": warm}))
+        ready.reset_mock()
+        with pytest.raises(ManagerError) as caught:
+            call(manager.prepare_chat_profile, "m", {"model": "m"}, 32768)
+        assert caught.value.extra["available_context_tokens"] == 16384
+        assert ready.await_count == int(not warm)
+        assert call(manager.prepare_chat_profile, "m", {"model": "m"}, 16384)["context_length"] == 16384
+    for bad in (65536, True, None, 0):
+        row["per_slot_ctx"] = bad
+        with pytest.raises(ManagerError):
+            call(manager.prepare_chat_profile, "m", {"model": "m"})
+
+
+def test_cold_profile_converts_per_chat_demand_to_aggregate(menv, monkeypatch):
+    manager = menv["app"].state.manager
+    monkeypatch.setattr(models, "resolve", lambda *args: {"runtime": {"parallel": 4}})
+    fit_request = AsyncMock(return_value={"gpus": [0]})
+    monkeypatch.setattr(manager, "_load_planned", AsyncMock())
+    monkeypatch.setattr(manager, "fit_model", fit_request)
+    menv["client"].portal.call(manager.load_profile, "m", {"model": "m"}, None, None, 16384)
+    assert fit_request.await_args.kwargs["ctx"] == fit_request.await_args.kwargs["ctx_min"] == 65536

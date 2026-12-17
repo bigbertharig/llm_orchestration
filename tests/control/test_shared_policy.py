@@ -299,7 +299,7 @@ def test_manager_can_choose_a_separate_small_model_instead_of_loaded_shared_mode
     class Manager:
         async def status(self):
             return {"profiles": {"coder": {"id": "coder", "model": worker_model,
-                    "state": "ready", "gpus": [2], "ctx_size": 32768, "port": 11436}}}
+                    "state": "ready", "gpus": [2], "ctx_size": 32768, "parallel": 1, "per_slot_ctx": 32768, "port": 11436}}}
     manager = Manager()
     manager.rig = rig
     app = FastAPI()
@@ -330,7 +330,7 @@ def test_manager_can_select_a_benchmark_named_separate_candidate(monkeypatch):
     class Manager:
         async def status(self):
             return {"profiles": {"small": {"id": "small", "model": worker_model,
-                    "state": "ready", "gpus": [3], "ctx_size": 16384, "port": 11438}}}
+                    "state": "ready", "gpus": [3], "ctx_size": 65536, "parallel": 4, "per_slot_ctx": 16384, "port": 11438}}}
 
     manager = Manager()
     manager.rig = rig
@@ -343,6 +343,7 @@ def test_manager_can_select_a_benchmark_named_separate_candidate(monkeypatch):
             capabilities = (await client.get("/v1/manager/local-agent-capabilities")).json()
             candidate = capabilities["candidates"][0]
             assert candidate["candidate_id"] == "ministral3_3b_separate"
+            assert candidate["context_length"] == 16384
             assert candidate["loaded"] is True and candidate["ready_routes"] == ["gpu-rig/small"]
             response = await client.post("/v1/manager/agent-routes/resolve", json={
                 "parent_route": "cloud/codex", "agent_type": "coding",

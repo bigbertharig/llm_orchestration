@@ -10,7 +10,7 @@ from typing import Any, Callable
 from fastapi import APIRouter, Request
 
 from . import campaigns, fit, models, observations
-from .core import Manager
+from .core import Manager, chat_slot_context
 from .errors import ManagerError
 from ..rig import RigUnavailable
 from ..shared_chat_contract import ROUTE_PREFIX_BY_MODEL, serving_approved, validate_admission
@@ -208,7 +208,8 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
             profile_ids = _candidate_profile_order(entry, published)
             ready = [loaded_profiles[pid] for pid in profile_ids
                      if pid in loaded_profiles and loaded_profiles[pid].get("state") == "ready"
-                     and loaded_profiles[pid].get("model") == entry["model"]]
+                     and loaded_profiles[pid].get("model") == entry["model"]
+                     and chat_slot_context(loaded_profiles[pid]) is not None]
             candidates.append({"candidate_id": candidate_id,
                                "provider": "gateway_profile",
                                "agent_types": entry.get("agent_types", []),
@@ -218,7 +219,7 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
                                "loaded": bool(ready),
                                "ready_routes": [model_prefix + "/" + row["id"] for row in ready],
                                "gpu_ids": sorted({gpu for row in ready for gpu in (row.get("gpus") or [])}),
-                               "context_length": max((row.get("ctx_size") or 0 for row in ready), default=None)})
+                               "context_length": max((chat_slot_context(row) for row in ready), default=None)})
         return {"object": "local_agent_capabilities", "version": 1,
                 "roles": [{"agent_type": role, "description": (
                     "Analyze sources, extract evidence, and identify limits" if role == "research" else
@@ -480,9 +481,9 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
             row, spec = loaded.get(pid), published.get(pid)
             if not row or not spec or row.get("state") != "ready" or row.get("model") != spec.get("model"):
                 continue
-            gpus, context = row.get("gpus"), row.get("ctx_size")
+            gpus, context = row.get("gpus"), chat_slot_context(row)
             if (not gpus or not parent_gpus.isdisjoint(gpus) or
-                    type(context) is not int or context < min_context or not row.get("port")):
+                    type(context) is not int or context < (context_tokens or min_context) or not row.get("port")):
                 continue
             return {"agent_type": agent_type,
                     **({"candidate_id": candidate_id} if profile_candidate is not None else {}),
@@ -500,7 +501,8 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
                 if not spec or pid in loaded:
                     continue
                 try:
-                    await manager.rig.ensure_ready(pid, start=lambda pid=pid, spec=spec: manager.load_profile(pid, spec))
+                    await manager.rig.ensure_ready(pid, start=lambda pid=pid, spec=spec: manager.load_profile(
+                        pid, spec, **({"context_tokens": context_tokens} if context_tokens is not None else {})))
                 except (ManagerError, RigUnavailable) as exc:
                     if exc.status not in (409, 422, 503):
                         raise
@@ -513,17 +515,18 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
                 if isinstance(rows, list):
                     rows = {row.get("id"): row for row in rows if isinstance(row, dict)}
                 parent_now, row = (None if cloud_parent else rows.get(parent_id[len(prefix):])), rows.get(pid)
+                context = chat_slot_context(row or {})
                 if ((cloud_parent or (parent_now and parent_now.get("state") == "ready"))
                         and row and row.get("state") == "ready"
                         and row.get("model") == spec.get("model") and row.get("gpus")
                         and (cloud_parent or set(parent_now.get("gpus") or []).isdisjoint(row["gpus"]))
-                        and type(row.get("ctx_size")) is int and row["ctx_size"] >= min_context):
+                        and context is not None and context >= (context_tokens or min_context)):
                     return {"agent_type": agent_type,
                             **({"candidate_id": candidate_id} if profile_candidate is not None else {}),
                             "route": prefix + pid, "model": row["model"],
-                            "gpu_ids": sorted(row["gpus"]), "context_length": row["ctx_size"], "state": "ready",
+                            "gpu_ids": sorted(row["gpus"]), "context_length": context, "state": "ready",
                             "admission": {"mode": "separate_model",
-                                          "served_context_tokens": row["ctx_size"]}}
+                                          "served_context_tokens": context}}
                 failures.append(f"{pid}: loaded route did not satisfy child offer")
             raise ManagerError(503, f"no {agent_type} route on GPUs separate from {parent_id}", failures=failures)
         try:

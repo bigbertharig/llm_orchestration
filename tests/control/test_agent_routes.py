@@ -35,9 +35,9 @@ from rig_control.rig import Rig, RigUnavailable
 def test_agent_type_resolves_disjoint_ready_route_without_loading(env):
     state = Path(os.environ["FAKE_RIG_STATE"])
     state.write_text(json.dumps({"mode": "interactive", "profiles": [
-        {"id": "chat-27b", "model": "qwen3.6:27b", "ctx_size": 65536,
+        {"id": "chat-27b", "model": "qwen3.6:27b", "ctx_size": 65536, "parallel": 1, "per_slot_ctx": 65536,
          "port": UPSTREAM_PORT, "state": "ready", "gpus": [0]},
-        {"id": "coder-7b", "model": "qwen2.5-coder:7b", "ctx_size": 8192,
+        {"id": "coder-7b", "model": "qwen2.5-coder:7b", "ctx_size": 32768, "parallel": 4, "per_slot_ctx": 8192,
          "port": UPSTREAM_PORT, "state": "ready", "gpus": [2]},
     ]}))
     settings = dataclasses.replace(env["settings"], manager_enabled=True)
@@ -53,6 +53,7 @@ def test_agent_type_resolves_disjoint_ready_route_without_loading(env):
         response = client.post("/v1/manager/agent-routes/resolve", json={
             "worker_strategy": "separate_model", "agent_type": "coding", "parent_route": "gpu-rig/chat-27b"})
     assert response.status_code == 200
+    assert response.json()["context_length"] == 8192
     assert response.json()["route"] == "gpu-rig/coder-7b"
     assert response.json()["gpu_ids"] == [2]
     assert env["starts"]() == []
@@ -60,7 +61,7 @@ def test_agent_type_resolves_disjoint_ready_route_without_loading(env):
 def test_cloud_codex_parent_resolves_ready_local_child_without_loading(env):
     state = Path(os.environ["FAKE_RIG_STATE"])
     state.write_text(json.dumps({"mode": "interactive", "profiles": [
-        {"id": "coder-7b", "model": "qwen2.5-coder:7b", "ctx_size": 8192,
+        {"id": "coder-7b", "model": "qwen2.5-coder:7b", "ctx_size": 32768, "parallel": 4, "per_slot_ctx": 8192,
          "port": UPSTREAM_PORT, "state": "ready", "gpus": [2]},
     ]}))
     settings = dataclasses.replace(env["settings"], manager_enabled=True)
@@ -72,19 +73,22 @@ def test_cloud_codex_parent_resolves_ready_local_child_without_loading(env):
         response = client.post("/v1/manager/agent-routes/resolve", json={
             "worker_strategy": "separate_model", "agent_type": "coding", "parent_route": "cloud/codex"})
     assert response.status_code == 200
+    assert response.json()["context_length"] == 8192
     assert response.json()["route"] == "gpu-rig/coder-7b"
     assert response.json()["gpu_ids"] == [2]
     assert env["starts"]() == []
 
-def test_cloud_codex_parent_prepares_cold_local_child(env):
+@pytest.mark.parametrize("demand", [None, 16384])
+def test_cloud_codex_parent_prepares_cold_local_child(env, demand):
     settings = dataclasses.replace(env["settings"], manager_enabled=True)
     app = create_app(settings, upstream_transport=httpx.MockTransport(fake_llama), run_reconciler=False)
     rows = []
     async def observed():
         return {"profiles": rows}
-    async def load_profile(pid, spec):
+    async def load_profile(pid, spec, context_tokens=None):
+        assert context_tokens == demand
         assert pid == "coder-7b"
-        rows.append({"id": pid, "model": spec["model"], "ctx_size": 8192,
+        rows.append({"id": pid, "model": spec["model"], "ctx_size": 32768, "parallel": 4, "per_slot_ctx": 8192,
                      "port": UPSTREAM_PORT, "state": "ready", "gpus": [2]})
     async def ensure_ready(pid, start):
         await start()
@@ -94,17 +98,22 @@ def test_cloud_codex_parent_prepares_cold_local_child(env):
     app.state.manager.rig.ensure_ready = ensure_ready
     with TestClient(app) as client:
         response = client.post("/v1/manager/agent-routes/resolve", json={
-            "worker_strategy": "separate_model", "agent_type": "coding", "parent_route": "cloud/codex"})
+            "worker_strategy": "separate_model", "agent_type": "coding", "parent_route": "cloud/codex",
+            "context_tokens": demand})
+    if demand is not None:
+        assert response.status_code == 503
+        return
     assert response.status_code == 200
+    assert response.json()["context_length"] == 8192
     assert response.json()["route"] == "gpu-rig/coder-7b"
     assert response.json()["gpu_ids"] == [2]
 
 def test_agent_type_rejects_missing_separate_ready_route(env):
     state = Path(os.environ["FAKE_RIG_STATE"])
     state.write_text(json.dumps({"mode": "interactive", "profiles": [
-        {"id": "chat-27b", "model": "qwen3.6:27b", "ctx_size": 65536,
+        {"id": "chat-27b", "model": "qwen3.6:27b", "ctx_size": 65536, "parallel": 1, "per_slot_ctx": 65536,
          "port": UPSTREAM_PORT, "state": "ready", "gpus": [0]},
-        {"id": "coder-7b", "model": "qwen2.5-coder:7b", "ctx_size": 8192,
+        {"id": "coder-7b", "model": "qwen2.5-coder:7b", "ctx_size": 32768, "parallel": 4, "per_slot_ctx": 8192,
          "port": UPSTREAM_PORT, "state": "ready", "gpus": [0]},
     ]}))
     settings = dataclasses.replace(env["settings"], manager_enabled=True)
@@ -121,13 +130,13 @@ def test_agent_type_rejects_missing_separate_ready_route(env):
 def test_agent_type_prepares_cold_route_through_manager(env):
     settings = dataclasses.replace(env["settings"], manager_enabled=True)
     app = create_app(settings, upstream_transport=httpx.MockTransport(fake_llama), run_reconciler=False)
-    rows = [{"id": "chat-27b", "model": "qwen3.6:27b", "ctx_size": 65536,
+    rows = [{"id": "chat-27b", "model": "qwen3.6:27b", "ctx_size": 65536, "parallel": 1, "per_slot_ctx": 65536,
              "port": UPSTREAM_PORT, "state": "ready", "gpus": [0]}]
     async def observed():
         return {"profiles": rows}
     async def load_profile(pid, spec):
         assert pid == "coder-7b" and spec["model"] == "qwen2.5-coder:7b"
-        rows.append({"id": pid, "model": spec["model"], "ctx_size": 8192,
+        rows.append({"id": pid, "model": spec["model"], "ctx_size": 32768, "parallel": 4, "per_slot_ctx": 8192,
                      "port": UPSTREAM_PORT, "state": "ready", "gpus": [2]})
     async def ensure_ready(pid, start):
         await start()
@@ -139,6 +148,7 @@ def test_agent_type_prepares_cold_route_through_manager(env):
         response = client.post("/v1/manager/agent-routes/resolve", json={
             "worker_strategy": "separate_model", "agent_type": "coding", "parent_route": "gpu-rig/chat-27b"})
     assert response.status_code == 200
+    assert response.json()["context_length"] == 8192
     assert response.json()["route"] == "gpu-rig/coder-7b"
     assert response.json()["gpu_ids"] == [2]
 
@@ -190,9 +200,9 @@ def test_research_type_selects_separate_ready_route(env):
     app = create_app(settings, upstream_transport=httpx.MockTransport(fake_llama), run_reconciler=False)
     async def observed():
         return {"profiles": [
-            {"id": "coder-7b", "model": "qwen2.5-coder:7b", "ctx_size": 8192,
+            {"id": "coder-7b", "model": "qwen2.5-coder:7b", "ctx_size": 32768, "parallel": 4, "per_slot_ctx": 8192,
              "port": UPSTREAM_PORT, "state": "ready", "gpus": [1]},
-            {"id": "chat-27b", "model": "qwen3.6:27b", "ctx_size": 65536,
+            {"id": "chat-27b", "model": "qwen3.6:27b", "ctx_size": 65536, "parallel": 1, "per_slot_ctx": 65536,
              "port": UPSTREAM_PORT, "state": "ready", "gpus": [0]},
         ]}
     app.state.manager.status = observed

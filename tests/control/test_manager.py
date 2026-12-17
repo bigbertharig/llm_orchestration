@@ -271,7 +271,9 @@ FAKE_RIG = textwrap.dedent("""\
             else:
                 st["profiles"][pid] = {"port": int(args["port"]), "gpus": args["gpus"], "state": "loading",
                                        "lease": args["lease"], "ready_at": time.time() + 0.5,
-                                       "model": args["spec"]["model"], "ctx_size": args["spec"]["ctx_size"]}
+                                       "model": args["spec"]["model"], "ctx_size": args["spec"]["ctx_size"],
+                                       "parallel": args["spec"]["parallel"],
+                                       "per_slot_ctx": args["spec"]["ctx_size"] // args["spec"]["parallel"]}
         else:
             st["profiles"].pop(pid, None); item.update(state="done", result="unloaded")
         st["plan_items"].append(item)
