@@ -1,6 +1,7 @@
 import asyncio
 
 import json
+import pytest
 
 from pathlib import Path
 
@@ -449,7 +450,8 @@ def test_headless_pool_is_mode_matched_and_can_serve_cloud_parent(monkeypatch):
         assert repeated.status_code == 200, repeated.text
         assert repeated.json()["already_released"] is True
 
-def test_cloud_parent_starts_shared_service_and_releases_worker(monkeypatch):
+@pytest.mark.parametrize("parent", ("cloud/codex", "cloud/claude-code", "cloud/claude", "cloud/openrouter"))
+def test_cloud_parent_starts_shared_service_and_releases_worker(monkeypatch, parent):
     rig = SharedRig(ready=False)
     class Manager:
         pass
@@ -463,14 +465,14 @@ def test_cloud_parent_starts_shared_service_and_releases_worker(monkeypatch):
     app.include_router(manager_router(manager, lambda: {}, "gpu-rig"))
     with TestClient(app) as client:
         got = client.post("/v1/manager/agent-routes/resolve", json={
-            "parent_route": "cloud/codex", "agent_type": "research",
+            "parent_route": parent, "agent_type": "research",
             "candidate_id": "qwen35_shared_1060"})
         assert got.status_code == 200, got.text
         child = got.json()
-        assert child["gpu_ids"] == [1] and child["parent_route"] == "cloud/codex"
+        assert child["gpu_ids"] == [1] and child["parent_route"] == parent
         assert [call[0] for call in rig.calls] == ["start", "attach"]
         released = client.post("/v1/manager/agent-routes/release", json={
-            "parent_route": "cloud/codex", "route": child["route"]})
+            "parent_route": parent, "route": child["route"]})
         assert released.status_code == 200, released.text
         assert [call[0] for call in rig.calls] == ["start", "attach", "detach"]
 
@@ -495,3 +497,56 @@ def test_cloud_parent_default_uses_ready_shared_service(monkeypatch):
         released = client.post("/v1/manager/agent-routes/release", json={
             "parent_route": "cloud/codex", "route": got.json()["route"]})
         assert released.status_code == 200
+
+@pytest.mark.parametrize("parent", ["gpu-rig/shared-35b-main", "cloud/openrouter"])
+def test_shared_siblings_reuse_capacity_without_model_fallback(monkeypatch, parent):
+    from rig_control.rig import RigUnavailable
+
+    class TwoSlots(SharedRig):
+        async def shared_kv(self, action, **kwargs):
+            if action == "attach":
+                free = {1, 2} - {row["gpu"] for row in self.chats}
+                if not free:
+                    raise RigUnavailable(409, "no admissible placement")
+                row = await super().shared_kv(action, **kwargs)
+                gpu = min(free)
+                self.chats[-1]["gpu"] = row["gpu"] = gpu
+                row["reservation"]["placement"]["gpus"] = [gpu]
+                return row
+            return await super().shared_kv(action, **kwargs)
+
+    rig = TwoSlots()
+    manager = type("Manager", (), {"rig": rig})()
+    monkeypatch.setattr("rig_control.manager.routes.models.catalog", lambda: {
+        "subagent_catalog": {"schema_version": 1, "candidates": {
+            "qwen35_shared_1060": {"provider": "rig_shared_chat",
+                "model": "qwen3.6:35b-a3b-xl", "agent_types": ["coding"]}}}})
+    app = FastAPI()
+    app.add_exception_handler(ManagerError,
+        lambda _request, exc: JSONResponse(status_code=exc.status, content={"error": str(exc)}))
+    app.include_router(manager_router(manager, lambda: {}, "gpu-rig"))
+    with TestClient(app) as client:
+        def submit():
+            return client.post("/v1/manager/agent-routes/resolve", json={
+                "parent_route": parent, "agent_type": "coding", "worker_strategy": "shared_model"})
+
+        def release(child):
+            result = client.post("/v1/manager/agent-routes/release", json={
+                "parent_route": parent, "route": child["route"],
+                "service_instance_id": child["service_instance_id"],
+                "reservation_id": child["reservation"]["reservation_id"]})
+            assert result.status_code == 200, result.text
+
+        a, b = submit().json(), submit().json()
+        assert a["service_instance_id"] == b["service_instance_id"] == "qwen-load-1"
+        assert a["route"] != b["route"] and a["gpu_ids"] != b["gpu_ids"]
+        busy = submit()
+        assert busy.status_code == 409 and "no available worker slot" in busy.text
+        release(a)
+        c = submit().json()
+        assert c["gpu_ids"] == a["gpu_ids"] and c["route"] != a["route"]
+        release(a)
+        assert len(rig.chats) == 3
+        release(b)
+        release(c)
+        assert [row["chat_id"] for row in rig.chats] == ["main"]

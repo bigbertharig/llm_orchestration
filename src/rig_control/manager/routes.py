@@ -16,6 +16,7 @@ from ..rig import RigUnavailable
 from ..shared_chat_contract import ROUTE_PREFIX_BY_MODEL, serving_approved, validate_admission
 
 
+CLOUD_PARENTS = ("cloud/codex", "cloud/claude-code", "cloud/claude", "cloud/openrouter")
 AGENT_TYPES = ("coding", "research")
 
 
@@ -271,18 +272,18 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
                   for model, route_prefix in ROUTE_PREFIX_BY_MODEL.items()}
         prefix = next((p for p in shared if isinstance(route, str) and route.startswith(p + "child-")), None)
         if prefix is None or not isinstance(parent, str) or \
-                (parent != "cloud/codex" and not parent.startswith(prefix)):
+                (parent not in CLOUD_PARENTS and not parent.startswith(prefix)):
             raise ManagerError(400, "an attached shared child route and parent are required")
         child_id = route[len(prefix):]
         status = await manager.rig.status()
         service = status.get("shared_kv_service") or {}
         chats = {row.get("chat_id"): row for row in service.get("chats", []) if isinstance(row, dict)}
-        parent_chat = "main" if parent == "cloud/codex" else parent[len(prefix):]
+        parent_chat = "main" if parent in CLOUD_PARENTS else parent[len(prefix):]
         if service.get("status") != "ready":
             raise ManagerError(409, "shared parent is not ready")
         if parent_chat in chats:
             parent_gpu = chats[parent_chat].get("gpu")
-        elif parent == "cloud/codex":
+        elif parent in CLOUD_PARENTS:
             # A headless shared service reserves its parent weights without a
             # main chat. Its zero-context service reservation is the parent.
             main = (service.get("reservations") or {}).get("main") or {}
@@ -325,9 +326,9 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
         if worker_strategy not in ("auto", "shared_model", "separate_model"):
             raise ManagerError(400, "worker_strategy must be auto, shared_model, or separate_model")
         prefix = model_prefix + "/"
-        cloud_parent = parent_id == "cloud/codex"
+        cloud_parent = parent_id in CLOUD_PARENTS
         if not cloud_parent and not parent_id.startswith(prefix):
-            raise ManagerError(400, "parent_route must be a gateway route or cloud/codex")
+            raise ManagerError(400, "parent_route must be a gateway route or recognized cloud parent")
         min_context = b.get("min_context", 4096)
         context_tokens = b.get("context_tokens")
         if type(min_context) is not int or min_context < 1:
@@ -413,7 +414,7 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
                         selected = None
                     else:
                         raise ManagerError(409, f"{selected} has no available worker slot") from exc
-                if not inferred_shared:
+                elif worker_strategy == "shared_model" or not inferred_shared:
                     raise
                 candidate_id = None
             else:
