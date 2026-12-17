@@ -12,21 +12,31 @@ class Rig:
         self.chats = []
         self.calls = []
     async def status(self):
-        return {'shared_kv_service': {'status': 'ready' if self.chats else 'stopped',
-                'model': self.model, 'instance_id': self.instance, 'chats': self.chats}}
+        if not self.chats:
+            return {'shared_kv_service': None}
+        return {'shared_kv_service': {'status': 'ready', 'model': self.model,
+                'reservations': {r['chat_id']: r['reservation'] for r in self.chats if 'reservation' in r},
+                'instance_id': self.instance, 'chats': self.chats}}
     async def shared_kv(self, action, **args):
         self.calls.append((action, args))
         if action == 'start':
             self.model = args['model']
-            self.chats = [{'chat_id': 'main', 'gpu': 0, 'context_cap': 8192, 'used_tokens': 0}]
+            self.chats = [{'chat_id': 'main', 'gpu': 0, 'context_cap': 8192, 'used_tokens': 0,
+                           'reservation': {'service_instance_id': self.instance,
+                                           'reservation_id': 'parent', 'context_capacity': 8192,
+                                           'placement': {'gpus': [0]}}}]
         elif action == 'attach':
             cap = args.get('context_tokens', 4096)
             self.chats.append({'chat_id': args['chat_id'], 'gpu': 1, 'context_cap': cap, 'used_tokens': 0,
                                'reservation': {'reservation_id': 'worker-1', 'service_instance_id': self.instance,
                                                'context_capacity': cap, 'reserved_mib': 128,
                                                'placement': {'gpus': [1]}}})
+            return {**self.chats[-1], 'service_instance_id': self.instance}
         elif action == 'detach':
+            worker = next(r for r in self.chats if r['chat_id'] == args['chat_id'])
+            assert args['expected_reservation'] == worker['reservation']['reservation_id']
             self.chats = [r for r in self.chats if r['chat_id'] != args['chat_id']]
+            return {'released_reservation': worker['reservation'], 'service_instance_id': self.instance}
         elif action == 'reset':
             row = next(r for r in self.chats if r['chat_id'] == args['chat_id'])
             assert row['used_tokens'] == args['expected_used_tokens']
@@ -177,4 +187,125 @@ def test_underallocated_worker_is_released_without_binding(runtime):
         assert len(manager.rig.chats) == 1
         with db() as con:
             assert con.execute('SELECT owner FROM chat_bindings').fetchall() == [('main',)]
+    asyncio.run(run())
+
+
+def test_reused_chat_id_cannot_inherit_previous_reservation(runtime):
+    chat, manager, db = runtime
+    async def run():
+        await chat.prepare('shared-35b', 'main')
+        worker = await chat.prepare('shared-35b', 'a')
+        manager.rig.chats[-1]['reservation']['reservation_id'] = 'replacement'
+        restarted = ChatRuntime(manager, lambda: {}, db)
+        with pytest.raises(ManagerError, match='reservation changed'):
+            await restarted.prepare('shared-35b', 'a')
+        with pytest.raises(ManagerError, match='reservation changed'):
+            await restarted.compact('a', 'one', worker['chat_id'], 0)
+        with pytest.raises(ManagerError, match='reservation changed'):
+            await restarted.release('a')
+        assert [action for action, _ in manager.rig.calls] == ['start', 'attach']
+    asyncio.run(run())
+
+
+def test_lost_detach_receipt_retains_binding_until_absence_confirmed(runtime):
+    chat, manager, db = runtime
+    async def run():
+        await chat.prepare('shared-35b', 'main')
+        await chat.prepare('shared-35b', 'a')
+        actual = manager.rig.shared_kv
+        async def lost_receipt(action, **kwargs):
+            await actual(action, **kwargs)
+            return {'service_instance_id': 'one', 'released_reservation': {'reservation_id': 'other'}}
+        manager.rig.shared_kv = lost_receipt
+        with pytest.raises(ManagerError, match='Unconfirmed worker release'):
+            await chat.release('a')
+        with db() as con:
+            assert con.execute("SELECT reservation_id FROM chat_bindings WHERE owner='a'").fetchone() == ('worker-1',)
+        restarted = ChatRuntime(manager, lambda: {}, db)
+        assert await restarted.release('a') == {'state': 'cold'}
+        assert [action for action, _ in manager.rig.calls] == ['start', 'attach', 'detach']
+        with db() as con:
+            assert con.execute('SELECT owner FROM chat_bindings').fetchall() == [('main',)]
+    asyncio.run(run())
+
+
+def test_ambiguous_status_cannot_replace_or_forget_a_worker(runtime):
+    chat, manager, db = runtime
+    async def run():
+        await chat.prepare('shared-35b', 'main')
+        await chat.prepare('shared-35b', 'a')
+        report = await manager.rig.status()
+        report['shared_kv_service']['chats'] = manager.rig.chats[:1]
+        async def status():
+            return report
+        manager.rig.status = status
+        for snapshot in (report, {}, {'shared_kv_service': {'status': 'down'}}):
+            report = snapshot
+            with pytest.raises(ManagerError) as error:
+                await chat.prepare('shared-35b', 'a')
+            assert error.value.status == 503
+            with pytest.raises(ManagerError) as error:
+                await chat.release('a')
+            assert error.value.status == 503
+        with db() as con:
+            assert con.execute("SELECT reservation_id FROM chat_bindings WHERE owner='a'").fetchone() == ('worker-1',)
+        report = {'shared_kv_service': None}
+        assert await chat.release('a') == {'state': 'cold'}
+        assert [action for action, _ in manager.rig.calls] == ['start', 'attach']
+    asyncio.run(run())
+
+
+def test_failed_underallocation_cleanup_cannot_detach_a_replacement(runtime):
+    chat, manager, db = runtime
+    async def run():
+        await chat.prepare('shared-35b', 'main')
+        actual = manager.rig.shared_kv
+        async def interrupted(action, **kwargs):
+            if action == 'detach':
+                raise TimeoutError()
+            kwargs.pop('context_tokens', None)
+            return await actual(action, **kwargs)
+        manager.rig.shared_kv = interrupted
+        with pytest.raises(TimeoutError):
+            await chat.prepare('shared-35b', 'a', context_tokens=65536)
+        manager.rig.shared_kv = actual
+        manager.rig.chats[-1]['reservation']['reservation_id'] = 'replacement'
+        restarted = ChatRuntime(manager, lambda: {}, db)
+        with pytest.raises(ManagerError, match='reservation changed'):
+            await restarted.release('a')
+        assert len(manager.rig.chats) == 2
+        manager.rig.chats[-1]['reservation']['reservation_id'] = 'worker-1'
+        assert await restarted.release('a') == {'state': 'cold'}
+        with db() as con:
+            assert not con.execute('SELECT * FROM chat_intents').fetchall()
+    asyncio.run(run())
+
+
+def test_legacy_binding_without_proof_cannot_adopt_a_worker(runtime):
+    chat, manager, db = runtime
+    async def run():
+        await chat.prepare('shared-35b', 'main')
+        await chat.prepare('shared-35b', 'a')
+        with db() as con:
+            con.execute('ALTER TABLE chat_bindings DROP COLUMN reservation_id')
+            con.execute('ALTER TABLE chat_intents DROP COLUMN reservation_id')
+        restarted = ChatRuntime(manager, lambda: {}, db)
+        with pytest.raises(ManagerError, match='unverified'):
+            await restarted.prepare('shared-35b', 'a')
+        with pytest.raises(ManagerError, match='unverified'):
+            await restarted.release('a')
+        manager.rig.instance = 'two'
+        assert await restarted.release('a') == {'state': 'cold'}
+        assert [action for action, _ in manager.rig.calls] == ['start', 'attach']
+    asyncio.run(run())
+
+
+def test_parent_reset_requires_same_reservation(runtime):
+    chat, manager, _ = runtime
+    async def run():
+        await chat.prepare('shared-35b', 'main')
+        manager.rig.chats[0]['reservation']['reservation_id'] = 'other-parent'
+        with pytest.raises(ManagerError, match='parent reservation changed'):
+            await chat.compact('main', 'one', 'main', 0)
+        assert [action for action, _ in manager.rig.calls] == ['start']
     asyncio.run(run())
