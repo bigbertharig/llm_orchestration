@@ -2,6 +2,18 @@
 
 See [shared chat memory, admission and recovery](CHAT_MEMORY.md) for current qualification gates and the December 13 findings.
 
+## The false unified memory pool
+
+One request can draw on many compatible devices. Each memory domain keeps its own budget and measured access costs. Hardware registration, a resident model binding and a temporary chat binding have separate lifetimes. The same policy handles one resident model or several.
+
+Use the current device inventory and placement checks to reject unsupported backends, stale mappings, conflicting claims and insufficient headroom. Account once for resident model buffers, including dense weights, experts, lookup tables and shared scratch space. Account separately for attention KV, indexer keys, recurrent state, workspace and transient copies. Keep host RAM and storage budgets independent. Two spare cards cannot satisfy a single-device allocation by adding their free bytes.
+
+Of the feasible layouts, prefer measured results for the same hardware, engine, quantization, occupied depth, concurrency and task. Compare foreground latency and complete job time, including transfers, loading and queuing. A split can reserve the fastest card for another model at substantial cost to a single request. Fit estimates alone cannot rank speed. If evidence is incomplete, keep the decision experimental.
+
+[December 6–12 placement evidence](https://github.com/bigbertharig/benchmarking/blob/master/reports/PLACEMENT_AND_CHAT_CONTROL_2026-12-06_12.md) includes the single-model and simultaneous-model comparisons. The native slot adapter in rig_control.native_slots subdivides an exclusive benchmark lease using live slot capacities. Its clear operation releases a logical chat for reuse. Physical capacity remains allocated until the server unloads. The independent context prototype below uses a different lifecycle. Keep its separate-device placement validation.
+
+## Server boundaries
+
 A standard running model server has a fixed hardware envelope. At startup the runtime discovers its devices,
 initializes CUDA/Vulkan/Metal backends, places model tensors, creates communication paths, and reserves
 or plans compute and KV memory. The following are fixed until that server stops:
