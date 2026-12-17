@@ -458,6 +458,16 @@ def capacity_report(model_id: str, default_context: int, chats: list[dict],
             "cards": cards}
 
 
+def check_generation(st, args):
+    """Compare the caller's identities while holding the runtime lifecycle lock."""
+    if args.expected_instance is not None and (st or {}).get("instance_id") != args.expected_instance:
+        raise RuntimeError("shared service instance changed")
+    if args.expected_reservation is not None:
+        current = (st or {}).get("reservations", {}).get(args.chat_id, {})
+        if current.get("reservation_id") != args.expected_reservation:
+            raise RuntimeError("shared chat reservation changed")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("action", choices=("start", "attach", "detach", "reset", "turn", "status", "stop", "renew-loop"))
@@ -468,6 +478,8 @@ def main():
     p.add_argument("--message")
     p.add_argument("--max-tokens", type=int, default=128)
     p.add_argument("--expected-used-tokens", type=int)
+    p.add_argument("--expected-instance")
+    p.add_argument("--expected-reservation")
     p.add_argument("--context-cap", type=int,
                    help="context tokens reserved when attaching a new chat (16K..262K)")
     p.add_argument("--main-context-cap", type=int,
@@ -493,6 +505,7 @@ def main():
     if args.action == "reset":
         with locked():
             st = state()
+            check_generation(st, args)
             if not st or st["model"] != selected_model or not healthy(st["port"]):
                 p.error("shared-weight service is not ready for requested model")
             if not args.chat_id or args.chat_id not in st.get("reservations", {}):
@@ -508,7 +521,10 @@ def main():
             print(json.dumps({**value, "service_instance_id": st["instance_id"]}))
             raise SystemExit(0 if code == 200 else 1)
     if args.action == "turn":
+        # State files are atomically replaced. Do not hold the lifecycle
+        # lock over inference, which would serialize otherwise independent chats.
         st = state()
+        check_generation(st, args)
         if not st or st["model"] != selected_model or not healthy(st["port"]):
             p.error("shared-weight service is not ready for requested model")
         if not args.chat_id or args.message is None: p.error("turn needs --chat-id and --message")
@@ -520,6 +536,7 @@ def main():
         st = state()
         if args.action != "stop" and st and container_running() and healthy(st["port"]):
             st = recover_pending_operation(st)
+        check_generation(st, args)
         if args.action == "status":
             if not st: print(json.dumps({"status": "absent"})); return
             if args.model and st["model"] != args.model: p.error(f"active shared service uses {st['model']}")

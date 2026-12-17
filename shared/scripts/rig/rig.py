@@ -1627,6 +1627,8 @@ def cmd_shared_kv(args) -> int:
     if args.chat_id: command += ["--chat-id", args.chat_id]
     if args.message is not None: command += ["--message", args.message]
     if args.max_tokens is not None: command += ["--max-tokens", str(args.max_tokens)]
+    if args.expected_instance: command += ["--expected-instance", args.expected_instance]
+    if args.expected_reservation: command += ["--expected-reservation", args.expected_reservation]
     if args.expected_used_tokens is not None: command += ["--expected-used-tokens", str(args.expected_used_tokens)]
     if args.gpu is not None: command += ["--gpu", str(args.gpu)]
     if args.context_cap is not None: command += ["--context-cap", str(args.context_cap)]
@@ -1686,6 +1688,8 @@ def main() -> int:
     s.add_argument("--message")
     s.add_argument("--max-tokens", type=int)
     s.add_argument("--expected-used-tokens", type=int)
+    s.add_argument("--expected-instance")
+    s.add_argument("--expected-reservation")
     s.add_argument("--gpu", type=int)
     s.add_argument("--context-cap", type=int)
     s.add_argument("--main-context-cap", type=int)

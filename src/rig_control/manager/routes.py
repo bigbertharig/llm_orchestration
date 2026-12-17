@@ -133,17 +133,27 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
     async def local_agent_capabilities():
         """Cloud-child choices plus truthful fixed-context and live slot information."""
         full_catalog = models.catalog()
+        status = {}
         try:
-            service = (await manager.rig.status()).get("shared_kv_service") or {}
+            status = await manager.rig.status()
         except RigUnavailable:
-            service = {}
+            pass
+        live = not (status.get("from_copy") or status.get("reachable") is False
+                    or (status.get("rig") or {}).get("reachable") is False)
+        service = (status.get("shared_kv_service") or {}) if live else {}
+        guard = status.get("guard") or {}
+        can_attach = (guard.get("loads_admitted") is not False
+                      and guard.get("level") not in ("bad", "stop")
+                      and (status.get("gpu_scan") or {}).get("ok") is not False)
         published = profiles()
         separate_candidates = _profile_candidates(full_catalog, published)
         loaded_profiles = {}
         if separate_candidates:
             try:
                 observed = await manager.status()
-                loaded_profiles = observed.get("profiles") or {}
+                loaded_profiles = ({} if observed.get("from_copy")
+                                   or (observed.get("rig") or {}).get("reachable") is False
+                                   else observed.get("profiles") or {})
                 if isinstance(loaded_profiles, list):
                     loaded_profiles = {row.get("id"): row for row in loaded_profiles if isinstance(row, dict)}
             except (ManagerError, RigUnavailable):
@@ -164,7 +174,14 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
                                  and chat["chat_id"].startswith("child-")
                                  and isinstance(chat.get("reservation"), dict)]
             worker_capacity = service.get("worker_capacity") or {}
-            authoritative = loaded and worker_capacity.get("status") == "observed"
+            authoritative = (loaded and can_attach and bool(service.get("instance_id"))
+                             and isinstance(worker_capacity, dict)
+                             and worker_capacity.get("status") == "observed"
+                             and type(worker_capacity.get("context_capacity")) is int
+                             and worker_capacity["context_capacity"] > 0)
+            slots = worker_capacity.get("available_chat_slots") if authoritative else None
+            if type(slots) is not int or slots < 0:
+                slots = None
             candidates.append({"candidate_id": candidate_id,
                                "agent_types": entry.get("agent_types", []),
                                "model": entry.get("model"),
@@ -182,10 +199,7 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
                                "service_instance_id": service.get("instance_id") if loaded else None,
                                "active_reservations": live_reservations,
                                "active_children": active,
-                               "available_worker_slots": (
-                                   worker_capacity.get("available_chat_slots",
-                                                       worker_capacity.get("free_gpu_count"))
-                                   if authoritative else None),
+                               "available_worker_slots": slots,
                                "available_worker_gpu_ids": worker_capacity.get("free_gpu_ids")
                                    if authoritative else None,
                                "capacity_context_tokens": worker_capacity.get("context_capacity")
@@ -308,7 +322,10 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
         if expected_reservation is not None and (not isinstance(reservation, dict)
                 or reservation.get("reservation_id") != expected_reservation):
             raise ManagerError(409, "shared child reservation changed before release")
-        detached = await manager.rig.shared_kv("detach", model=shared[prefix], chat_id=child_id)
+        detached = await manager.rig.shared_kv(
+            "detach", model=shared[prefix], chat_id=child_id,
+            expected_instance=service["instance_id"],
+            expected_reservation=(reservation or {}).get("reservation_id"))
         return {"released": route,
                 "service_instance_id": service.get("instance_id"),
                 **({"released_reservation": detached["released_reservation"]}
@@ -401,7 +418,8 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
                 raise ManagerError(409, "parent shared chat is not ready")
             child_id = "child-" + uuid.uuid4().hex[:16]
             try:
-                attach_args = {**model_arg, "chat_id": child_id}
+                attach_args = {**model_arg, "chat_id": child_id,
+                               "expected_instance": service.get("instance_id")}
                 if context_tokens is not None:
                     attach_args["context_tokens"] = context_tokens
                 elif entry.get("context_allocation") == "dynamic_at_attach":
@@ -419,7 +437,10 @@ def router(manager: Manager, profiles: Callable[[], dict[str, dict]], model_pref
                         parent_gpu=parent_gpu)
                 except ValueError as exc:
                     try:
-                        await manager.rig.shared_kv("detach", model=model, chat_id=child_id)
+                        await manager.rig.shared_kv(
+                            "detach", model=model, chat_id=child_id,
+                            expected_instance=service.get("instance_id"),
+                            expected_reservation=(attached.get("reservation") or {}).get("reservation_id"))
                     except Exception as rollback_exc:
                         raise ManagerError(502, f"invalid shared admission and rollback failed: {rollback_exc}") from exc
                     raise ManagerError(502, f"invalid shared admission: {exc}") from exc

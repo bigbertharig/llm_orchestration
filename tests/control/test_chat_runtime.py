@@ -20,7 +20,11 @@ class Rig:
             self.model = args['model']
             self.chats = [{'chat_id': 'main', 'gpu': 0, 'context_cap': 8192, 'used_tokens': 0}]
         elif action == 'attach':
-            self.chats.append({'chat_id': args['chat_id'], 'gpu': 1, 'context_cap': 4096, 'used_tokens': 0})
+            cap = args.get('context_tokens', 4096)
+            self.chats.append({'chat_id': args['chat_id'], 'gpu': 1, 'context_cap': cap, 'used_tokens': 0,
+                               'reservation': {'reservation_id': 'worker-1', 'service_instance_id': self.instance,
+                                               'context_capacity': cap, 'reserved_mib': 128,
+                                               'placement': {'gpus': [1]}}})
         elif action == 'detach':
             self.chats = [r for r in self.chats if r['chat_id'] != args['chat_id']]
         elif action == 'reset':
@@ -117,4 +121,60 @@ def test_compact_resets_only_owned_context_without_releasing_placement(runtime):
         assert cleared_child['used_tokens'] == 0
         assert len(manager.rig.chats) == 2
         assert [action for action, _ in manager.rig.calls].count('reset') == 2
+    asyncio.run(run())
+
+
+def test_explicit_context_is_reserved_before_binding(runtime):
+    chat, manager, db = runtime
+    async def run():
+        await chat.prepare('shared-35b', 'main')
+        attached = await chat.prepare('shared-35b', 'a', context_tokens=65536)
+        assert attached['context_length'] == 65536
+        assert manager.rig.calls[-1][1]['expected_instance'] == 'one'
+        with pytest.raises(ManagerError, match='cannot satisfy'):
+            await chat.prepare('shared-35b', 'a', context_tokens=131072)
+        assert len(manager.rig.chats) == 2
+        await chat.release('a', 'one', attached['chat_id'])
+        assert manager.rig.calls[-1][1]['expected_reservation'] == 'worker-1'
+        replacement = await chat.prepare('shared-35b', 'a', context_tokens=4096)
+        assert replacement['chat_id'] != attached['chat_id']
+        assert replacement['context_length'] == 16384
+    asyncio.run(run())
+
+
+def test_lost_attach_reply_is_recovered_once_across_restart(runtime):
+    chat, manager, db = runtime
+    async def run():
+        await chat.prepare('shared-35b', 'main')
+        actual = manager.rig.shared_kv
+        async def interrupted(action, **kwargs):
+            await actual(action, **kwargs)
+            raise TimeoutError()
+        manager.rig.shared_kv = interrupted
+        with pytest.raises(TimeoutError):
+            await chat.prepare('shared-35b', 'a', context_tokens=32768)
+        manager.rig.shared_kv = actual
+        restarted = ChatRuntime(manager, lambda: {}, db)
+        attached = await restarted.prepare('shared-35b', 'a', context_tokens=32768)
+        assert attached['chat_id'] == manager.rig.chats[-1]['chat_id']
+        assert len(manager.rig.chats) == 2
+        with db() as con:
+            assert not con.execute('SELECT * FROM chat_intents').fetchall()
+    asyncio.run(run())
+
+
+def test_underallocated_worker_is_released_without_binding(runtime):
+    chat, manager, db = runtime
+    async def run():
+        await chat.prepare('shared-35b', 'main')
+        actual = manager.rig.shared_kv
+        async def too_small(action, **kwargs):
+            kwargs.pop('context_tokens', None)
+            return await actual(action, **kwargs)
+        manager.rig.shared_kv = too_small
+        with pytest.raises(ManagerError, match='cannot satisfy'):
+            await chat.prepare('shared-35b', 'a', context_tokens=65536)
+        assert len(manager.rig.chats) == 1
+        with db() as con:
+            assert con.execute('SELECT owner FROM chat_bindings').fetchall() == [('main',)]
     asyncio.run(run())

@@ -1,10 +1,11 @@
 """Owner-side chat offers and local model transitions."""
 import asyncio
+import uuid
 import json
 from .manager import models
 from .manager.errors import ManagerError
 from .rig import RigUnavailable
-from .shared_chat_contract import serving_approved
+from .shared_chat_contract import serving_approved, validate_admission
 
 SHARED_NEMO_MODEL = "nemotron-3.5-bolt:74b-a9b"
 
@@ -29,6 +30,7 @@ class ChatRuntime:
         self.lock = asyncio.Lock()
         with self.db() as con:
             con.execute("CREATE TABLE IF NOT EXISTS chat_bindings (owner TEXT PRIMARY KEY, model TEXT, instance TEXT, chat TEXT)")
+            con.execute("CREATE TABLE IF NOT EXISTS chat_intents (owner TEXT PRIMARY KEY, instance TEXT, chat TEXT)")
 
     def offers(self):
         choices = {pid: spec for pid, spec in self.profiles().items()
@@ -79,34 +81,64 @@ class ChatRuntime:
             with self.db() as con:
                 binding = con.execute('SELECT instance, chat FROM chat_bindings WHERE owner=?', (owner,)).fetchone()
                 claimed = con.execute('SELECT 1 FROM chat_bindings WHERE instance=? AND chat=?', (instance, 'main')).fetchone()
+                pending = con.execute('SELECT chat FROM chat_intents WHERE owner=? AND instance=?',
+                                      (owner, instance)).fetchone()
             chat = binding[1] if binding and binding[0] == instance and binding[1] in chats else None
-            if chat is None:
-                if 'main' in chats and chats['main'].get('used_tokens') == 0 and not claimed:
+            existing = chat is not None
+            if not existing:
+                if pending and pending[0] in chats:
+                    # A prior process lost the attach reply. Reuse only our persisted nonce.
+                    chat = pending[0]
+                elif 'main' in chats and chats['main'].get('used_tokens') == 0 and not claimed and not pending:
                     chat = 'main'
                 else:
-                    import hashlib
-                    chat = 'dash-' + hashlib.sha256(owner.encode()).hexdigest()[:24]
+                    chat = pending[0] if pending else 'dash-' + uuid.uuid4().hex[:24]
                     await self.manager._require_control()
+                    with self.db() as con:
+                        con.execute('INSERT OR REPLACE INTO chat_intents VALUES (?,?,?)',
+                                    (owner, instance, chat))
+                    options = {'expected_instance': instance}
+                    if context_tokens is not None:
+                        options['context_tokens'] = max(16384, context_tokens)
                     try:
-                        await self.manager.rig.shared_kv('attach', model=spec['model'], chat_id=chat)
+                        await self.manager.rig.shared_kv('attach', model=spec['model'], chat_id=chat, **options)
                     except RigUnavailable as exc:
                         if any(reason in str(exc) for reason in ('no eligible free GPU', 'no free GPU', 'no admissible placement')):
-                            raise ManagerError(409, 'No safe placement is available for another chat; existing chats can continue') from exc
+                            with self.db() as con:
+                                con.execute('DELETE FROM chat_intents WHERE owner=? AND chat=?', (owner, chat))
+                            raise ManagerError(409, 'No safe placement is available for another chat. Existing chats can continue') from exc
                         raise
                     service = (await self.manager.rig.status()).get('shared_kv_service') or {}
-                    if service.get('instance_id') != instance:
+                    if (service.get('instance_id') != instance or service.get('model') != spec['model']
+                            or service.get('status') != 'ready'):
                         raise ManagerError(409, 'Shared service changed during admission')
                     chats = {c['chat_id']: c for c in service.get('chats', [])}
-                with self.db() as con:
-                    con.execute('INSERT OR REPLACE INTO chat_bindings VALUES (?,?,?,?)', (owner, spec['model'], instance, chat))
             row = chats.get(chat)
             if not row:
                 raise ManagerError(502, 'Shared context missing after admission')
+            if chat != 'main':
+                try:
+                    validate_admission(dict(row, service_instance_id=instance),
+                                       expected_instance=instance, parent_gpu=0)
+                except ValueError as exc:
+                    raise ManagerError(502, f'Invalid shared chat receipt: {exc}') from exc
             if context_tokens is not None and int(row.get('context_cap') or 0) < context_tokens:
+                if not existing and chat != 'main':
+                    await self.manager._require_control()
+                    await self.manager.rig.shared_kv(
+                        'detach', model=spec['model'], chat_id=chat, expected_instance=instance,
+                        expected_reservation=row['reservation']['reservation_id'])
+                    with self.db() as con:
+                        con.execute('DELETE FROM chat_intents WHERE owner=? AND chat=?', (owner, chat))
                 raise ManagerError(422, 'shared chat cannot satisfy the admitted job context',
                                    context_capacity_exhausted=True,
                                    requested_context_tokens=context_tokens,
                                    available_context_tokens=row.get('context_cap'))
+            if not existing:
+                with self.db() as con:
+                    con.execute('INSERT OR REPLACE INTO chat_bindings VALUES (?,?,?,?)',
+                                (owner, spec['model'], instance, chat))
+                    con.execute('DELETE FROM chat_intents WHERE owner=?', (owner,))
             return {'profile': profile, 'state': 'ready', 'context_length': row.get('context_cap'),
                     'gpu_ids': [row['gpu']], 'route': spec['prefix'] + chat, 'chat_id': chat,
                     'instance_id': instance, 'used_tokens': row.get('used_tokens', 0),
@@ -144,7 +176,8 @@ class ChatRuntime:
             await self.manager._require_control()
             return await self.manager.rig.shared_kv(
                 'reset', model=model, chat_id=expected_chat,
-                expected_used_tokens=used)
+                expected_used_tokens=used, expected_instance=expected_instance,
+                expected_reservation=(row.get('reservation') or {}).get('reservation_id'))
 
     async def release(self, owner, expected_instance=None, expected_chat=None, park=False):
         if park and (not isinstance(expected_instance, str) or not expected_instance or
@@ -153,19 +186,34 @@ class ChatRuntime:
         async with self.lock:
             with self.db() as con:
                 row = con.execute('SELECT model, instance, chat FROM chat_bindings WHERE owner=?', (owner,)).fetchone()
+                if not row:
+                    intent = con.execute('SELECT instance, chat FROM chat_intents WHERE owner=?', (owner,)).fetchone()
             if not row:
-                return {'state': 'cold'}
+                if not intent:
+                    return {'state': 'cold'}
+                service = (await self.manager.rig.status()).get('shared_kv_service') or {}
+                if service.get('instance_id') == intent[0]:
+                    row = (service['model'], *intent)
+                else:
+                    return {'state': 'cold'}
             model, instance, chat = row
             if expected_instance is not None and chat == 'main':
                 raise ManagerError(409, 'The main chat is pinned; park an attached chat instead')
             if expected_instance is not None and (instance != expected_instance or chat != expected_chat):
                 raise ManagerError(409, 'Chat placement changed; refresh before releasing')
             service = (await self.manager.rig.status()).get('shared_kv_service') or {}
+            if chat != 'main' and (not service or service.get('status') not in ('ready', 'absent')):
+                raise ManagerError(503, 'Cannot confirm shared service state. Retry release.')
             if chat != 'main' and service.get('instance_id') == instance and service.get('model') == model:
                 await self.manager._require_control()
-                await self.manager.rig.shared_kv('detach', model=model, chat_id=chat)
+                live = next((r for r in service.get('chats', []) if r.get('chat_id') == chat), None)
+                if live:
+                    await self.manager.rig.shared_kv(
+                        'detach', model=model, chat_id=chat, expected_instance=instance,
+                        expected_reservation=(live.get('reservation') or {}).get('reservation_id'))
             with self.db() as con:
                 con.execute('DELETE FROM chat_bindings WHERE owner=?', (owner,))
+                con.execute('DELETE FROM chat_intents WHERE owner=?', (owner,))
             return {'state': 'cold'}
 
     async def reset(self, target, expected, *, unload=False, expected_instance=None):
@@ -180,7 +228,7 @@ class ChatRuntime:
                     if not expected_instance or expected_instance != service.get('instance_id'):
                         raise ManagerError(409, 'Shared model instance changed; refresh before unloading')
                     await self.manager._require_control()
-                    await self.manager.rig.shared_kv('stop', model=service['model'])
+                    await self.manager.rig.shared_kv('stop', model=service['model'], expected_instance=service['instance_id'])
                 else:
                     await self.manager.unload_profile(target)
                 return {'unloaded': target, 'remaining': [p for p in loaded if p != target]}
@@ -191,7 +239,7 @@ class ChatRuntime:
                 return {'reset': [], 'target': target}
             if shared:
                 await self.manager._require_control()
-                await self.manager.rig.shared_kv('stop', model=service['model'])
+                await self.manager.rig.shared_kv('stop', model=service['model'], expected_instance=service['instance_id'])
             for pid in profiles:
                 await self.manager.unload_profile(pid)
             return {'reset': loaded, 'target': target}

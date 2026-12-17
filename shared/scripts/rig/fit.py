@@ -688,7 +688,9 @@ def choose_chat(s: Shape, free_cards: list[dict[str, Any]], **kw: Any) -> dict[s
         p = plan(s, [primary, *others[:n]], **kw)
         if p["fits"]:
             return p
-    return choose(s, free_cards, **kw)
+    # Evidence is applied to the feasible baseline by model_fit.preview.
+    # Approximate historical throughput must not override validated comparisons.
+    return choose_smallest(s, free_cards, **kw)
 
 
 def suggest(s: Shape, free_cards: list[dict[str, Any]], **kw: Any) -> list[str]:

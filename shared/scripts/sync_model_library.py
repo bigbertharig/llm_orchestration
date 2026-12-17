@@ -146,6 +146,8 @@ def report(snapshot: dict, catalog: dict, access: dict, tuning: dict) -> dict:
         "subagents": changes(old.get("subagent_catalog", {}).get("candidates", {}),
                              snapshot["subagent_catalog"]["candidates"]),
         "catalog_changed": old_catalog != catalog or CATALOG.read_text(encoding="utf-8") != rendered(catalog),
+        "placement_evidence_changed": (old.get("registry", {}).get("placement_evidence", [])
+                                       != snapshot["registry"].get("placement_evidence", [])),
         "interactive_models_changed": old_access != access,
         "tuning_profiles_changed": old_tuning != tuning,
         "runtime_image_changed": old.get("registry", {}).get("runtime_image") != snapshot["registry"].get("runtime_image"),

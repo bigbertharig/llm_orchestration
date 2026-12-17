@@ -7,6 +7,7 @@ from typing import Any
 
 import fit
 import accelerator_policy
+import measured_placement
 
 
 PROFILE_BY_USE = {"benchmark": "default", "chat": "interactive", "worker": "orchestration"}
@@ -186,6 +187,11 @@ def preview(request: dict, *, library: Any, cards: list[dict], free: list[dict],
                       fit.choose_chat(shape, free, **kw) if fastest else
                       fit.choose_smallest(shape, free, **kw))
             result = result or fit.plan(shape, fit.choose_cards(free, len(free)), **kw)
+        if (chosen is None and request.get("use") == "chat"
+                and policy == "fastest_fit" and mode != "min"):
+            result = measured_placement.select(
+                result, request=request, registry=snapshot["registry"], resolved=r,
+                cards=cards, free=free, shape=shape, plan_args=kw)
         if not result.get("fits") and request.get("use") == "chat" and chosen is None and ctx is not None:
             if host_available is not None:
                 ordering = (lambda g: (-g["total_mb"], g["index"])) if policy == "fastest_fit" else (
@@ -213,11 +219,11 @@ def preview(request: dict, *, library: Any, cards: list[dict], free: list[dict],
             result["reason"] = result.get("reason", "").replace(
                 "limited by trained context", "limited by tested context limit")
         if chosen is None:
-            result["chosen_by"] = ("policy: fastest fit at largest available context"
+            result["chosen_by"] = ("rig: measured response speed" if result.get("performance_basis") else
+                                   "policy: fastest fit at largest available context"
                                    if mode == "max" and policy == "fastest_fit" else
                                    "policy: largest context across free cards" if mode == "max" else
                                    "policy: fewest free cards at profile minimum" if mode == "min" else
-                                   "rig: measured response speed" if result.get("performance_basis") else
                                    "policy: fastest available fit" if policy == "fastest_fit" else
                                    "policy: smallest available fit")
     selected_cards = [card for device_id in result.get("gpus", []) for card in cards

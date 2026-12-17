@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -332,6 +333,30 @@ def test_a_published_profile_without_cards_is_placed_by_the_fit_under_its_own_id
     assert item["args"]["profile"] == "chat-small" and item["args"]["spec"]["ctx_size"] >= 8192
     (lease,) = menv["leases"]()
     assert lease["controller"] == "interactive" and lease["gpu_ids"] == item["args"]["gpus"]
+
+
+def test_explicit_chat_capacity_does_not_also_request_maximum(menv, monkeypatch):
+    manager = menv["app"].state.manager
+    load = AsyncMock()
+    fit_request = AsyncMock(return_value={"gpus": [0]})
+    monkeypatch.setattr(manager, "_load_planned", load)
+    monkeypatch.setattr(manager, "fit_model", fit_request)
+    menv["client"].portal.call(
+        manager.load_profile, "small", {"model": "s:7b", "use": "chat"}, None, None, 8192)
+    assert fit_request.await_args.kwargs["context_mode"] == "working"
+    assert fit_request.await_args.kwargs["ctx"] == 8192
+    load.assert_awaited_once()
+
+
+def test_runtime_override_suppresses_profile_comparison(menv, registry, monkeypatch):
+    record = menv["app"].state.manager.record
+    preview = AsyncMock(wraps=record.model_fit)
+    monkeypatch.setattr(record, "model_fit", preview)
+    response = menv["client"].post("/v1/manager/models/load", json={
+        "model": "small:9b", "use": "chat", "extra_args": ["--parallel=2"]})
+    assert response.status_code == 200, response.text
+    assert preview.await_count > 0
+    assert all(call.args[0]["runtime_override"] for call in preview.await_args_list)
 
 
 def test_parallel_override_matches_load_receipt_and_spec(menv, registry):

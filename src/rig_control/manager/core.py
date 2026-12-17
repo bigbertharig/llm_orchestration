@@ -804,7 +804,7 @@ class Manager:
         fit_kw = {"profile": profile.get("registry_profile"), "ctx": context_tokens, "gpu_ids": gpu_ids,
                   "ctx_min": (context_tokens if context_tokens is not None
                               else int(profile.get("ctx_size") or fit.CTX_MIN_DEFAULT)),
-                  "context_mode": "max" if use == "chat" else "working"}
+                  "context_mode": "max" if use == "chat" and context_tokens is None else "working"}
         plan_ = await self.fit_model(profile["model"], claim=claim, use=use,
                                      requester=profile_id, **fit_kw)
         await self._load_planned(profile["model"], plan_, extra_args=None, claim=claim, use=use,
@@ -860,6 +860,7 @@ class Manager:
                         margin_mb: int = fit.MARGIN_MB_DEFAULT, requester: str = "",
                         batch_size: int | None = None, context_mode: str = "working",
                         engine: str = "auto", placement_policy: str | None = None,
+                        runtime_override: bool = False,
                         reserve_agent_slots: int | None = None,
                         agent_min_capacity_mb: int | None = None) -> dict:
         """Request a rig-owned fit preview; no hardware state changes in this call."""
@@ -872,7 +873,7 @@ class Manager:
             model, use, cards=cards, gpu_ids=gpu_ids, ctx=ctx, ctx_min=ctx_min,
             profile=profile, claim=claim, margin_mb=margin_mb, batch_size=batch_size,
             context_mode=context_mode, engine=engine, placement_policy=placement_policy,
-            reserve_agent_slots=reserve_agent_slots,
+            runtime_override=runtime_override, reserve_agent_slots=reserve_agent_slots,
             agent_min_capacity_mb=agent_min_capacity_mb)
         if cards or gpu_ids or claim:
             return result
@@ -886,7 +887,7 @@ class Manager:
             model, use, assume_idle=True, ctx=ctx, ctx_min=ctx_min, profile=profile,
             margin_mb=margin_mb, batch_size=batch_size, context_mode=context_mode,
             engine=engine, placement_policy=placement_policy,
-            reserve_agent_slots=reserve_agent_slots,
+            runtime_override=runtime_override, reserve_agent_slots=reserve_agent_slots,
             agent_min_capacity_mb=agent_min_capacity_mb)
         size = {g["index"]: int(g["total_mb"]) for g in obs.get("gpus", [])}
         natural = {size[g] for g in idle.get("gpus", []) if g in size}
@@ -902,7 +903,7 @@ class Manager:
                 model, use, exclude_gpu_ids=excluded, ctx=ctx, ctx_min=ctx_min, profile=profile,
                 margin_mb=margin_mb, batch_size=batch_size, context_mode=context_mode,
                 engine=engine, placement_policy=placement_policy,
-                reserve_agent_slots=reserve_agent_slots,
+                runtime_override=runtime_override, reserve_agent_slots=reserve_agent_slots,
                 agent_min_capacity_mb=agent_min_capacity_mb)
             alternative["chosen_by"] = f"rig: alternative fit keeping {why}"
             return alternative
@@ -1021,6 +1022,9 @@ class Manager:
         owner unloads it and stops its waits, and so placement does not keep cards free from the owner's own
         demand."""
         await self._require_control()
+        if extra_args:
+            # Published comparisons cover only the exact resolved profile.
+            fit_kw = {**fit_kw, "runtime_override": True}
         gpu_ids = sorted({int(g) for g in fit_kw.get("gpu_ids") or []})
         if not gpu_ids and not fit_kw.get("cards") and wait_s != 0:
             try:

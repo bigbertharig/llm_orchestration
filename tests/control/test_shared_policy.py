@@ -34,7 +34,7 @@ class SharedRig:
                 "chats": [dict(row) for row in self.chats]} if self.ready else None)}
 
     async def shared_kv(self, action, *, model=None, chat_id=None, message=None, max_tokens=None,
-                        context_tokens=None):
+                        context_tokens=None, expected_instance=None, expected_reservation=None):
         self.calls.append((action, chat_id, message, max_tokens))
         if action == "start":
             self.ready = True
@@ -76,7 +76,7 @@ def test_manager_spawns_child_of_loaded_nemo_and_releases_it(monkeypatch):
                                         "free_gpu_ids": [1] if len(self.chats) == 1 else []}}}
 
         async def shared_kv(self, action, *, model=None, chat_id=None, message=None, max_tokens=None,
-                            context_tokens=None):
+                            context_tokens=None, expected_instance=None, expected_reservation=None):
             assert model == "nemotron-3.5-bolt:74b-a9b"
             result = await super().shared_kv(action, chat_id=chat_id, message=message,
                                              max_tokens=max_tokens, context_tokens=context_tokens)
@@ -551,3 +551,39 @@ def test_shared_siblings_reuse_capacity_without_model_fallback(monkeypatch, pare
         release(b)
         release(c)
         assert [row["chat_id"] for row in rig.chats] == ["main"]
+
+
+@pytest.mark.parametrize("state,slots,loaded,expected", [
+    ({}, None, True, None),
+    ({}, 0, True, 0),
+    ({}, 3, True, 3),
+    ({}, False, True, None),
+    ({"guard": {"loads_admitted": False}}, 3, True, None),
+    ({"gpu_scan": {"ok": False}}, 3, True, None),
+    ({"from_copy": True}, 3, False, None),
+    ({"rig": {"reachable": False}}, 3, False, None),
+])
+def test_capacity_requires_a_live_slot_observation(monkeypatch, state, slots, loaded, expected):
+    class Rig(SharedRig):
+        async def status(self):
+            result = await super().status()
+            capacity = {"status": "observed", "context_capacity": 32768,
+                        "free_gpu_count": 1, "free_gpu_ids": [1]}
+            if slots is not None:
+                capacity["available_chat_slots"] = slots
+            result["shared_kv_service"]["worker_capacity"] = capacity
+            return {**result, **state}
+
+    class Manager:
+        rig = Rig()
+
+    monkeypatch.setattr("rig_control.manager.routes.models.catalog", lambda: {
+        "subagent_catalog": {"schema_version": 1, "candidates": {
+            "qwen35_shared_1060": {"provider": "rig_shared_chat",
+                "model": "qwen3.6:35b-a3b-xl", "agent_types": ["coding"]}}}})
+    app = FastAPI()
+    app.include_router(manager_router(Manager(), lambda: {}, "gpu-rig"))
+    with TestClient(app) as client:
+        row = client.get("/v1/manager/local-agent-capabilities").json()["candidates"][0]
+        assert row["loaded"] == loaded
+        assert row["available_worker_slots"] == expected

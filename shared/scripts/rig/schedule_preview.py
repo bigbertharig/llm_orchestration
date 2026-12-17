@@ -81,6 +81,8 @@ def _candidate(fit: dict[str, Any], *, currently_available: bool,
         "load_estimate_basis": basis,
         "load_estimate_samples": samples,
         "chosen_by": fit.get("chosen_by"),
+        **{key: fit[key] for key in ("placement_decision", "performance_basis",
+                                      "estimated_response_seconds") if key in fit},
     }
 
 
@@ -164,6 +166,10 @@ def build_preview(request: dict[str, Any], *, library: Any, cards: list[dict[str
                     continue
                 gpu_ids = sorted(fit.get("gpus") or [])
                 key = (tuple(gpu_ids), fit.get("ctx"), fit.get("placement"), fit.get("backend"))
+                # A pinned-GPU probe bypasses placement policy. Preserve the
+                # original decision and evidence for the automatic choice.
+                if key == preferred_key:
+                    continue
                 alternatives[key] = _candidate(
                     {**fit, "model": options["model"]},
                     currently_available=(bool(loads_admitted) and live_mode_compatible and

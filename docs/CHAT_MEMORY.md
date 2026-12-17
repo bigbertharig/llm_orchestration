@@ -123,3 +123,60 @@ one advanced save. Measure both before recommending a switching policy.
 Keep live selection unchanged. A deployment needs an authenticated session,
 measured host and device headroom, controller admission, failure rollback
 and replay after restart. Validate on another inventory before reuse.
+
+## December 17 production behavior
+
+Treat the rig as a false unified memory pool. Share one resident model
+across independent chats where the runtime supports it. Account for
+weights, runtime buffers, KV and context reservations on their physical
+devices. A free GPU count cannot establish the number of available chats.
+Host memory and other GPUs have different transfer and execution costs.
+
+### How a measurement reaches a chat
+
+1. In Benchmarking, record a managed comparison, review its output and
+   cleanup checks, then pin the receipt in placement_evidence.json.
+   Run scripts/active/export_model_library.py check after export.
+2. In Orchestration, review shared/scripts/sync_model_library.py what-new,
+   sync the approved library and run its check command on controller and
+   rig. Check that both generated catalogs are current.
+3. Automatic interactive fit first calculates a feasible control. The
+   selector in shared/scripts/rig/measured_placement.py rechecks the
+   ordered devices, split and fit against free resources. It matches
+   hardware generation, stable identities, profile fingerprint, model
+   filename, runtime image, context, parallelism and microbatch.
+   Preserve explicit selections and runtime overrides.
+4. Inspect placement_decision in the estimate or schedule preview.
+   measured_interactive identifies the control and comparison. fit_policy
+   records why a comparison was withheld. Require a matched control,
+   equal trial counts, quality, parity, cleanup and disjoint timing ranges.
+   To withdraw a result, remove the approval and regenerate and sync the
+   library. Never edit generated catalogs to force a winner.
+
+The first qualified case is Qwen2.5-Coder 7B Q4_K_M, interactive, 16K,
+one slot and microbatch 64. Five short warm requests per layout support
+a 3090 Ti preference over the 1070 for this configuration. The reported
+latency describes the probe. Request complexity is not matched at runtime.
+There is no inference here about sustained coding throughput, a different
+model, split weights, KV relocation or CPU table placement.
+
+### How a worker gets capacity
+
+Gateway defers cold shared allocation until demand is known. Include
+history, tool overhead and output allowance when sizing the request.
+The control service records attach intent before calling the rig. On a
+retry it can reconcile a lost reply using the same chat ID. It validates
+the returned reservation and capacity before committing a new binding.
+An existing undersized chat keeps its state. Handle capacity failure by
+compacting or requesting another worker. Check instance and reservation
+identity on lifecycle operations. Never reset a sibling to make room.
+
+The live Qwen3.6 test replaced a 16K worker with a 32K worker while a 64K
+sibling retained its 21 occupied tokens. Qwen4 passed four simultaneous
+fixed slots with 8K filler and two reuse checks. Keep dynamic Qwen4
+attachment experimental pending cross-device parity. Active host contexts
+were 3.90–4.00 times slower on the two tested depths. Keep parked-state
+restore decisions separate from active decode.
+
+See Benchmarking results/runtime_experiments/interactive_placement_20261217
+and context_tiers_20261217 for raw measurements and acceptance checks.

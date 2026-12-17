@@ -1,6 +1,6 @@
 {
   "schema": "orchestration-model-library/2",
-  "source_sha256": "e826db9265785029f133a875aa94aa42418d6784cffcdd6323d191ab37100c06",
+  "source_sha256": "64f0c10b7e5707ab354b3562e964e6575e8c768dc156d8b24841db081c3b24c9",
   "registry": {
     "schema": "model-registry/1",
     "updated": "2026-12-15",
@@ -4614,7 +4614,69 @@
           ]
         }
       }
-    }
+    },
+    "placement_evidence": [
+      {
+        "model": "qwen2.5-coder:7b",
+        "profile": "interactive",
+        "gguf": "Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+        "profile_sha256": "76568d799511c8f56d797977cda8d10eab0cf93768bddef4dd7455af18d71c6b",
+        "runtime_image": "llama-runtime:b12977",
+        "inventory_generation": "sha256:e7a23bf08cf34ae8a7da837b6799c48b9a8ed167a0b7dda319643f0fae384d70",
+        "workload": "interactive",
+        "comparison_id": "coder7b-1217-warm",
+        "ctx": 16384,
+        "ubatch": 64,
+        "parallel": 1,
+        "schema": "placement-evidence/1",
+        "status": "validated",
+        "backend": "cuda",
+        "device_uids": [
+          "sha256:78e6c4188c39f4797fddd1febe4e0a8165c920520b1770585ac97d9aadf19e84"
+        ],
+        "tensor_split": null,
+        "samples": 5,
+        "median_ms": 31.824,
+        "best_ms": 31.674,
+        "worst_ms": 44.856,
+        "quality": true,
+        "parity": true,
+        "cleanup": true,
+        "evidence": "results/runtime_experiments/interactive_placement_20261217/README.md",
+        "source_receipt": "results/runtime_experiments/interactive_placement_20261217/placement.json",
+        "source_receipt_sha256": "586830d4261319ecf888ac1f823e0a5c8131843af4fd5c72174e949999d582d0"
+      },
+      {
+        "model": "qwen2.5-coder:7b",
+        "profile": "interactive",
+        "gguf": "Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+        "profile_sha256": "76568d799511c8f56d797977cda8d10eab0cf93768bddef4dd7455af18d71c6b",
+        "runtime_image": "llama-runtime:b12977",
+        "inventory_generation": "sha256:e7a23bf08cf34ae8a7da837b6799c48b9a8ed167a0b7dda319643f0fae384d70",
+        "workload": "interactive",
+        "comparison_id": "coder7b-1217-warm",
+        "ctx": 16384,
+        "ubatch": 64,
+        "parallel": 1,
+        "schema": "placement-evidence/1",
+        "status": "validated",
+        "backend": "cuda",
+        "device_uids": [
+          "sha256:c301da936b60f50b4a2d9d53dc164c0660b858a9eb420874cee2523845441ab6"
+        ],
+        "tensor_split": null,
+        "samples": 5,
+        "median_ms": 160.672,
+        "best_ms": 149.428,
+        "worst_ms": 213.153,
+        "quality": true,
+        "parity": true,
+        "cleanup": true,
+        "evidence": "results/runtime_experiments/interactive_placement_20261217/README.md",
+        "source_receipt": "results/runtime_experiments/interactive_placement_20261217/placement.json",
+        "source_receipt_sha256": "586830d4261319ecf888ac1f823e0a5c8131843af4fd5c72174e949999d582d0"
+      }
+    ]
   },
   "roles": {
     "brain": {
@@ -7004,5 +7066,5 @@
       "_resolved_from": "Ripple-65B-Preview-Q4_K_M.gguf"
     }
   },
-  "imported_at": "2026-12-15T19:02:01+00:00"
+  "imported_at": "2026-12-17T09:16:33+00:00"
 }
