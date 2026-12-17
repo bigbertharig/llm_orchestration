@@ -189,6 +189,30 @@ def healthy(port):
         return False
 
 
+def validate_binding(st, chat_id, reservation, row):
+    """Only accept the allocation requested by this service generation."""
+    expected = reservation.get("placement", {}).get("runtime_gpu")
+    if (not isinstance(row, dict) or row.get("chat_id") != chat_id
+            or reservation.get("service_instance_id") != st.get("instance_id")
+            or type(expected) is not int or row.get("gpu") != expected
+            or row.get("context_cap") != reservation.get("context_capacity")):
+        raise RuntimeError("shared chat binding differs from pending allocation")
+
+
+def dispatch_attach(st):
+    """An exception after dispatch leaves the durable operation for reconciliation."""
+    op = st["pending_operation"]
+    reservation = op["reservation"]
+    chat_id = op["chat_id"]
+    code, value = request(st["port"], "/chats", "POST", {
+        "chat_id": chat_id, "gpu": reservation["placement"]["runtime_gpu"],
+        "context_cap": reservation["context_capacity"]}, timeout=120)
+    if code != 201:
+        raise RuntimeError(f"attach failed ({code}): {value}")
+    validate_binding(st, chat_id, reservation, value)
+    return value
+
+
 def recover_pending_operation(st: dict) -> dict:
     """Finish or roll back a durable attach/detach transaction.
 
@@ -205,8 +229,18 @@ def recover_pending_operation(st: dict) -> dict:
     code, value = request(st["port"], "/chats")
     if code != 200:
         raise RuntimeError(f"could not recover pending operation ({code}): {value}")
-    live = {row.get("chat_id"): row for row in value.get("chats", [])
-            if isinstance(row, dict)}
+    rows = value.get("chats") if isinstance(value, dict) else None
+    if not isinstance(rows, list) or any(not isinstance(row, dict)
+            or not isinstance(row.get("chat_id"), str) for row in rows):
+        raise RuntimeError("unverified chat inventory during recovery")
+    live = {row["chat_id"]: row for row in rows}
+    if len(live) != len(rows):
+        raise RuntimeError("duplicate chat identity during recovery")
+    reservation = operation["reservation"]
+    if reservation.get("service_instance_id") != st.get("instance_id"):
+        raise RuntimeError("pending operation belongs to a different service")
+    if chat_id in live and "placement" in reservation:
+        validate_binding(st, chat_id, reservation, live[chat_id])
     claim_name = operation.get("claim")
     claim_key = operation.get("claim_key", chat_id)
     claim_created = operation.get("claim_created", True)
@@ -290,7 +324,11 @@ def launch_renewer(instance_id: str):
 
 def claim_names(st: dict) -> set[str]:
     """Return unique live claims; pooled worker claims may have several chats."""
-    return {name for name in st.get("claims", {}).values() if isinstance(name, str)}
+    names = {name for name in st.get("claims", {}).values() if isinstance(name, str)}
+    pending = st.get("pending_operation") or {}
+    if pending.get("claim_created") and isinstance(pending.get("claim"), str):
+        names.add(pending["claim"])
+    return names
 
 
 def runtime_gpu_ordinals() -> dict[int, int]:
@@ -405,7 +443,7 @@ def capacity_report(model_id: str, default_context: int, chats: list[dict],
                        // shared_parent_mib)
     target_slots = sum(max(0, observed_free_mib(card) - worker_reserve)
                        // estimated_worker_mib(model_id, default_context)
-                       for card in inventory)
+                       for card in available)
     available_slots = min(parent_slots, target_slots, max(0, limit - len(workers)))
     return {"status": "observed", "context_capacity": default_context,
             "free_gpu_ids": [card["gpu"] for card in available],
@@ -480,7 +518,7 @@ def main():
         raise SystemExit(0 if code == 200 else 1)
     with locked():
         st = state()
-        if st and container_running() and healthy(st["port"]):
+        if args.action != "stop" and st and container_running() and healthy(st["port"]):
             st = recover_pending_operation(st)
         if args.action == "status":
             if not st: print(json.dumps({"status": "absent"})); return
@@ -611,6 +649,8 @@ def main():
             if not st: p.error("no managed shared-weight service")
             if args.model and st["model"] != args.model: p.error(f"active shared service uses {st['model']}")
             run(["docker", "stop", CONTAINER], check=False)
+            if container_running():
+                raise RuntimeError("shared service still running, retaining claims")
             for name in claim_names(st): release(name)
             STATE.unlink(missing_ok=True)
             print(json.dumps({"status": "stopped"})); return
@@ -627,6 +667,8 @@ def main():
                 p.error(f"--context-cap must be {MIN_CONTEXT_CAP}..{MAX_CONTEXT_CAP}")
             code, value = request(st["port"], "/chats")
             if code != 200: raise RuntimeError(value)
+            if any(row.get("chat_id") == args.chat_id for row in value["chats"]):
+                p.error("chat ID already present on the server")
             inventory = worker_cards(st["model"])
             eligible = {card["gpu"] for card in inventory}
             if args.gpu is not None and args.gpu not in eligible:
@@ -673,16 +715,12 @@ def main():
                     claim(name, selected, f"{st['model']} {spec['kv']} KV pool; "
                           f"context {context_cap}; reservation {reservation_mib} MiB; "
                           f"parent {st['claims']['main']}", st["model"])
-                code, value = request(st["port"], "/chats", "POST", {
-                    "chat_id": args.chat_id, "gpu": runtime_gpu,
-                    "context_cap": context_cap}, timeout=120)
-                if code != 201: raise RuntimeError(f"attach failed ({code}): {value}")
             except Exception:
-                if claim_created:
-                    release(name)
+                # No runtime request was made. Never remove a competing claim.
                 st.pop("pending_operation", None)
                 save(st)
                 raise
+            value = dispatch_attach(st)
             if claim_created:
                 st["claims"][claim_key] = name
             st.setdefault("reservations", {})[args.chat_id] = reservation

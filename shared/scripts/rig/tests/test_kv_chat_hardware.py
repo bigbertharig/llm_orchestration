@@ -125,6 +125,15 @@ class ReservationTests(unittest.TestCase):
                                        {**cards[1], "attached_chats": 1, "free_mib": 1144},
                                        {**cards[0], "attached_chats": 1, "free_mib": 6134}])
 
+    def test_foreign_claim_cannot_supply_reported_slots(self):
+        cards = [{"gpu": 1, "runtime_gpu": 1, "total_mib": 6144, "used_mib": 10}]
+        with patch.object(kv_chat_control, "parent_gpu_free_mib", return_value=4096):
+            report = kv_chat_control.capacity_report(
+                kv_chat_control.MODEL_ID, 16384, [], cards,
+                [{"name": "other", "gpu_ids": [1]}], {})
+        self.assertEqual(report["available_chat_slots"], 0)
+        self.assertEqual(report["free_gpu_ids"], [])
+
     def test_nemo_capacity_uses_measured_context_plus_safety_reserve(self):
         cards = [{"gpu": 5, "runtime_gpu": 5, "total_mib": 6144,
                   "used_mib": 3834}]
@@ -220,6 +229,43 @@ class ClaimLifecycleTests(unittest.TestCase):
                 self.assertFalse(kv_chat_control.renew_claims_once("current"))
             release.assert_called_once_with("main")
             self.assertFalse(path.exists())
+
+    def test_timeout_recovers_verified_binding_only(self):
+        receipt = {"service_instance_id": "s", "context_capacity": 16384,
+                   "placement": {"runtime_gpu": 3, "gpus": [4]}}
+        op = {"action": "attach", "chat_id": "new", "claim_created": True,
+              "claim": "pooled", "claim_key": "worker-gpu-4", "reservation": receipt}
+        st = {"port": 123, "instance_id": "s", "pending_operation": op, "claims": {}}
+        live = {"chat_id": "new", "context_cap": 16384, "gpu": 3}
+        with patch.object(kv_chat_control, "release") as release, patch.object(
+                kv_chat_control, "save"), patch.object(kv_chat_control, "request") as request:
+            request.side_effect = TimeoutError()
+            with self.assertRaises(TimeoutError):
+                kv_chat_control.dispatch_attach(st)
+            self.assertIn("pooled", kv_chat_control.claim_names(st))
+            request.side_effect = None
+            for bad in ({}, {"chats": [live, live]}, {"chats": [dict(live, gpu=4)]},
+                        {"chats": [dict(live, context_cap=32768)]}):
+                request.return_value = (200, bad)
+                with self.assertRaises(RuntimeError):
+                    kv_chat_control.recover_pending_operation(st)
+                self.assertIn("pending_operation", st)
+            request.return_value = (200, {"chats": [live]})
+            kv_chat_control.recover_pending_operation(st)
+            release.assert_not_called()
+            self.assertEqual(st["reservations"]["new"], receipt)
+            self.assertEqual(st["claims"]["worker-gpu-4"], "pooled")
+            self.assertNotIn("pending_operation", st)
+
+    def test_pending_detach_cannot_delete_a_new_instance(self):
+        op = {"action": "detach", "chat_id": "child",
+              "reservation": {"service_instance_id": "old"}}
+        st = {"port": 123, "pending_operation": op, "instance_id": "new"}
+        with patch.object(kv_chat_control, "request", return_value=(
+                200, {"chats": [{"chat_id": "child"}]})) as request:
+            with self.assertRaises(RuntimeError):
+                kv_chat_control.recover_pending_operation(st)
+            request.assert_called_once_with(123, "/chats")
 
     def test_recovery_commits_an_attach_that_reached_the_server(self):
         reservation = {"reservation_id": "r1", "context_capacity": 32768}
