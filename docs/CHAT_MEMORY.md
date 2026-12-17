@@ -180,3 +180,44 @@ restore decisions separate from active decode.
 
 See Benchmarking results/runtime_experiments/interactive_placement_20261217
 and context_tiers_20261217 for raw measurements and acceptance checks.
+
+## Production review and recovery, December 17
+
+The reviewed placement rows and three admission profiles now have
+independent SHA-256 pins in shared/scripts/rig/reviewed_evidence.py.
+Benchmarking checks the raw receipt. Orchestration checks the projected
+values at import and again at point of use. These pins detect changes
+to reviewed data. They assume a trusted code checkout and do not
+authenticate the machine, model bytes or the container behind a tag.
+
+- For a new approval, review the source receipt, matched conditions,
+  outputs and teardown in Benchmarking. Compare the projected rows in
+  the export with the receipt. Review the canonical digest from
+  reviewed_evidence.digest in a separate Orchestration change. Never
+  regenerate the approval automatically at boot. Both hosts need the
+  same reviewed code and snapshot. An empty placement list is allowed.
+- An unapproved import fails. Boot may retain a verified local snapshot.
+  At fit time an altered ranking falls back to the ordinary fit policy.
+  A missing or changed shared allocation profile admits zero new workers
+  for the affected layout. Existing allocations can still be released.
+- The NVIDIA fit budget uses the smaller of driver free and total minus
+  used memory. Simulating an idle device retains driver reservations.
+  GPU allocation estimates round context buffers up to 256 tokens and
+  keep the requested logical size. Explicitly changing the size cannot
+  select a measurement for the previous smaller context.
+- Require llama-server /props to confirm slot count and context before
+  advertising a ready managed server. Limit a chat to the smaller of the
+  reported slot capacity and the total divided by parallelism. Four slots
+  sharing 65,536 tokens can each offer at most 16,384. An unverified
+  count or size blocks admission. Distinguish allocated capacity from
+  depth at which recall has actually been tested.
+- Bind each dynamic worker to its service instance, chat ID and reservation
+  ID. Keep the intent across timeouts. If release cannot confirm a matching
+  receipt or authoritative absence, retain ownership for reconciliation.
+  A reused ID never authorizes resetting a replacement worker. An older
+  worker binding without a stored reservation requires a fresh service
+  instance after draining its users.
+
+The December 6–17 review in Benchmarking MODEL_LIBRARY_CONTRACT.md
+explains which comparisons qualify. No new performance measurements
+were used to set these limits.

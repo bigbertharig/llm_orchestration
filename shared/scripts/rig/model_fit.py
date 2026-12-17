@@ -243,7 +243,7 @@ def preview(request: dict, *, library: Any, cards: list[dict], free: list[dict],
             if smaller["fits"]:
                 suggestions.append(f"same GPU {smaller['gpus']} at minimum ctx {smaller['ctx']} "
                                    "(context_mode=min)")
-        idle = [{**card, "used_mb": 0} for card in cards]
+        idle = [fit.idle_card(card) for card in cards]
         if not request.get("assume_idle") and not ids and not count and not excluded:
             try:
                 preview({**request, "assume_idle": True}, library=library, cards=cards, free=idle,

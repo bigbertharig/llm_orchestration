@@ -2,6 +2,7 @@
 """Control the experimental shared-weight, per-GPU KV chat service on the rig."""
 from __future__ import annotations
 
+import reviewed_evidence
 import argparse
 import contextlib
 import fcntl
@@ -49,6 +50,8 @@ def imported_candidate(candidate_id: str, fallback: dict) -> tuple[dict, str]:
     try:
         library = json.loads(MODEL_LIBRARY.read_text(encoding="utf-8"))
         candidate = library["subagent_catalog"]["candidates"][candidate_id]
+        if not reviewed_evidence.approved_admission(candidate_id, candidate):
+            raise ValueError("unreviewed admission profile")
         return candidate, library["source_sha256"]
     except (OSError, ValueError, TypeError, KeyError):
         return fallback, "built-in-safety-fallback"
@@ -60,7 +63,7 @@ QWEN_CANDIDATE, MODEL_LIBRARY_SHA256 = imported_candidate(
                             "admission_reserve_mib": 272,
                             "shared_parent_mib_per_chat": 74,
                             "shared_parent_reserve_mib": 416},
-        "max_attached_chats": 6,
+        "max_attached_chats": 0,
     })
 QWEN_HEADLESS_CANDIDATE, _ = imported_candidate(
     "qwen35_headless_worker_pool", {"max_attached_chats": 0})
@@ -69,7 +72,7 @@ NEMO_CANDIDATE, _ = imported_candidate(
         "memory_estimate": {"fixed_compute_mib": 6, "kv_mib_at_262144": 2048,
                             "admission_reserve_mib": 256,
                             "shared_parent_mib_per_chat": 182},
-        "max_attached_chats": 4,
+        "max_attached_chats": 0,
     })
 QWEN_MEMORY = QWEN_CANDIDATE["memory_estimate"]
 NEMO_MEMORY = NEMO_CANDIDATE["memory_estimate"]

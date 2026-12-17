@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import accelerator_policy
 import fit
 import model_fit
+import reviewed_evidence
 import schedule_preview
 
 
@@ -32,6 +33,11 @@ class PlacementTests(unittest.TestCase):
                       source_receipt="results/runtime_experiments/test/receipt.json")
         self.rows = [dict(shared, device_uids=[f"nvidia:gpu-{i}"], median_ms=t,
                           best_ms=t-1, worst_ms=t+1) for i, t in enumerate((100, 20))]
+        for row in self.rows:
+            row["device_uids"] = ["sha256:" + hashlib.sha256(row["device_uids"][0].encode()).hexdigest()]
+        pin = patch.object(reviewed_evidence, "PLACEMENT_SHA256", reviewed_evidence.digest(self.rows))
+        pin.start()
+        self.addCleanup(pin.stop)
         self.registry = dict(runtime_image="image", models={"m": dict(
             status="active", profiles={"default": self.profile})}, placement_evidence=self.rows)
         self.library = SimpleNamespace(
@@ -59,8 +65,6 @@ class PlacementTests(unittest.TestCase):
         self.assertEqual(self.preview(free=[self.cards[0], dict(self.cards[1], used_mb=8110)])["gpus"], [0])
 
     def test_hashed_pins_use_stable_identity_instead_of_card_index(self):
-        for row in self.rows:
-            row["device_uids"] = ["sha256:" + hashlib.sha256(row["device_uids"][0].encode()).hexdigest()]
         self.assertEqual(self.preview()["gpus"], [1])
         self.cards[1]["uuid"] = "replacement"
         self.assertEqual(self.preview()["gpus"], [0])
@@ -86,12 +90,15 @@ class PlacementTests(unittest.TestCase):
                                worst_ms=float("inf")).items():
             with self.subTest(key=key):
                 self.rows[1] = dict(original, **{key: value})
+                reviewed_evidence.PLACEMENT_SHA256 = reviewed_evidence.digest(self.rows) or "invalid"
                 self.assertEqual(self.preview()["gpus"], [0])
 
     def test_no_overlapping_or_duplicate_trials(self):
         self.rows[1]["worst_ms"] = 99
+        reviewed_evidence.PLACEMENT_SHA256 = reviewed_evidence.digest(self.rows)
         self.assertEqual(self.preview()["placement_decision"]["reason"], "overlapping_measurements")
         self.rows.append(self.rows[1].copy())
+        reviewed_evidence.PLACEMENT_SHA256 = reviewed_evidence.digest(self.rows)
         self.assertEqual(self.preview()["placement_decision"]["reason"], "duplicate_measurement")
 
     def test_schedule_preserves_preferred_decision_through_pinned_probes(self):
@@ -110,3 +117,45 @@ class PlacementTests(unittest.TestCase):
     def test_profile_drift(self):
         self.profile["extra_args"] = ["--some-new-setting"]
         self.assertEqual(self.preview()["gpus"], [0])
+
+    def test_projection_integrity_independent_of_source_hash(self):
+        self.rows[1]["median_ms"] = 20.5
+        plan = self.preview()
+        self.assertEqual(plan["placement_decision"]["reason"], "unreviewed_projection")
+        self.assertEqual(plan["gpus"], [0])
+        with self.assertRaises(ValueError):
+            reviewed_evidence.verify({"registry": self.registry})
+
+    def test_free_inventory_cannot_swap_two_device_ids(self):
+        free = [dict(c, uuid=self.cards[1-i]["uuid"]) for i, c in enumerate(self.cards[:2])]
+        self.assertEqual(self.preview(free=free)["placement_decision"]["reason"], "inventory_mismatch")
+
+    def test_driver_reserved_memory_excludes_otherwise_fitting_winner(self):
+        free = [self.cards[0], dict(self.cards[1], free_mb=100)]
+        self.assertEqual(self.preview(free=free)["gpus"], [0])
+        self.assertEqual(fit.available_mib(dict(self.cards[1], used_mb=300, free_mb=8100)), 7892)
+        for value in (None, -1, "unknown", 8193, True):
+            self.assertEqual(fit.available_mib(dict(self.cards[1], free_mb=value)), 0)
+
+    def test_exact_demand_cannot_round_down_to_a_reviewed_size(self):
+        result = self.preview(ctx=8193)
+        self.assertEqual(result["ctx"], 8193)
+        self.assertEqual(result["per_slot_ctx"], 8193)
+        self.assertEqual(result["placement_decision"]["basis"], "fit_policy")
+        self.assertEqual(result["gpus"], [0])
+
+    def test_simulated_release_preserves_driver_reserve(self):
+        card = dict(self.cards[1], used_mb=1000, free_mb=7000)
+        self.assertEqual(fit.available_mib(fit.idle_card(card)), 8000)
+        self.assertEqual(fit.available_mib(card), 7000)
+
+    def test_schedule_does_not_reclaim_current_free_card_memory(self):
+        preview = schedule_preview.build_preview(
+            {"workloads": [{"id": "chat", "model": "m", "use": "chat"}]},
+            library=self.library, cards=self.cards, free=[self.cards[0], dict(self.cards[1], free_mb=100)],
+            unavailable={2: "busy"}, host_available=20480, loads_admitted=True,
+            guard_level="normal", boot_id="test", plan_version=1, mode="idle", observed_at="now",
+            load_history=[])
+        best = preview["workloads"][0]["alternatives"][0]
+        self.assertEqual(best["gpus"], [0])
+        self.assertEqual(best["per_slot_ctx"], 8192)

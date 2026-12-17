@@ -15,6 +15,17 @@ import model_modes  # noqa: E402
 
 
 class WorkerInventoryTests(unittest.TestCase):
+    def test_rewritten_memory_budget_cannot_authorize_more_workers(self):
+        key = "qwen35_shared_1060"
+        candidate = dict(kv_chat_control.QWEN_CANDIDATE, max_attached_chats=10000)
+        document = {"source_sha256": "a" * 64, "subagent_catalog": {"candidates": {key: candidate}}}
+        with self.assertRaises(ValueError):
+            kv_chat_control.reviewed_evidence.verify(dict(document, registry={}))
+        with patch.object(Path, "read_text", return_value=json.dumps(document)):
+            fallback, source = kv_chat_control.imported_candidate(key, {"max_attached_chats": 0})
+        self.assertEqual(fallback["max_attached_chats"], 0)
+        self.assertEqual(source, "built-in-safety-fallback")
+
     def test_scans_capability_and_prefers_smaller_cards(self):
         output = ("0, NVIDIA GeForce RTX 3090 Ti, 24564, 19, 24094\n"
                   "2, NVIDIA GeForce GTX 1070, 8192, 6, 8102\n"

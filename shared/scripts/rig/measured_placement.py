@@ -12,6 +12,7 @@ import re
 
 import accelerator_policy
 import fit
+import reviewed_evidence
 
 
 def _valid_receipt(row: dict) -> bool:
@@ -42,6 +43,8 @@ def select(baseline, *, request, registry, resolved, cards, free, shape, plan_ar
     rows = registry.get("placement_evidence")
     if not isinstance(rows, list) or not rows:
         return retain("no_published_measurements")
+    if not reviewed_evidence.approved_placements(rows):
+        return retain("unreviewed_projection")
     if not baseline.get("fits"):
         return retain("no_gpu_fit")
     model, profile = resolved["model"], resolved["profile"]
@@ -55,8 +58,12 @@ def select(baseline, *, request, registry, resolved, cards, free, shape, plan_ar
     pool = {c["device_uid"]: c for c in free}
     if len({c["device_uid"] for c in cards}) != len(cards) or len(pool) != len(free):
         return retain("duplicate_identity")
-    pool.update({"sha256:" + hashlib.sha256(uid.encode()).hexdigest(): c
-                 for uid, c in tuple(pool.items())})
+    if any(c["identity_stable"] is not True or not any(
+            c["device_uid"] == a["device_uid"] and c["index"] == a["index"]
+            and c["total_mb"] == a["total_mb"] for a in cards) for c in free):
+        return retain("inventory_mismatch")
+    pool = {"sha256:" + hashlib.sha256(uid.encode()).hexdigest(): c
+            for uid, c in pool.items()}
     profile_bytes = json.dumps(registry["models"][model]["profiles"][profile],
                                sort_keys=True, separators=(",", ":")).encode()
     match = {

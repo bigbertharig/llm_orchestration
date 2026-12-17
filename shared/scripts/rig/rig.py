@@ -201,13 +201,13 @@ def gpu_check() -> dict:
     not have, are notes, not faults. Changes are against the layout recorded at boot (`cmd_boot`)."""
     proc = run(
         ["nvidia-smi", "--query-gpu=index,uuid,name,pci.bus_id,memory.total,memory.used,"
-         "pcie.link.gen.max,pcie.link.width.current", "--format=csv,noheader,nounits"],
+         "pcie.link.gen.max,pcie.link.width.current,memory.free", "--format=csv,noheader,nounits"],
         check=False,
     )
     visible = []
     for line in proc.stdout.splitlines():
         parts = [p.strip() for p in line.split(",")]
-        if len(parts) == 8 and parts[0].isdigit():
+        if len(parts) == 9 and parts[0].isdigit():
             bus = parts[3].removeprefix("00000000:")
             legacy_id = int(parts[0])
             pci_address = "0000:" + bus
@@ -219,6 +219,7 @@ def gpu_check() -> dict:
                             "location": {"pci_address": pci_address, "render_node": None},
                             "addresses": {"legacy_id": legacy_id}, "runtime_backends": ["cuda"],
                             "total_mb": int(parts[4]), "used_mb": int(parts[5]),
+                            "free_mb": int(parts[8]) if parts[8].isdigit() else 0,
                             "link_gen": int(parts[6]) if parts[6].isdigit() else None,
                             "link_width": int(parts[7]) if parts[7].isdigit() else None,
                             **pci_route(bus)})
@@ -1181,7 +1182,7 @@ def cmd_model_fit(args) -> int:
             if request.get("assume_idle") is True:
                 if request.get("claim"):
                     raise ValueError("assume_idle cannot be combined with a claim")
-                free = [{**card, "used_mb": 0} for card in cards]
+                free = [model_fit.fit.idle_card(card) for card in cards]
                 unavailable = {}
             guard = guard_summary()
             result = model_fit.preview(request, library=orchestration_model_library,

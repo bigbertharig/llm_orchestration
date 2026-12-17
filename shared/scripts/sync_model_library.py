@@ -21,6 +21,8 @@ from pathlib import Path
 SHARED = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SHARED.parent / "tools"))
 import generate_profiles as gen
+sys.path.insert(0, str(SHARED / "scripts" / "rig"))
+import reviewed_evidence
 
 MODEL_LIBRARY_DIR = SHARED / "model_library"
 DEFAULT_SOURCE = SHARED.parent.parent / "benchmarking"
@@ -48,6 +50,7 @@ def would_downgrade_registry(current: dict, candidate: dict) -> bool:
 
 def verify_local_snapshot() -> str:
     snapshot = read_json(SNAPSHOT)
+    reviewed_evidence.verify(snapshot)
     digest = snapshot.get("source_sha256")
     if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
         raise ValueError("local Orchestration snapshot has no Benchmarking source hash")
@@ -108,6 +111,7 @@ def build(source: Path) -> tuple[dict, ...]:
         "subagent_catalog": subagents,
         "resolved_tuning_profiles": resolved_tuning,
     }
+    reviewed_evidence.verify(snapshot)
     # The local interactive model list is a planning projection, not a ready roster.
     access = {
         "schema_version": 1,

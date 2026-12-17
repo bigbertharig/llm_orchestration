@@ -69,6 +69,7 @@ def _candidate(fit: dict[str, Any], *, currently_available: bool,
     return {
         "gpus": gpus,
         "ctx": fit.get("ctx"),
+        **{k: fit[k] for k in ("parallel", "per_slot_ctx") if k in fit},
         "placement": fit.get("placement", "gpu"),
         "backend": fit.get("backend", "llama"),
         "currently_available": currently_available,
@@ -123,7 +124,10 @@ def build_preview(request: dict[str, Any], *, library: Any, cards: list[dict[str
         "guard_level": guard_level,
     }
     revision = _revision(state_basis)
-    idle = [{**card, "used_mb": 0} for card in cards]
+    # Simulate release of occupied cards only. Free cards still have live
+    # allocations, including driver reservations that a lease cannot reclaim.
+    live = {int(card["index"]): card for card in free}
+    idle = [live.get(int(card["index"]), model_fit.fit.idle_card(card)) for card in cards]
     free_ids = {int(card["index"]) for card in free}
     history = list(load_history)
     results = []

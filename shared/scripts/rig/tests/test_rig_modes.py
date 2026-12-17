@@ -13,6 +13,18 @@ import rig  # noqa: E402
 
 
 class ModeTests(unittest.TestCase):
+    def test_hardware_scan_uses_driver_free_memory(self):
+        for value, expected in (("24094", 24094), ("N/A", 0)):
+            response = SimpleNamespace(returncode=0, stderr="",
+                stdout=f"0, GPU-test, RTX, 00000000:01:00.0, 24564, 19, 4, 16, {value}\n")
+            with patch.object(rig, "run", return_value=response) as scan, patch.object(
+                    rig, "pci_route", return_value={}), patch.object(
+                    rig.accelerator_inventory, "amd_cards", return_value=[]), patch.object(
+                    rig, "read_layout", return_value={}):
+                report = rig.gpu_check()
+            self.assertIn("memory.free", scan.call_args.args[0][1])
+            self.assertEqual(report["visible"][0]["free_mb"], expected)
+
     def test_slot_capacity_requires_live_slot_count_and_limits_by_share(self):
         entry = {"parallel": 4, "port": 11434}
         for slots, reported, expected in ((4, 65536, 16384), (4, 8192, 8192), (1, 65536, None),

@@ -438,6 +438,25 @@ def _card_use(s: Shape, ctx: int, counts: list[int]) -> list[dict[str, float]]:
     return out
 
 
+def available_mib(card: dict[str, Any]) -> int:
+    """Driver-reserved memory is unavailable even when no process owns it."""
+    total = int(card["total_mb"])
+    used = int(card.get("used_mb", 0))
+    free = card.get("free_mb", total - used)
+    if type(free) is not int or free < 0 or free > total or used < 0:
+        return 0
+    return max(0, min(free, total - used))
+
+
+def idle_card(card: dict[str, Any]) -> dict[str, Any]:
+    """Reclaim process allocations in simulations, preserving driver reservations."""
+    idle = {**card, "used_mb": 0}
+    if "free_mb" in card:
+        idle["free_mb"] = (min(int(card["total_mb"]), available_mib(card) + int(card["used_mb"]))
+                           if type(card["free_mb"]) is int and card["free_mb"] >= 0 else 0)
+    return idle
+
+
 def plan(s: Shape, cards: list[dict[str, Any]], *, ctx: int | None = None, ctx_min: int = CTX_MIN_DEFAULT,
          ctx_max: int | None = None, ubatch: int = 64, parallel: int = 1,
          margin_mb: int = MARGIN_MB_DEFAULT, runtime_image: str | None = None) -> dict[str, Any]:
@@ -451,7 +470,7 @@ def plan(s: Shape, cards: list[dict[str, Any]], *, ctx: int | None = None, ctx_m
         margin_mb = growth_margin_mb(s, cards)
     n_cards = len(cards)
     gpus = [int(c["index"]) for c in cards]
-    free = [float(c["total_mb"]) - float(c.get("used_mb", 0)) for c in cards]
+    free = [available_mib(c) for c in cards]
     over = [overhead_mb(int(c["total_mb"])) for c in cards]
     top = min(ctx_max or s.n_ctx_train or 131072, s.n_ctx_train or 1 << 30)
     # A context that ran out of memory on cards like these caps the largest-that-fits plan (not an exact request).
@@ -459,7 +478,11 @@ def plan(s: Shape, cards: list[dict[str, Any]], *, ctx: int | None = None, ctx_m
     if ceiling and not ctx:
         top = min(top, ceiling - CTX_STEP)
     want_lo, want_hi = (ctx, ctx) if ctx else (ctx_min, max(ctx_min, top))
-    want_lo = max(CTX_STEP, want_lo // CTX_STEP * CTX_STEP)
+    # Pad allocations up. Never return a chat smaller than its requested minimum.
+    want_lo = max(CTX_STEP, (want_lo + CTX_STEP - 1) // CTX_STEP * CTX_STEP)
+    if not ctx and want_lo > top:
+        return {"model": s.model, "gpus": gpus, "fits": False, "ctx": want_lo,
+                "reason": "aligned context minimum exceeds the safe context limit"}
     want_hi = max(want_lo, want_hi // CTX_STEP * CTX_STEP)
     if ceiling and ctx and want_lo >= ceiling:
         return {"model": s.model, "gpus": gpus, "fits": False, "ctx": want_lo,
@@ -513,6 +536,9 @@ def plan(s: Shape, cards: list[dict[str, Any]], *, ctx: int | None = None, ctx_m
         rows.append({"gpu": int(c["index"]), "total_mb": int(c["total_mb"]), "free_mb": round(f),
                      "layers": u["layers"], "weights_mb": round(u["weights_mb"]), "kv_mb": round(u["kv_mb"]),
                      "compute_mb": round(comp), "projected_mb": round(total), "headroom_mb": round(f - total)})
+    # Keep the exact logical request separate from padded buffer accounting.
+    if ctx:
+        best = ctx
     capped = "requested" if ctx else ("a failed load" if ceiling and best >= top else
                                       "trained context" if best >= top else "card memory")
     return {**base, "fits": True, "ctx": best, "ctx_limit": capped, "per_slot_ctx": best // max(parallel, 1),
@@ -541,7 +567,7 @@ def plan_ram(s: Shape, card: dict[str, Any], *, ctx: int, ubatch: int,
     # 32K live load failed allocating a 611 MiB compute buffer at the old
     # 512 MiB margin (2026-11-03); keep 2 GiB free when planning CPU spill.
     margin_mb = max(margin_mb, 2048)
-    gpu_budget = (float(card["total_mb"]) - float(card.get("used_mb", 0))
+    gpu_budget = (available_mib(card)
                   - overhead_mb(int(card["total_mb"])) - margin_mb
                   - compute_mb(s, ctx, ubatch, 1)) * MIB
     host_budget_mb = min(max(0, int(mem_available_mb) - HOST_RESERVE_MB), HOST_CONTAINER_BUDGET_MB)
@@ -564,9 +590,9 @@ def plan_ram(s: Shape, card: dict[str, Any], *, ctx: int, ubatch: int,
             return {**base, "fits": True, "n_gpu_layers": n_gpu,
                     "host_estimate_mb": round(host_mb + 2048),
                     "cards": [{"gpu": idx, "total_mb": int(card["total_mb"]),
-                               "free_mb": round(float(card["total_mb"]) - float(card.get("used_mb", 0))),
+                               "free_mb": round(available_mib(card)),
                                "layers": n_gpu, "projected_mb": round(gpu_mb),
-                               "headroom_mb": round(float(card["total_mb"]) - float(card.get("used_mb", 0)) - gpu_mb)}],
+                               "headroom_mb": round(available_mib(card) - gpu_mb)}],
                     "reason": f"fits: {s.model} at ctx {ctx} on GPU {idx} plus host RAM"}
     return {**base, "reason": f"host RAM or GPU budget cannot hold {s.model} at ctx {ctx}"}
 
