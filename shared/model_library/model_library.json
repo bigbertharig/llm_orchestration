@@ -1,6 +1,6 @@
 {
   "schema": "orchestration-model-library/2",
-  "source_sha256": "774b861c371169e53185db8748913fd7aa6ccc94c8ba0f7f7979afe7ff40124a",
+  "source_sha256": "37e6c7bce89d88f62c9fef7396e7c602063ac01f7e5b17df4eb6ce38468fc0c3",
   "registry": {
     "schema": "model-registry/1",
     "updated": "2026-12-17",
@@ -189,6 +189,15 @@
         "ngram_size_bytes": 0
       },
       "devstral-small:24b": {
+        "loading_stage": {
+          "state": "ready_for_benchmark",
+          "runtime": "managed llama.cpp depth-run build not captured",
+          "recipe": "Q4_K_M across the 3090 Ti and five GTX 1060 cards, full GPU offload, one slot",
+          "default_context": 4096,
+          "context_limit": 259072,
+          "context_basis": "2026-10-26 six-card load and 10%/90% recall passed at 27150/248866 prompt tokens. Receipt: results/context_capacity_validated_depth_20261026/receipts/devstral-small_24b__frontier.json.",
+          "limits": "The validated long-context route occupies all six cards and decoded at 13.14 tok/s. A later 16384-token GPU0 load and short answer passed, but that compact route lacks a matching depth receipt (results/runtime_experiments/devstral_small_24b_min16k_g0_20261104.json). Realistic multi-file coding quality remains unqualified."
+        },
         "gguf": "devstral-small-24b/Devstral-Small-2-24B-Instruct-2512-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF/resolve/main/Devstral-Small-2-24B-Instruct-2512-Q4_K_M.gguf",
         "status": "active",
@@ -371,6 +380,15 @@
         "ngram_size_bytes": 0
       },
       "gemma-4:12b": {
+        "loading_stage": {
+          "state": "ready_for_benchmark",
+          "runtime": "managed llama.cpp depth-run build not captured",
+          "recipe": "Q4_K_M across three GTX 1060 6GB cards, 49/49 layers offloaded, one slot",
+          "default_context": 4096,
+          "context_limit": 262144,
+          "context_basis": "2026-10-27 three-card load and 10%/90% recall passed at 26904/251825 prompt tokens. Receipt: results/context_capacity_validated_depth_20261026/receipts/gemma-4_12b__trained_ceiling.json.",
+          "limits": "The trained-ceiling route used a measured 18,18,13 layer split and decoded at 13.04 tok/s. A two-card 207616-token route also passed depth but required 5728.9 seconds for the near-end answer. Current b12977 64K throughput controls exist on GPU0 and a split route; choose an official current route before replacing this historical baseline."
+        },
         "gguf": "gemma-4-12b/gemma-4-12B-it-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/bartowski/gemma-4-12B-it-GGUF/resolve/main/gemma-4-12B-it-Q4_K_M.gguf",
         "status": "active",
@@ -762,6 +780,15 @@
         "ngram_size_bytes": 0
       },
       "gemma-4:e4b": {
+        "loading_stage": {
+          "state": "ready_for_benchmark",
+          "runtime": "managed llama.cpp depth-run build not captured",
+          "recipe": "Q4_K_M on one GTX 1060 6GB, full GPU offload, one slot",
+          "default_context": 4096,
+          "context_limit": 131072,
+          "context_basis": "2026-10-26 single-card load and 10%/90% recall passed at 13233/124654 prompt tokens. Receipt: results/context_capacity_validated_depth_20261026/receipts/gemma-4_e4b__compact.json.",
+          "limits": "The trained 131072-token ceiling fit one 6GB card with 4511 MiB measured GPU memory. Short decode was 23.53 tok/s; near-end prefill took 1246.3 seconds and decode fell to 8.20 tok/s. Current-runtime and concurrent-chat capacity are unmeasured."
+        },
         "gguf": "gemma-4-e4b/gemma-4-e4b-it-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_K_M.gguf",
         "status": "active",
@@ -825,6 +852,15 @@
         "ngram_size_bytes": 0
       },
       "gpt-oss:20b": {
+        "loading_stage": {
+          "state": "ready_for_benchmark",
+          "runtime": "managed llama.cpp depth-run build not captured",
+          "recipe": "MXFP4 on GPU 0, full GPU offload, one slot with Jinja chat template",
+          "default_context": 16384,
+          "context_limit": 131072,
+          "context_basis": "2026-10-26 GPU0 load and 10%/90% recall passed at 12707/117705 prompt tokens. Receipt: results/context_capacity_validated_depth_20261026/receipts/gpt-oss_20b__compact.json.",
+          "limits": "The trained 131072-token ceiling used 12882 MiB measured GPU memory and decoded at 195.99 tok/s in the short control. Channel-based reasoning and answer extraction require the registered Jinja/template settings. Current b12977 depth and concurrent-chat capacity are unmeasured."
+        },
         "gguf": "gpt-oss-20b/gpt-oss-20b-mxfp4.gguf",
         "source_url": "https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/resolve/main/gpt-oss-20b-MXFP4.gguf",
         "status": "active",
@@ -930,6 +966,15 @@
         "ngram_size_bytes": 0
       },
       "llama3.2:3b": {
+        "loading_stage": {
+          "state": "ready_for_benchmark",
+          "runtime": "managed llama.cpp depth-run build not captured",
+          "recipe": "Q4_K_M on one GTX 1060 6GB, full GPU offload, one slot",
+          "default_context": 4096,
+          "context_limit": 53760,
+          "context_basis": "2026-10-26 single-card load and 10%/90% recall passed at 5055/47355 prompt tokens. Receipt: results/context_capacity_validated_depth_20261026/receipts/llama3_2_3b__compact.json.",
+          "limits": "The compact route decoded at 41.85 tok/s. A three-card route passed 10%/90% recall at the trained 131072-token ceiling, but is a separate historical placement (llama3_2_3b__trained_ceiling.json). Current-runtime and concurrent-chat capacity are unmeasured."
+        },
         "gguf": "llama-3.2-3b/Llama-3.2-3B-Instruct-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/unsloth/Llama-3.2-3B-Instruct-GGUF/resolve/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf",
         "status": "active",
@@ -1848,6 +1893,15 @@
         "ngram_size_bytes": 0
       },
       "ornith-1.5:35b-a3b": {
+        "loading_stage": {
+          "state": "ready_for_benchmark",
+          "runtime": "managed llama.cpp depth-run build not captured",
+          "recipe": "Q4_K_M on GPU 0, full GPU offload, one slot",
+          "default_context": 8192,
+          "context_limit": 188672,
+          "context_basis": "2026-10-26 GPU0 load and 10%/90% recall passed at 19262/180544 prompt tokens. Receipt: results/context_capacity_validated_depth_20261026/receipts/ornith-1_5_35b-a3b__compact.json.",
+          "limits": "The solo route used 22289 MiB measured GPU memory and decoded at 170.12 tok/s. A GPU0+GTX 1060 route also passed 10%/90% recall at the trained 262144-token ceiling and decoded at 69.37 tok/s; treat it as separate historical placement evidence. Current-runtime and concurrent-chat capacity are unmeasured."
+        },
         "gguf": "ornith-1.5-35b-a3b/Ornith-1.5-35B-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B-GGUF/resolve/main/Ornith-1.5-35B-Q4_K_M.gguf",
         "status": "active",
@@ -2019,6 +2073,15 @@
         "ngram_size_bytes": 0
       },
       "phi-4-mini-reasoning:3.8b": {
+        "loading_stage": {
+          "state": "ready_for_benchmark",
+          "runtime": "managed llama.cpp depth-run build not captured",
+          "recipe": "Q4_K_M on one GTX 1060 6GB, full GPU offload, one slot",
+          "default_context": 4096,
+          "context_limit": 41216,
+          "context_basis": "2026-10-26 single-card load and 10%/90% recall passed at 3777/36237 prompt tokens. Receipt: results/context_capacity_validated_depth_20261026/receipts/phi-4-mini-reasoning_3_8b__compact.json.",
+          "limits": "The compact route decoded at 33.71 tok/s. A three-card 131072-token load passed the shallow probe but failed near-end recall at 117655 prompt tokens, so the trained ceiling is not qualified. Structural thinking tags remain incompatible with several benchmark and JSON workflows."
+        },
         "gguf": "phi-4-mini-reasoning/Phi-4-mini-reasoning-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/unsloth/Phi-4-mini-reasoning-GGUF/resolve/main/Phi-4-mini-reasoning-Q4_K_M.gguf",
         "status": "active",
@@ -2228,6 +2291,15 @@
         "ngram_size_bytes": 0
       },
       "qwen2.5-coder:14b": {
+        "loading_stage": {
+          "state": "ready_for_benchmark",
+          "runtime": "managed llama.cpp depth-run build not captured",
+          "recipe": "Q4_K_M across two GTX 1060 6GB cards, full GPU offload, one slot",
+          "default_context": 8192,
+          "context_limit": 21504,
+          "context_basis": "2026-10-26 two-card load and 10%/90% recall passed at 1870/19749 prompt tokens. Receipt: results/context_capacity_validated_depth_20261026/receipts/qwen2_5-coder_14b__compact.json.",
+          "limits": "The compact route decoded at 12.38 tok/s. A three-card route passed depth at the trained 32768-token ceiling, but neither route reaches the current 64K target for repository agents. Retain as historical coding-specialist evidence until a task comparison justifies current-runtime work."
+        },
         "gguf": "qwen2.5-coder-14b/Qwen2.5-Coder-14B-Instruct-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/unsloth/Qwen2.5-Coder-14B-Instruct-GGUF/resolve/main/Qwen2.5-Coder-14B-Instruct-Q4_K_M.gguf",
         "status": "active",
@@ -2708,6 +2780,15 @@
         "ngram_size_bytes": 0
       },
       "qwen3.5:27b": {
+        "loading_stage": {
+          "state": "ready_for_benchmark",
+          "runtime": "managed llama.cpp depth-run build not captured",
+          "recipe": "Q4_K_M on GPU 0, full GPU offload, one slot",
+          "default_context": 16384,
+          "context_limit": 209664,
+          "context_basis": "2026-10-26 GPU0 load and 10%/90% recall passed at 21407/200899 prompt tokens. Receipt: results/context_capacity_validated_depth_20261026/receipts/qwen3_5_27b__compact.json.",
+          "limits": "The solo route used 23130 MiB measured GPU memory and decoded at 44.44 tok/s. A three-card route passed depth at the trained 262144-token ceiling but decoded at 17.31 tok/s. This model is retained as a historical dense comparison; current-runtime and concurrent-chat capacity are unmeasured."
+        },
         "gguf": "qwen3.5-27b/Qwen3.5-27B-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/unsloth/Qwen3.5-27B-GGUF/resolve/main/Qwen3.5-27B-Q4_K_M.gguf",
         "status": "active",
@@ -3626,6 +3707,15 @@
         "ngram_size_bytes": 0
       },
       "smollm3:3b": {
+        "loading_stage": {
+          "state": "ready_for_benchmark",
+          "runtime": "managed llama.cpp depth-run build not captured",
+          "recipe": "Q4_K_M on one GTX 1060 6GB, full GPU offload, one slot",
+          "default_context": 4096,
+          "context_limit": 65536,
+          "context_basis": "2026-10-26 single-card load and 10%/90% recall passed at 6228/57827 prompt tokens. Receipt: results/context_capacity_validated_depth_20261026/receipts/smollm3_3b__compact.json.",
+          "limits": "The 64K route used 4406 MiB measured GPU memory and decoded at 41.36 tok/s. This establishes basic depth, not agent quality, tool use or concurrent-chat capacity. Current-runtime validation is still required before a production worker role."
+        },
         "gguf": "smollm3-3b/SmolLM3-3B-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/unsloth/SmolLM3-3B-GGUF/resolve/main/SmolLM3-3B-Q4_K_M.gguf",
         "status": "active",
@@ -7084,5 +7174,5 @@
       "_resolved_from": "Ripple-65B-Preview-Q4_K_M.gguf"
     }
   },
-  "imported_at": "2026-12-18T22:52:14+00:00"
+  "imported_at": "2026-12-18T22:58:23+00:00"
 }
