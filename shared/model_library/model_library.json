@@ -1,6 +1,6 @@
 {
   "schema": "orchestration-model-library/2",
-  "source_sha256": "7aa620a24c83e10bc3c399c9a6d846e3196c67977ee8aa57da34b4ffca948761",
+  "source_sha256": "fa3e17c0c5a5a6918b1ef3a3cbec12c21c95bf0ac09a897b5de68468367bca0c",
   "registry": {
     "schema": "model-registry/1",
     "updated": "2026-12-19",
@@ -4083,8 +4083,8 @@
         },
         "gguf": "qwen3.6-35b-a3b-strata-xl/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf",
         "source_url": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-MTP-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf",
-        "status": "active",
-        "status_note": "Retained as a fast 3090-class MoE. The matched 64K repository evaluation produced 14/24 correct and 8/24 grounded in 238.7 summed request seconds. It is substantially faster but less reliable than Ornith and Flash Next for this task. See review64_20261219/qwen3_6.json.",
+        "status": "archived",
+        "status_note": "Archived 2026-12-19 after the matched 64K repository evaluation produced 14/24 correct and 8/24 grounded. Its speed did not justify retaining a less reliable option when stronger reviewers are available. The shared-store bundle and historical evidence remain preserved; the NVMe hotset copy was removed. See review64_20261219/qwen3_6.json.",
         "schedule": {
           "tier": 3,
           "placement": "single_gpu",
@@ -4097,7 +4097,7 @@
           "default": {
             "model": "qwen3.6:35b-a3b-xl",
             "profile": "default",
-            "status": "active",
+            "status": "archived",
             "gguf_path": "/mnt/shared/models/qwen3.6-35b-a3b-strata-xl/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf",
             "schedule": {
               "tier": 3,
@@ -4138,7 +4138,7 @@
           "interactive": {
             "model": "qwen3.6:35b-a3b-xl",
             "profile": "interactive",
-            "status": "active",
+            "status": "archived",
             "gguf_path": "/mnt/shared/models/qwen3.6-35b-a3b-strata-xl/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf",
             "schedule": {
               "tier": 3,
@@ -4179,7 +4179,7 @@
           "orchestration": {
             "model": "qwen3.6:35b-a3b-xl",
             "profile": "orchestration",
-            "status": "active",
+            "status": "archived",
             "gguf_path": "/mnt/shared/models/qwen3.6-35b-a3b-strata-xl/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf",
             "schedule": {
               "tier": 3,
@@ -7182,5 +7182,5 @@
       "_resolved_from": "Ripple-65B-Preview-Q4_K_M.gguf"
     }
   },
-  "imported_at": "2026-12-19T18:59:04+00:00"
+  "imported_at": "2026-12-19T19:24:57+00:00"
 }
