@@ -62,3 +62,13 @@ live slot verification and ownership checks at execution. Shared dynamic
 attachments, reuse of occupied services, mixed model groups and multi-GPU
 layouts are outside this planner. Existing reviewed placement and admission
 policies retain their independent checks.
+
+## 64K Harness repository reviews
+
+Use task `repository_review` for the frozen Harness comparison
+`harness_26930d3_64k_24`. The comparison has its own retrieval budget and
+repair policy. It remains separate from the earlier `code_analysis` ranking.
+A zero score stays visible as measured evidence and excludes the model from
+task selection. A positive score still needs an independently verified slot
+shape with at least 65,536 tokens per reviewer and a successful live fit.
+A single-chat depth receipt alone cannot authorize a fixed-slot group.

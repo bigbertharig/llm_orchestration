@@ -40,9 +40,14 @@ async def plan(manager, catalog, request):
                if c.get("identity_stable") is True and "cuda" in c.get("runtime_backends", [])}
     for score in sorted(scores, key=lambda s: (-s["score"], s["model"])):
         model = score["model"]
+        if score["score"] == 0:
+            result["excluded"].append({"model": model, "reason": "no_successful_tasks"})
+            continue
+        # The wide Harness policy was evaluated with 64K available per reviewer.
+        required_size = max(size, 65536) if task == "repository_review" else size
         shapes = [s for s in evidence.get("single_gpu_recall", [])
                   if s["model"] == model and s["profile"] == request.get("profile", s["profile"])
-                  and s["slots"] >= count and s["context_per_slot"] >= size
+                  and s["slots"] >= count and s["context_per_slot"] >= required_size
                   and s["verified_input_tokens"] >= depth]
         reason = "no_tested_shape"
         for shape in sorted(shapes, key=lambda s: (s["slots"] * s["context_per_slot"], s["profile"])):

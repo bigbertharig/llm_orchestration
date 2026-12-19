@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-18",
+  "version": "2026-12-19",
   "notes": "Generated from model_registry.json by scripts/active/model_library.py export. Do not edit.",
   "models": {
     "DeepSeek-R1-Distill-Qwen-14B-Q4_K_M.gguf": {

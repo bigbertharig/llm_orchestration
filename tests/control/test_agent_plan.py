@@ -85,3 +85,16 @@ def test_ignore_failures_and_never_mix_comparison_groups(manager):
 def test_invalid_projections(change):
     with pytest.raises(ValueError):
         catalog(dict(record("m", .4), **change))
+
+
+def test_review_requires_success_and_wide_capacity(manager):
+    zero = dict(record("zero", 0), task="repository_review")
+    score = dict(record("reviewer", .625), task="repository_review")
+    capacity = dict(record("reviewer", slots=8), context_per_slot=65536)
+    rejected = run(manager, catalog(zero, dict(capacity, model="zero")), task="repository_review")
+    assert rejected["recommendation"] is None
+    assert rejected["excluded"] == [{"model": "zero", "reason": "no_successful_tasks"}]
+    assert run(manager, catalog(score, record("reviewer", slots=8)), task="repository_review")["recommendation"] is None
+    manager.fit_model.assert_not_called()
+    result = run(manager, catalog(score, capacity), task="repository_review")
+    assert result["recommendation"]["context_per_slot"] == 65536

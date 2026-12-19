@@ -156,7 +156,6 @@
       "tier": 2,
       "placement": "split_gpu",
       "gguf_path": "/mnt/shared/models/mellum2.1-12b-a2.5b/Mellum2.1-12B-A2.5B-Thinking-Q4_K_M.gguf",
-      "in_testing": true,
       "split_groups": [
         {
           "id": "pair_1_3",
@@ -257,7 +256,6 @@
       "tier": 3,
       "placement": "single_gpu",
       "gguf_path": "/mnt/shared/models/nex-n2.5-mini/nex-agi_Nex-N2.5-mini-Q4_K_M.gguf",
-      "in_testing": true,
       "tags": [
         "brain_candidate",
         "moe"

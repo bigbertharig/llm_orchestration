@@ -1,9 +1,9 @@
 {
   "schema": "orchestration-model-library/2",
-  "source_sha256": "11e9b1411ecf9fbbe6bf4ef778b0b646a1dc9c43547a5287b272c5cb45ef5e7b",
+  "source_sha256": "5815abd59401e8190d8781068d4268f4fdbeee3533c2005f22d13cf28b54c354",
   "registry": {
     "schema": "model-registry/1",
-    "updated": "2026-12-18",
+    "updated": "2026-12-19",
     "about": "Every model the rig has tested, with its archive GGUF, status, scheduling placement, and named profiles. The only place model settings are edited. models.catalog.json, model_tuning_profiles.json and custom_tasks/model_prompt_profiles.json are generated from this file by scripts/active/model_library.py.",
     "archive_root": "/mnt/shared/models",
     "runtime_image": "llama-runtime:b12977",
@@ -854,16 +854,17 @@
       "gpt-oss:20b": {
         "loading_stage": {
           "state": "ready_for_benchmark",
-          "runtime": "managed llama.cpp depth-run build not captured",
+          "runtime": "llama-runtime:b12977 at 65536, older build unspecified above 65536",
           "recipe": "MXFP4 on GPU 0, full GPU offload, one slot with Jinja chat template",
           "default_context": 16384,
           "context_limit": 131072,
-          "context_basis": "2026-10-26 GPU0 load and 10%/90% recall passed at 12707/117705 prompt tokens. Receipt: results/context_capacity_validated_depth_20261026/receipts/gpt-oss_20b__compact.json.",
-          "limits": "The trained 131072-token ceiling used 12882 MiB measured GPU memory and decoded at 195.99 tok/s in the short control. Channel-based reasoning and answer extraction require the registered Jinja/template settings. Current b12977 depth and concurrent-chat capacity are unmeasured."
+          "context_basis": "On GPUs [0], b12977 passed 64K recall at 6257 and 57857 input tokens with clean release. Receipt: results/runtime_experiments/review64_20261219/gpt_depth.json. Historical limit: 2026-10-26 GPU0 load and 10%/90% recall passed at 12707/117705 prompt tokens. Receipt: results/context_capacity_validated_depth_20261026/receipts/gpt-oss_20b__compact.json.",
+          "limits": "The trained 131072-token ceiling used 12882 MiB measured GPU memory and decoded at 195.99 tok/s in the short control. Channel-based reasoning and answer extraction require the registered Jinja/template settings. The larger historical ceiling was not retested. Concurrent slots remain unverified."
         },
         "gguf": "gpt-oss-20b/gpt-oss-20b-mxfp4.gguf",
         "source_url": "https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/resolve/main/gpt-oss-20b-MXFP4.gguf",
         "status": "active",
+        "status_note": "Retain for interactive use. Retired from repository review after 0/24 grounded claims. Seventeen claims had no successful search. See review64_20261219/gpt-oss.json.",
         "schedule": {
           "tier": 3,
           "placement": "single_gpu",
@@ -1111,11 +1112,19 @@
         "ngram_size_bytes": 0
       },
       "mellum2.1:12b-a2.5b": {
+        "loading_stage": {
+          "state": "ready_for_benchmark",
+          "runtime": "llama-runtime:b12977",
+          "recipe": "Default profile on GPUs [4, 5], full offload, one slot, tensor split 15,14.",
+          "default_context": 8192,
+          "context_limit": 65536,
+          "context_basis": "On GPUs [4, 5], b12977 passed 64K recall at 6372 and 61238 input tokens with clean release. Receipt: results/runtime_experiments/review64_20261219/mellum_depth.json.",
+          "limits": "Only this ordered split was tested at 64K. No concurrency or automatic placement claim."
+        },
         "gguf": "mellum2.1-12b-a2.5b/Mellum2.1-12B-A2.5B-Thinking-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/JetBrains/Mellum2.1-12B-A2.5B-Thinking-GGUF/resolve/main/Mellum2.1-12B-A2.5B-Thinking-Q4_K_M.gguf",
-        "status": "candidate",
-        "in_testing": true,
-        "status_note": "Full code and validated reasoning suites completed by 2026-10-23. HumanEval+ 83.5%, MBPP+ 72.5%, BBH 45.6%, strict prompt IFEval 62%. Candidate for a specialized split-GPU code role; no routine role assigned.",
+        "status": "archived",
+        "status_note": "Full code and validated reasoning suites completed by 2026-10-23. HumanEval+ 83.5%, MBPP+ 72.5%, BBH 45.6%, strict prompt IFEval 62%. Archived 2026-12-19. The two-card 64K review produced 1/24 correct and 0/24 grounded. See review64_20261219/mellum2_1.json.",
         "schedule": {
           "tier": 2,
           "placement": "split_gpu",
@@ -1147,8 +1156,7 @@
           "default": {
             "model": "mellum2.1:12b-a2.5b",
             "profile": "default",
-            "status": "candidate",
-            "in_testing": true,
+            "status": "archived",
             "gguf_path": "/mnt/shared/models/mellum2.1-12b-a2.5b/Mellum2.1-12B-A2.5B-Thinking-Q4_K_M.gguf",
             "schedule": {
               "tier": 2,
@@ -1208,8 +1216,7 @@
           "thinking": {
             "model": "mellum2.1:12b-a2.5b",
             "profile": "thinking",
-            "status": "candidate",
-            "in_testing": true,
+            "status": "archived",
             "gguf_path": "/mnt/shared/models/mellum2.1-12b-a2.5b/Mellum2.1-12B-A2.5B-Thinking-Q4_K_M.gguf",
             "schedule": {
               "tier": 2,
@@ -1786,11 +1793,19 @@
         "ngram_size_bytes": 0
       },
       "nex-n2.5:mini": {
+        "loading_stage": {
+          "state": "ready_for_benchmark",
+          "runtime": "llama-runtime:b12977",
+          "recipe": "Default profile on GPUs [2, 3, 4, 5, 6], full offload, one slot, tensor split 3,12,9,9,8.",
+          "default_context": 8192,
+          "context_limit": 65536,
+          "context_basis": "On GPUs [2, 3, 4, 5, 6], b12977 passed 64K recall at 6367 and 61233 input tokens with clean release. Receipt: results/runtime_experiments/review64_20261219/nex_depth.json.",
+          "limits": "Only this ordered split was tested at 64K. No concurrency or automatic placement claim."
+        },
         "gguf": "nex-n2.5-mini/nex-agi_Nex-N2.5-mini-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/bartowski/nex-agi_Nex-N2.5-mini-GGUF/resolve/main/nex-agi_Nex-N2.5-mini-Q4_K_M.gguf",
-        "status": "candidate",
-        "in_testing": true,
-        "status_note": "Full code and validated reasoning suites completed by 2026-10-17. HumanEval+ 82.3%, BBH 73.8%, strict prompt IFEval 82%. Thinking control requires its template switch; candidate because current active brain alternatives score higher.",
+        "status": "archived",
+        "status_note": "Full code and validated reasoning suites completed by 2026-10-17. HumanEval+ 82.3%, BBH 73.8%, strict prompt IFEval 82%. Archived 2026-12-19. The five-card 64K pilot produced one correct verdict but no fully cited answer in three attempts. No full score assigned. See review64_20261219/nex-n2_5.json.",
         "schedule": {
           "tier": 3,
           "placement": "single_gpu",
@@ -1803,8 +1818,7 @@
           "default": {
             "model": "nex-n2.5:mini",
             "profile": "default",
-            "status": "candidate",
-            "in_testing": true,
+            "status": "archived",
             "gguf_path": "/mnt/shared/models/nex-n2.5-mini/nex-agi_Nex-N2.5-mini-Q4_K_M.gguf",
             "schedule": {
               "tier": 3,
@@ -1845,8 +1859,7 @@
           "interactive": {
             "model": "nex-n2.5:mini",
             "profile": "interactive",
-            "status": "candidate",
-            "in_testing": true,
+            "status": "archived",
             "gguf_path": "/mnt/shared/models/nex-n2.5-mini/nex-agi_Nex-N2.5-mini-Q4_K_M.gguf",
             "schedule": {
               "tier": 3,
@@ -1893,17 +1906,17 @@
       "ornith-1.5:35b-a3b": {
         "loading_stage": {
           "state": "ready_for_benchmark",
-          "runtime": "managed llama.cpp depth-run build not captured",
+          "runtime": "llama-runtime:b12977 at 65536, older build unspecified above 65536",
           "recipe": "Q4_K_M on GPU 0, full GPU offload, one slot",
           "default_context": 8192,
           "context_limit": 188672,
-          "context_basis": "2026-10-26 GPU0 load and 10%/90% recall passed at 19262/180544 prompt tokens. Receipt: results/context_capacity_validated_depth_20261026/receipts/ornith-1_5_35b-a3b__compact.json.",
-          "limits": "The solo route used 22289 MiB measured GPU memory and decoded at 170.12 tok/s. A GPU0+GTX 1060 route also passed 10%/90% recall at the trained 262144-token ceiling and decoded at 69.37 tok/s; treat it as separate historical placement evidence. Current-runtime and concurrent-chat capacity are unmeasured."
+          "context_basis": "On GPUs [0], b12977 passed 64K recall at 6364 and 61232 input tokens with clean release. Receipt: results/runtime_experiments/review64_20261219/ornith_depth.json. Historical limit: 2026-10-26 GPU0 load and 10%/90% recall passed at 19262/180544 prompt tokens. Receipt: results/context_capacity_validated_depth_20261026/receipts/ornith-1_5_35b-a3b__compact.json.",
+          "limits": "The solo route used 22289 MiB measured GPU memory and decoded at 170.12 tok/s. A GPU0+GTX 1060 route also passed 10%/90% recall at the trained 262144-token ceiling and decoded at 69.37 tok/s; treat it as separate historical placement evidence. The larger historical ceiling was not retested. Concurrent slots remain unverified."
         },
         "gguf": "ornith-1.5-35b-a3b/Ornith-1.5-35B-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B-GGUF/resolve/main/Ornith-1.5-35B-Q4_K_M.gguf",
         "status": "active",
-        "status_note": "Promoted 2026-11-06 after full code and validated reasoning suites: BBH 92.4%, HumanEval+ 85.4%, strict prompt IFEval 82%. Measured 164.9 tok/s at 8K on the 3090; two-card 262K depth passed. Available as a fast brain alternative; no default role changed.",
+        "status_note": "Promoted 2026-11-06 after full code and validated reasoning suites: BBH 92.4%, HumanEval+ 85.4%, strict prompt IFEval 82%. Measured 164.9 tok/s at 8K on the 3090; two-card 262K depth passed. The 64K review produced 19/24 correct and 15/24 grounded. See review64_20261219/ornith-1_5.json.",
         "schedule": {
           "tier": 3,
           "placement": "single_gpu",
@@ -4223,9 +4236,8 @@
       "qwen3.8-flash-next:q2_0": {
         "gguf": "/data/model-hotset/qwen3.8-flash-next-q2_0/Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf",
         "source_url": "https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/tree/ed59f92082b1e93c0e96d60a8b11aab089b52f09/Q2_0",
-        "status": "candidate",
-        "in_testing": true,
-        "status_note": "Q2_0 loading, 256K single-chat recall and short concurrent chats passed. Current full-suite receipts are complete across the quality/runtime campaign and corrected code-only campaign: strict JSON 12/13, BBH flexible 84.3% (1350), MMLU-Pro flexible 78.9% (280), strict IFEval 84% (50), HumanEval+ 64.0% (164), MBPP+ 63.2% (378), geoimport 2/5, runtime throughput 81.1 tok/s. Code uses EvalPlus methodology 2.0.1 with null content counted as empty. Candidate pending role review.",
+        "status": "active",
+        "status_note": "Q2_0 loading, 256K single-chat recall and short concurrent chats passed. Current full-suite receipts are complete across the quality/runtime campaign and corrected code-only campaign: strict JSON 12/13, BBH flexible 84.3% (1350), MMLU-Pro flexible 78.9% (280), strict IFEval 84% (50), HumanEval+ 64.0% (164), MBPP+ 63.2% (378), geoimport 2/5, runtime throughput 81.1 tok/s. Code uses EvalPlus methodology 2.0.1 with null content counted as empty. Active 2026-12-19 for deliberate single-chat repository reviews on the registered Strata recipe. The 64K evaluation produced 21/24 correct and 17/24 grounded. No 64K concurrency qualification. See review64_20261219/qwen3_8-flash-next.json.",
         "loading_stage": {
           "state": "ready_for_benchmark",
           "runtime": "strata/0.2.10",
@@ -4258,8 +4270,7 @@
           "default": {
             "model": "qwen3.8-flash-next:q2_0",
             "profile": "default",
-            "status": "candidate",
-            "in_testing": true,
+            "status": "active",
             "gguf_path": "/data/model-hotset/qwen3.8-flash-next-q2_0/Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf",
             "schedule": {},
             "system_prompt": "You are a helpful assistant. Answer the user directly.",
@@ -7170,5 +7181,5 @@
       "_resolved_from": "Ripple-65B-Preview-Q4_K_M.gguf"
     }
   },
-  "imported_at": "2026-12-19T03:12:39+00:00"
+  "imported_at": "2026-12-19T11:08:04+00:00"
 }
