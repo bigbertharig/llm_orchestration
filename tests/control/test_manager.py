@@ -990,3 +990,25 @@ def test_a_rig_that_lost_its_plan_gets_the_controller_copy_back(menv):
     asyncio.run(manager.reconcile_once())
     st = menv["rig"]()
     assert st.get("restored") and len(st["plan_items"]) == saved and st["plan_hold"] is None
+
+
+def test_failed_stop_retains_ownership_for_retry(menv, monkeypatch):
+    c = menv["client"]
+    loaded = c.post("/v1/manager/models/load", json={"model": "s:7b", "use": "chat",
+                    "gpu_ids": [0], "owner": "busy-stop"}).json()
+    rig = menv["app"].state.manager.rig
+
+    async def busy(profile):
+        raise core.RigUnavailable(502, "locked: another rig command is running")
+
+    url = "/v1/manager/owners/busy-stop/cancel"
+    with monkeypatch.context() as patch:
+        patch.setattr(rig, "stop_profile", busy)
+        failed = c.post(url, json={"reason": "test"}).json()
+    assert failed["errors"] and not failed["leases_released"]
+    snapshot = menv["rig"]()
+    assert loaded["profile"] in snapshot["profiles"]
+    assert loaded["lease"] in {l["lease_id"] for l in snapshot["leases"]}
+    retry = c.post(url, json={"reason": "retry"}).json()
+    assert not retry["errors"]
+    assert loaded["lease"] in retry["leases_released"]

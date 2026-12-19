@@ -631,9 +631,14 @@ class Manager:
             await attempt("items_cancelled", i["id"], self.record.plan_cancel(i["id"]))
         for pid in profiles:
             await attempt("profiles_unloaded", pid, self.rig.stop_profile(pid))
+        # A busy rig can refuse a stop. Keep ownership so cancellation can retry.
+        retained = {obs["profiles"][pid]["lease"] for pid in profiles
+                    if pid not in done["profiles_unloaded"]}
         for l in leases:
+            if l["lease_id"] in retained:
+                continue
             await attempt("leases_released", l["lease_id"], self.record.release(l["lease_id"], l.get("owner", ""), force=True))
-        for name in sorted(claims):
+        for name in sorted(claims) if not retained else ():
             await attempt("claims_dropped", name, self.record.remove_claim(name))
         self._obs = None
         summary = ", ".join(f"{k.replace('_', ' ')} {v}" for k, v in done.items() if v and k != "errors") or "nothing"
