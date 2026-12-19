@@ -494,7 +494,6 @@
       "tier": 3,
       "placement": "split_gpu",
       "gguf_path": "/mnt/shared/models/qwen3-coder-next/Qwen3-Coder-Next-Q4_K_S.gguf",
-      "in_testing": true,
       "split_groups": [
         {
           "id": "all_gpus_capacity",

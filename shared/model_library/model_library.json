@@ -1,6 +1,6 @@
 {
   "schema": "orchestration-model-library/2",
-  "source_sha256": "fc6895b85e231de2eb032cc827702eb1eb0c2307118b0e9905f5e33b80251c77",
+  "source_sha256": "3077fb6f29c136573cf8af5e0c525acff25c453b36c32ffe954def526dedfe47",
   "registry": {
     "schema": "model-registry/1",
     "updated": "2026-12-19",
@@ -3793,9 +3793,9 @@
         },
         "gguf": "qwen3-coder-next/Qwen3-Coder-Next-Q4_K_S.gguf",
         "source_url": "https://huggingface.co/unsloth/Qwen3-Coder-Next-GGUF/resolve/main/Qwen3-Coder-Next-Q4_K_S.gguf",
-        "status": "candidate",
-        "in_testing": true,
-        "status_note": "Full code and validated reasoning suites completed by 2026-10-25. HumanEval+ 89.0%, MBPP+ 75.4%; 162,304-token six-card depth passed. 185,600-token manager placement failed; a later 32K six-card load passed. Candidate for expert-placement research; routine coding offers little measured gain over active Qwen3 Coder 30B for six-card cost.",
+        "status": "archived",
+        "in_testing": false,
+        "status_note": "Archived 2026-12-19. HumanEval+ 89.0% and MBPP+ 75.4% did not exceed the one-card Qwen4, Qwen3.8 27B, or Gemma 4 31B results enough to justify six-GPU placement work. Preserve the 162,304-token depth result, expert-placement research, and external-drive weights; exclude this model from new work.",
         "schedule": {
           "tier": 3,
           "placement": "split_gpu",
@@ -3824,8 +3824,7 @@
           "default": {
             "model": "qwen3-coder-next:80b-a3b",
             "profile": "default",
-            "status": "candidate",
-            "in_testing": true,
+            "status": "archived",
             "gguf_path": "/mnt/shared/models/qwen3-coder-next/Qwen3-Coder-Next-Q4_K_S.gguf",
             "schedule": {
               "tier": 3,
@@ -7114,5 +7113,5 @@
       "_resolved_from": "Ripple-65B-Preview-Q4_K_M.gguf"
     }
   },
-  "imported_at": "2026-12-19T20:20:32+00:00"
+  "imported_at": "2026-12-19T20:49:15+00:00"
 }
