@@ -1,6 +1,6 @@
 {
   "schema": "orchestration-model-library/2",
-  "source_sha256": "fa3e17c0c5a5a6918b1ef3a3cbec12c21c95bf0ac09a897b5de68468367bca0c",
+  "source_sha256": "fc6895b85e231de2eb032cc827702eb1eb0c2307118b0e9905f5e33b80251c77",
   "registry": {
     "schema": "model-registry/1",
     "updated": "2026-12-19",
@@ -863,8 +863,8 @@
         },
         "gguf": "gpt-oss-20b/gpt-oss-20b-mxfp4.gguf",
         "source_url": "https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/resolve/main/gpt-oss-20b-MXFP4.gguf",
-        "status": "active",
-        "status_note": "Retain for interactive use. Retired from repository review after 0/24 grounded claims. Seventeen claims had no successful search. See review64_20261219/gpt-oss.json.",
+        "status": "archived",
+        "status_note": "Archived 2026-12-19. 0/24 grounded. No dedicated interactive workload requires this route. Historical files and benchmark receipts retained.",
         "schedule": {
           "tier": 3,
           "placement": "single_gpu",
@@ -878,7 +878,7 @@
           "default": {
             "model": "gpt-oss:20b",
             "profile": "default",
-            "status": "active",
+            "status": "archived",
             "gguf_path": "/mnt/shared/models/gpt-oss-20b/gpt-oss-20b-mxfp4.gguf",
             "schedule": {
               "tier": 3,
@@ -921,7 +921,7 @@
           "interactive": {
             "model": "gpt-oss:20b",
             "profile": "interactive",
-            "status": "active",
+            "status": "archived",
             "gguf_path": "/mnt/shared/models/gpt-oss-20b/gpt-oss-20b-mxfp4.gguf",
             "schedule": {
               "tier": 3,
@@ -3983,8 +3983,8 @@
         },
         "gguf": "nemotron-3.5-bolt-74b-a9b/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-UD-Q3_K_XL.gguf",
         "source_url": "https://huggingface.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-GGUF/resolve/main/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-UD-Q3_K_XL.gguf",
-        "status": "active",
-        "status_note": "Integrated 2026-10-24 (phases 0-5).",
+        "status": "archived",
+        "status_note": "Archived 2026-12-19. 1/24 grounded on the original review. Historical files and benchmark receipts retained.",
         "schedule": {
           "tier": 3,
           "placement": "split_gpu",
@@ -4013,7 +4013,7 @@
           "default": {
             "model": "nemotron-3.5-bolt:74b-a9b",
             "profile": "default",
-            "status": "active",
+            "status": "archived",
             "gguf_path": "/mnt/shared/models/nemotron-3.5-bolt-74b-a9b/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-UD-Q3_K_XL.gguf",
             "schedule": {
               "tier": 3,
@@ -4503,9 +4503,9 @@
       "k2-horizon:36b-a4b": {
         "gguf": "k2-horizon-mova-36b-a4b/K2-Horizon-MoVA-36B-A4B-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/IFM/K2-Horizon-MoVA-36B-A4B-GGUF/resolve/ee39be74ac2cfe841af7895b5a420a105ad1b9a8/K2-Horizon-MoVA-36B-A4B-Q4_K_M.gguf",
-        "status": "active",
+        "status": "archived",
         "in_testing": false,
-        "status_note": "Approved for active selection after onboarding and 9B/9C trials. See results/runtime_experiments/phase9bc_20261215/README.md for measured limits.",
+        "status_note": "Archived 2026-12-19. 8/24 grounded and limited solo context. Historical files and benchmark receipts retained.",
         "schedule": {
           "tier": 3,
           "placement": "single_gpu",
@@ -4518,7 +4518,7 @@
           "default": {
             "model": "k2-horizon:36b-a4b",
             "profile": "default",
-            "status": "active",
+            "status": "archived",
             "gguf_path": "/mnt/shared/models/k2-horizon-mova-36b-a4b/K2-Horizon-MoVA-36B-A4B-Q4_K_M.gguf",
             "schedule": {
               "tier": 3,
@@ -4592,9 +4592,9 @@
       "ripple:65b-preview": {
         "gguf": "ripple-65b-preview/Ripple-65B-Preview-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/AtomicChat/Ripple-65B-Preview-GGUF/resolve/df550a7178a87bbfb6ee2bdbd37603c553d536ee/Ripple-65B-Preview-Q4_K_M.gguf",
-        "status": "active",
+        "status": "archived",
         "in_testing": false,
-        "status_note": "Approved for active selection after onboarding and 9B/9C trials. See results/runtime_experiments/phase9bc_20261215/README.md for measured limits.",
+        "status_note": "Archived 2026-12-19. No demonstrated advantage for its multi-card cost. Historical files and benchmark receipts retained.",
         "schedule": {
           "tier": 3,
           "placement": "split_gpu",
@@ -4621,7 +4621,7 @@
           "default": {
             "model": "ripple:65b-preview",
             "profile": "default",
-            "status": "active",
+            "status": "archived",
             "gguf_path": "/mnt/shared/models/ripple-65b-preview/Ripple-65B-Preview-Q4_K_M.gguf",
             "schedule": {
               "tier": 3,
@@ -4921,46 +4921,6 @@
           "results/runtime_experiments/kv_local_worker_matrix_20261107/README.md",
           "results/runtime_experiments/kv_overnight_20261107/README.md"
         ]
-      },
-      "nemotron74_expert1060_chat1060_v1": {
-        "model": "nemotron-3.5-bolt:74b-a9b",
-        "status": "research",
-        "procedure": "kv_expert_private_v1",
-        "placement": {
-          "weights": [
-            "gpu0"
-          ],
-          "experts": [
-            "gpu_workers"
-          ],
-          "chat_state": [
-            "gpu_workers"
-          ]
-        },
-        "evidence": [
-          "results/runtime_experiments/kv_expert_chat_20261107/README.md",
-          "results/runtime_experiments/kv_matched_placement_20261107/README.md"
-        ]
-      },
-      "nemotron74_shared_kv_http_v1": {
-        "model": "nemotron-3.5-bolt:74b-a9b",
-        "status": "validated",
-        "procedure": "shared_kv_http_v1",
-        "placement": {
-          "weights": [
-            "gpu0"
-          ],
-          "experts": [
-            "gpu_workers"
-          ],
-          "chat_state": [
-            "gpu0",
-            "gpu_workers"
-          ]
-        },
-        "evidence": [
-          "results/runtime_experiments/nemotron_shared_kv_http_20261116/README.md"
-        ]
       }
     }
   },
@@ -5006,34 +4966,6 @@
         "max_attached_chats": 6,
         "status": "experimental",
         "evidence": "results/runtime_experiments/qwen35_q4_context_stacking_20261118/README.md"
-      },
-      "nemotron74_shared_1060": {
-        "provider": "rig_shared_chat",
-        "model": "nemotron-3.5-bolt:74b-a9b",
-        "mode": "gpu1060-chat-f16",
-        "requires": {
-          "model": "nemotron-3.5-bolt:74b-a9b",
-          "mode": "gpu0-main-f16-experts1234"
-        },
-        "agent_types": [
-          "coding",
-          "research"
-        ],
-        "context_cap": 262144,
-        "context_allocation": "dynamic_at_attach",
-        "context_min": 16384,
-        "context_default": 262144,
-        "memory_estimate": {
-          "fixed_compute_mib": 6,
-          "kv_mib_at_262144": 2048,
-          "admission_reserve_mib": 256,
-          "shared_parent_mib_per_chat": 182,
-          "method": "linear_f16_kv_plus_measured_per_context_parent_state"
-        },
-        "placement_policy": "spread_then_stack",
-        "max_attached_chats": 4,
-        "status": "experimental",
-        "evidence": "results/runtime_experiments/nemotron_f16_context_sweep_20261118/README.md"
       },
       "codex_terra": {
         "provider": "codex",
@@ -7182,5 +7114,5 @@
       "_resolved_from": "Ripple-65B-Preview-Q4_K_M.gguf"
     }
   },
-  "imported_at": "2026-12-19T19:24:57+00:00"
+  "imported_at": "2026-12-19T20:20:32+00:00"
 }

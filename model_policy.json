@@ -139,13 +139,6 @@
       "description": "Agentic coding model (built for tool-using agents). Roo candidate."
     },
     {
-      "id": "gpt-oss-20b",
-      "model": "gpt-oss:20b",
-      "profile": "interactive",
-      "default": false,
-      "description": "Fast interactive MoE (21B, 3.6B active). Excluded from repository review after 0/24 grounded claims."
-    },
-    {
       "id": "harness-7b",
       "model": "qwen2.5-coder:7b",
       "profile": "interactive",
@@ -202,13 +195,6 @@
       "profile": "default",
       "default": false,
       "description": "Alternate 14B parent route for harness tool comparisons."
-    },
-    {
-      "id": "harness-74b",
-      "model": "nemotron-3.5-bolt:74b-a9b",
-      "profile": "default",
-      "default": false,
-      "description": "74B parent route for harness size comparisons."
     },
     {
       "id": "harness-qwen38-27b",
