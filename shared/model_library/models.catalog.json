@@ -186,7 +186,6 @@
       "tier": 1,
       "placement": "single_gpu",
       "gguf_path": "/mnt/shared/models/minicpm5-2b/MiniCPM5-2B-Q4_K_M.gguf",
-      "in_testing": true,
       "tags": [
         "small",
         "worker_candidate"
@@ -524,7 +523,6 @@
       "tier": 3,
       "placement": "split_gpu",
       "gguf_path": "/mnt/shared/models/k2-v2-instruct/k2v2-Q4_K_M.gguf",
-      "in_testing": true,
       "split_groups": [
         {
           "id": "all_gpus_capacity",

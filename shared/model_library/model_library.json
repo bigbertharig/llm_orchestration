@@ -1,9 +1,9 @@
 {
   "schema": "orchestration-model-library/2",
-  "source_sha256": "37e6c7bce89d88f62c9fef7396e7c602063ac01f7e5b17df4eb6ce38468fc0c3",
+  "source_sha256": "11e9b1411ecf9fbbe6bf4ef778b0b646a1dc9c43547a5287b272c5cb45ef5e7b",
   "registry": {
     "schema": "model-registry/1",
-    "updated": "2026-12-17",
+    "updated": "2026-12-18",
     "about": "Every model the rig has tested, with its archive GGUF, status, scheduling placement, and named profiles. The only place model settings are edited. models.catalog.json, model_tuning_profiles.json and custom_tasks/model_prompt_profiles.json are generated from this file by scripts/active/model_library.py.",
     "archive_root": "/mnt/shared/models",
     "runtime_image": "llama-runtime:b12977",
@@ -1273,9 +1273,8 @@
       "minicpm5:2b": {
         "gguf": "minicpm5-2b/MiniCPM5-2B-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/openbmb/MiniCPM5-2B-GGUF/resolve/main/MiniCPM5-2B-Q4_K_M.gguf",
-        "status": "candidate",
-        "in_testing": true,
-        "status_note": "Reasoning smoke and strict IFEval ran by 2026-10-26, but full code was 0.6% HumanEval+ and 1.9% MBPP+. Candidate only for a narrow low-cost worker role after task-specific validation.",
+        "status": "archived",
+        "status_note": "Archived 2026-12-18. Full code results were 0.6% HumanEval+ and 1.9% MBPP+. No demonstrated specialist role justifies further qualification.",
         "schedule": {
           "tier": 1,
           "placement": "single_gpu",
@@ -1288,8 +1287,7 @@
           "default": {
             "model": "minicpm5:2b",
             "profile": "default",
-            "status": "candidate",
-            "in_testing": true,
+            "status": "archived",
             "gguf_path": "/mnt/shared/models/minicpm5-2b/MiniCPM5-2B-Q4_K_M.gguf",
             "schedule": {
               "tier": 1,
@@ -3872,9 +3870,8 @@
       "k2-v2-instruct:70b": {
         "gguf": "k2-v2-instruct/k2v2-Q4_K_M.gguf",
         "source_url": "https://huggingface.co/cturan/K2-V2-Instruct-GGUF/resolve/main/k2v2-Q4_K_M.gguf",
-        "status": "candidate",
-        "in_testing": true,
-        "status_note": "SHA-256 and 5/6-card load gates passed 2026-10-27. Twenty-one selected smoke results exist by 2026-10-28, including BBH 11.9%, strict prompt IFEval 20%, HumanEval+ 72%; no full run or depth validation. Candidate retained for controlled retest, not routine placement.",
+        "status": "archived",
+        "status_note": "Archived 2026-12-18. Five- and six-card load gates passed. Selected smoke results were 11.9% BBH, 20% strict prompt IFEval and 72% HumanEval+. Weak early results and high card cost ended testing before full depth validation.",
         "schedule": {
           "tier": 3,
           "placement": "split_gpu",
@@ -3903,8 +3900,7 @@
           "default": {
             "model": "k2-v2-instruct:70b",
             "profile": "default",
-            "status": "candidate",
-            "in_testing": true,
+            "status": "archived",
             "gguf_path": "/mnt/shared/models/k2-v2-instruct/k2v2-Q4_K_M.gguf",
             "schedule": {
               "tier": 3,
@@ -7174,5 +7170,5 @@
       "_resolved_from": "Ripple-65B-Preview-Q4_K_M.gguf"
     }
   },
-  "imported_at": "2026-12-18T22:58:23+00:00"
+  "imported_at": "2026-12-19T03:12:39+00:00"
 }
