@@ -201,6 +201,12 @@ def shape_from_header(meta: dict[str, Any], tensors: dict[str, int], model: str 
     for il in range(n_layer):
         if is_attn[il] and il not in skipped:
             kv_per_token[il] = float(head_kv[il] or 0) * (key_len + val_len + indexer_key_len) * KV_BYTES_PER_ELEM
+    # A whole-model loop reuses physical weights but llama.cpp keeps one KV stream per logical pass.
+    # Nanbeige 4.3 declares num_loops=2; three real loads measured exactly twice the ordinary KV total.
+    loops = int(k("num_loops", 1) or 1)
+    if loops > 1:
+        kv_per_token = [value * loops for value in kv_per_token]
+        notes.append(f"looped transformer: {loops} KV streams")
     if indexer_key_len:
         notes.append(f"indexer key cache {indexer_key_len} values per KV head on attention layers")
 

@@ -33,3 +33,14 @@ class LoopFit(unittest.TestCase):
         meta['inkling2_loop.loop.end'] = 5
         with self.assertRaises(fit.FitError):
             fit.shape_from_header(meta, {})
+
+    def test_whole_model_loops_multiply_kv_but_not_weights(self):
+        values = {'block_count': 2, 'embedding_length': 128, 'attention.head_count': 2,
+                  'attention.head_count_kv': 1, 'attention.key_length': 64,
+                  'attention.value_length': 64, 'num_loops': 2}
+        meta = {'general.architecture': 'nanbeige'}
+        meta.update({'nanbeige.' + k: v for k, v in values.items()})
+        shape = fit.shape_from_header(meta, {f'blk.{i}.attn_q.weight': 32 for i in range(2)})
+        self.assertEqual(shape.kv_per_token, [2 * (64 + 64) * 34 / 32] * 2)
+        self.assertEqual(sum(shape.weights), 64)
+        self.assertIn('looped transformer: 2 KV streams', shape.notes)
