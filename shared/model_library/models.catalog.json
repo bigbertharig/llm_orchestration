@@ -490,6 +490,67 @@
       ]
     },
     {
+      "id": "nemotron-cascade-3:30b-a3b",
+      "tier": 3,
+      "placement": "single_gpu",
+      "gguf_path": "/mnt/shared/models/nemotron-cascade-3-30b-a3b/cascade-3-Q4_0-experts-Q8_0.gguf",
+      "in_testing": true,
+      "tags": [
+        "agentic_coding",
+        "brain_candidate",
+        "moe"
+      ]
+    },
+    {
+      "id": "smolswarm:9b",
+      "tier": 1,
+      "placement": "single_gpu",
+      "gguf_path": "/mnt/shared/models/smolswarm-9b/SmolSwarm-9B-Q4_K_M.gguf",
+      "in_testing": true,
+      "tags": [
+        "collaboration",
+        "dense",
+        "worker_candidate"
+      ]
+    },
+    {
+      "id": "nanbeige4.3:3b",
+      "tier": 1,
+      "placement": "single_gpu",
+      "gguf_path": "/mnt/shared/models/nanbeige4.3-3b/Nanbeige4.3-3B-Q4_K_M.gguf",
+      "in_testing": true,
+      "tags": [
+        "agent",
+        "looped_transformer",
+        "small",
+        "worker_candidate"
+      ]
+    },
+    {
+      "id": "minicpm5:15b-a2.5b",
+      "tier": 2,
+      "placement": "single_gpu",
+      "gguf_path": "/mnt/shared/models/minicpm5-15b-a2.5b/MiniCPM5-15B-A2.5B-Q4_K_M.gguf",
+      "in_testing": true,
+      "tags": [
+        "agent",
+        "moe",
+        "worker_candidate"
+      ]
+    },
+    {
+      "id": "ternary-bonsai-2.5:27b",
+      "tier": 2,
+      "placement": "single_gpu",
+      "gguf_path": "/mnt/shared/models/ternary-bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-Q2_0.gguf",
+      "in_testing": true,
+      "tags": [
+        "compressed",
+        "dense",
+        "worker_candidate"
+      ]
+    },
+    {
       "id": "qwen3-coder-next:80b-a3b",
       "tier": 3,
       "placement": "split_gpu",

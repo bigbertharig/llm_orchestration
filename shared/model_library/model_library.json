@@ -1,6 +1,6 @@
 {
   "schema": "orchestration-model-library/2",
-  "source_sha256": "3077fb6f29c136573cf8af5e0c525acff25c453b36c32ffe954def526dedfe47",
+  "source_sha256": "dfa70cb19f053414c29e724442c7aaca46debf4256aada7462366a004b2748df",
   "registry": {
     "schema": "model-registry/1",
     "updated": "2026-12-19",
@@ -3784,6 +3784,355 @@
         "model_size_bytes": 1915305312,
         "ngram_size_bytes": 0
       },
+      "nemotron-cascade-3:30b-a3b": {
+        "loading_stage": {
+          "state": "in_progress",
+          "runtime": "managed llama.cpp/b12977 provisional",
+          "recipe": "Cascade 3 mixed Q4_0/expert-Q8 GGUF; begin on RTX 3090 Ti at 16384 context",
+          "limits": "Phase 0 complete 2026-12-19. Archive and NVMe copies are 18898091424 bytes; SHA-256 7c339b1f80e0087f77f35e75eaf4479d0970d4ee775e9390a2b93e7483548b48. Real fit, load, context, recall and chat behavior remain unqualified."
+        },
+        "gguf": "nemotron-cascade-3-30b-a3b/cascade-3-Q4_0-experts-Q8_0.gguf",
+        "source_url": "https://huggingface.co/Jpluethe/Nemotron-Labs-Cascade-3-30B-A3B-GGUF/resolve/main/cascade-3-Q4_0-experts-Q8_0.gguf",
+        "status": "candidate",
+        "in_testing": true,
+        "status_note": "Q4 2026 trial. Establish Gates 1-8 before any Phase 9 comparison with Qwen4.",
+        "schedule": {
+          "tier": 3,
+          "placement": "single_gpu",
+          "tags": [
+            "agentic_coding",
+            "brain_candidate",
+            "moe"
+          ]
+        },
+        "profiles": {
+          "default": {
+            "model": "nemotron-cascade-3:30b-a3b",
+            "profile": "default",
+            "status": "candidate",
+            "in_testing": true,
+            "gguf_path": "/mnt/shared/models/nemotron-cascade-3-30b-a3b/cascade-3-Q4_0-experts-Q8_0.gguf",
+            "schedule": {
+              "tier": 3,
+              "placement": "single_gpu",
+              "tags": [
+                "agentic_coding",
+                "brain_candidate",
+                "moe"
+              ]
+            },
+            "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+            "inference": {
+              "temperature": 0.0,
+              "top_p": 1.0,
+              "max_tokens": 512
+            },
+            "runtime": {
+              "ctx_size": 16384,
+              "batch_size": 128,
+              "parallel": 1,
+              "n_gpu_layers": 999
+            },
+            "extra_args": [
+              "--reasoning",
+              "off"
+            ],
+            "tuning": {
+              "status": "untuned",
+              "last_tuned_at": null,
+              "benchmark_suite": "phase4"
+            },
+            "notes": "Provisional Gate 1 profile. Nemotron-H hybrid Mamba-attention MoE, about 30B total and 3B active. Mixed Q4_0/expert-Q8 quant selected for a one-card fit attempt.",
+            "context_bounds": {
+              "min": 8192,
+              "max": 1048576,
+              "max_basis": "gguf_train"
+            }
+          }
+        },
+        "model_size_bytes": 18898091424,
+        "ngram_size_bytes": 0
+      },
+      "smolswarm:9b": {
+        "loading_stage": {
+          "state": "in_progress",
+          "runtime": "managed llama.cpp/b12977 provisional",
+          "recipe": "Q4_K_M; begin with the smallest full-offload card group at 8192 context, reasoning off",
+          "limits": "Phase 0 complete 2026-12-19. Archive and NVMe copies are 5680522464 bytes; SHA-256 325e01002d8832098c6ef927afe2831ef1dc217112c166993389a0975ed84a10. Real fit, load, context, recall and chat behavior remain unqualified."
+        },
+        "gguf": "smolswarm-9b/SmolSwarm-9B-Q4_K_M.gguf",
+        "source_url": "https://huggingface.co/HuggingFaceSwarms/SmolSwarm-9B-GGUF/resolve/main/SmolSwarm-9B-Q4_K_M.gguf",
+        "status": "candidate",
+        "in_testing": true,
+        "status_note": "Q4 2026 collaboration specialist trial. Gates 1-8 precede any multi-agent Phase 9 work.",
+        "schedule": {
+          "tier": 1,
+          "placement": "single_gpu",
+          "tags": [
+            "collaboration",
+            "dense",
+            "worker_candidate"
+          ]
+        },
+        "profiles": {
+          "default": {
+            "model": "smolswarm:9b",
+            "profile": "default",
+            "status": "candidate",
+            "in_testing": true,
+            "gguf_path": "/mnt/shared/models/smolswarm-9b/SmolSwarm-9B-Q4_K_M.gguf",
+            "schedule": {
+              "tier": 1,
+              "placement": "single_gpu",
+              "tags": [
+                "collaboration",
+                "dense",
+                "worker_candidate"
+              ]
+            },
+            "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+            "inference": {
+              "temperature": 0.0,
+              "top_p": 1.0,
+              "max_tokens": 512
+            },
+            "runtime": {
+              "ctx_size": 8192,
+              "batch_size": 64,
+              "parallel": 1,
+              "n_gpu_layers": 999
+            },
+            "extra_args": [
+              "--reasoning",
+              "off"
+            ],
+            "tuning": {
+              "status": "untuned",
+              "last_tuned_at": null,
+              "benchmark_suite": "phase4"
+            },
+            "notes": "Provisional Gate 1 profile. Qwen3.5-derived 9B model trained for peer collaboration; upstream evaluation recommends thinking disabled.",
+            "context_bounds": {
+              "min": 8192,
+              "max": 262144,
+              "max_basis": "gguf_train"
+            }
+          }
+        },
+        "model_size_bytes": 5680522464,
+        "ngram_size_bytes": 0
+      },
+      "nanbeige4.3:3b": {
+        "loading_stage": {
+          "state": "in_progress",
+          "runtime": "managed llama.cpp/b12977 provisional",
+          "recipe": "Q4_K_M; attempt one GTX 1060 3GB at 8192 context before using a larger card",
+          "limits": "Phase 0 complete 2026-12-19. Archive and NVMe copies are 2793675360 bytes; SHA-256 13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8. Real fit, load, context, recall and chat behavior remain unqualified."
+        },
+        "gguf": "nanbeige4.3-3b/Nanbeige4.3-3B-Q4_K_M.gguf",
+        "source_url": "https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/resolve/main/Nanbeige4.3-3B-Q4_K_M.gguf",
+        "status": "candidate",
+        "in_testing": true,
+        "status_note": "Q4 2026 compact agent trial. Establish whether one 3GB or 6GB secondary GPU can provide a useful worker.",
+        "schedule": {
+          "tier": 1,
+          "placement": "single_gpu",
+          "tags": [
+            "agent",
+            "looped_transformer",
+            "small",
+            "worker_candidate"
+          ]
+        },
+        "profiles": {
+          "default": {
+            "model": "nanbeige4.3:3b",
+            "profile": "default",
+            "status": "candidate",
+            "in_testing": true,
+            "gguf_path": "/mnt/shared/models/nanbeige4.3-3b/Nanbeige4.3-3B-Q4_K_M.gguf",
+            "schedule": {
+              "tier": 1,
+              "placement": "single_gpu",
+              "tags": [
+                "agent",
+                "looped_transformer",
+                "small",
+                "worker_candidate"
+              ]
+            },
+            "system_prompt": "You are a strict benchmark assistant. Think silently and output only the final answer. Never include reasoning, analysis, or extra text. When JSON is requested, return raw JSON only with no markdown or extra text.",
+            "inference": {
+              "temperature": 0.0,
+              "top_p": 1.0,
+              "max_tokens": 512
+            },
+            "runtime": {
+              "ctx_size": 8192,
+              "batch_size": 64,
+              "parallel": 1,
+              "n_gpu_layers": 999
+            },
+            "extra_args": [
+              "--reasoning",
+              "off"
+            ],
+            "tuning": {
+              "status": "untuned",
+              "last_tuned_at": null,
+              "benchmark_suite": "phase4"
+            },
+            "notes": "Provisional Gate 1 non-thinking profile. Compact 3B non-embedding Looped Transformer trained for agentic work.",
+            "context_bounds": {
+              "min": 8192,
+              "max": 524288,
+              "max_basis": "gguf_train"
+            }
+          }
+        },
+        "model_size_bytes": 2793675360,
+        "ngram_size_bytes": 0
+      },
+      "minicpm5:15b-a2.5b": {
+        "loading_stage": {
+          "state": "in_progress",
+          "runtime": "managed llama.cpp/b12977 provisional",
+          "recipe": "Official Q4_K_M; begin on RTX 3090 Ti at 16384 context, then test secondary-card placement",
+          "limits": "Phase 0 complete 2026-12-19. Archive and NVMe copies are 9115883936 bytes; SHA-256 658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523. Real fit, load, context, recall and chat behavior remain unqualified."
+        },
+        "gguf": "minicpm5-15b-a2.5b/MiniCPM5-15B-A2.5B-Q4_K_M.gguf",
+        "source_url": "https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-GGUF/resolve/main/MiniCPM5-15B-A2.5B-Q4_K_M.gguf",
+        "status": "candidate",
+        "in_testing": true,
+        "status_note": "Q4 2026 15B-A2.5B agent trial; distinct from the archived MiniCPM5 2B model.",
+        "schedule": {
+          "tier": 2,
+          "placement": "single_gpu",
+          "tags": [
+            "agent",
+            "moe",
+            "worker_candidate"
+          ]
+        },
+        "profiles": {
+          "default": {
+            "model": "minicpm5:15b-a2.5b",
+            "profile": "default",
+            "status": "candidate",
+            "in_testing": true,
+            "gguf_path": "/mnt/shared/models/minicpm5-15b-a2.5b/MiniCPM5-15B-A2.5B-Q4_K_M.gguf",
+            "schedule": {
+              "tier": 2,
+              "placement": "single_gpu",
+              "tags": [
+                "agent",
+                "moe",
+                "worker_candidate"
+              ]
+            },
+            "system_prompt": "You are a strict worker assistant. Follow instructions exactly and keep output minimal. When JSON is requested, return raw JSON only with no markdown or extra text.",
+            "inference": {
+              "temperature": 0.0,
+              "top_p": 1.0,
+              "max_tokens": 512
+            },
+            "runtime": {
+              "ctx_size": 16384,
+              "batch_size": 128,
+              "parallel": 1,
+              "n_gpu_layers": 999
+            },
+            "extra_args": [
+              "--reasoning",
+              "off"
+            ],
+            "tuning": {
+              "status": "untuned",
+              "last_tuned_at": null,
+              "benchmark_suite": "phase4"
+            },
+            "notes": "Provisional Gate 1 profile. Official 15B total, about 2.5B active MoE GGUF for llama.cpp.",
+            "context_bounds": {
+              "min": 8192,
+              "max": 524288,
+              "max_basis": "gguf_train"
+            }
+          }
+        },
+        "model_size_bytes": 9115883936,
+        "ngram_size_bytes": 0
+      },
+      "ternary-bonsai-2.5:27b": {
+        "loading_stage": {
+          "state": "in_progress",
+          "runtime": "managed stock llama.cpp/b12977 provisional",
+          "recipe": "Stock-runtime Q2_0 on RTX 3090 Ti at 16384 context; min-p zero",
+          "limits": "Phase 0 complete 2026-12-19. Archive and NVMe copies are 7673194848 bytes; SHA-256 84496171ca79d4d33fb45612a2afd8303ec494baf916281023b7dc9cb3b3b9fa. Real fit, load, context, recall and chat behavior remain unqualified."
+        },
+        "gguf": "ternary-bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-Q2_0.gguf",
+        "source_url": "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/resolve/main/Ternary-Bonsai-2.5-27B-Q2_0.gguf",
+        "status": "candidate",
+        "in_testing": true,
+        "status_note": "Q4 2026 extreme-compression trial. Compare retained quality with active Qwen3.8 27B only after Gates 1-8.",
+        "schedule": {
+          "tier": 2,
+          "placement": "single_gpu",
+          "tags": [
+            "compressed",
+            "dense",
+            "worker_candidate"
+          ]
+        },
+        "profiles": {
+          "default": {
+            "model": "ternary-bonsai-2.5:27b",
+            "profile": "default",
+            "status": "candidate",
+            "in_testing": true,
+            "gguf_path": "/mnt/shared/models/ternary-bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-Q2_0.gguf",
+            "schedule": {
+              "tier": 2,
+              "placement": "single_gpu",
+              "tags": [
+                "compressed",
+                "dense",
+                "worker_candidate"
+              ]
+            },
+            "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+            "inference": {
+              "temperature": 0.0,
+              "top_p": 1.0,
+              "max_tokens": 512
+            },
+            "runtime": {
+              "ctx_size": 16384,
+              "batch_size": 128,
+              "parallel": 1,
+              "n_gpu_layers": 999
+            },
+            "extra_args": [
+              "--reasoning",
+              "off",
+              "--min-p",
+              "0"
+            ],
+            "tuning": {
+              "status": "untuned",
+              "last_tuned_at": null,
+              "benchmark_suite": "phase4"
+            },
+            "notes": "Provisional Gate 1 profile. Qwen3.8-derived 27B ternary model in stock llama.cpp Q2_0 format; upstream requires min-p zero for matched sampling.",
+            "context_bounds": {
+              "min": 8192,
+              "max": 262144,
+              "max_basis": "gguf_train"
+            }
+          }
+        },
+        "model_size_bytes": 7673194848,
+        "ngram_size_bytes": 0
+      },
       "qwen3-coder-next:80b-a3b": {
         "loading_stage": {
           "state": "blocked",
@@ -6725,6 +7074,235 @@
       "notes": "RPi5-tier (3B). HuggingFace SmolLM3. Prompt tuned 2026-03-16 for reasoning extraction: enforce final-answer-only format across GSM8K, BBH, and DROP.",
       "_resolved_from": "SmolLM3-3B-Q4_K_M.gguf"
     },
+    "cascade-3-Q4_0-experts-Q8_0.gguf": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 16384,
+        "batch_size": 128,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Provisional Gate 1 profile. Nemotron-H hybrid Mamba-attention MoE, about 30B total and 3B active. Mixed Q4_0/expert-Q8 quant selected for a one-card fit attempt."
+    },
+    "nemotron-cascade-3:30b-a3b": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 16384,
+        "batch_size": 128,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Provisional Gate 1 profile. Nemotron-H hybrid Mamba-attention MoE, about 30B total and 3B active. Mixed Q4_0/expert-Q8 quant selected for a one-card fit attempt.",
+      "_resolved_from": "cascade-3-Q4_0-experts-Q8_0.gguf"
+    },
+    "SmolSwarm-9B-Q4_K_M.gguf": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 8192,
+        "batch_size": 64,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Provisional Gate 1 profile. Qwen3.5-derived 9B model trained for peer collaboration; upstream evaluation recommends thinking disabled."
+    },
+    "smolswarm:9b": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 8192,
+        "batch_size": 64,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Provisional Gate 1 profile. Qwen3.5-derived 9B model trained for peer collaboration; upstream evaluation recommends thinking disabled.",
+      "_resolved_from": "SmolSwarm-9B-Q4_K_M.gguf"
+    },
+    "Nanbeige4.3-3B-Q4_K_M.gguf": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a strict benchmark assistant. Think silently and output only the final answer. Never include reasoning, analysis, or extra text. When JSON is requested, return raw JSON only with no markdown or extra text.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 8192,
+        "batch_size": 64,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Provisional Gate 1 non-thinking profile. Compact 3B non-embedding Looped Transformer trained for agentic work."
+    },
+    "nanbeige4.3:3b": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a strict benchmark assistant. Think silently and output only the final answer. Never include reasoning, analysis, or extra text. When JSON is requested, return raw JSON only with no markdown or extra text.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 8192,
+        "batch_size": 64,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Provisional Gate 1 non-thinking profile. Compact 3B non-embedding Looped Transformer trained for agentic work.",
+      "_resolved_from": "Nanbeige4.3-3B-Q4_K_M.gguf"
+    },
+    "MiniCPM5-15B-A2.5B-Q4_K_M.gguf": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a strict worker assistant. Follow instructions exactly and keep output minimal. When JSON is requested, return raw JSON only with no markdown or extra text.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 16384,
+        "batch_size": 128,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Provisional Gate 1 profile. Official 15B total, about 2.5B active MoE GGUF for llama.cpp."
+    },
+    "minicpm5:15b-a2.5b": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a strict worker assistant. Follow instructions exactly and keep output minimal. When JSON is requested, return raw JSON only with no markdown or extra text.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 16384,
+        "batch_size": 128,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Provisional Gate 1 profile. Official 15B total, about 2.5B active MoE GGUF for llama.cpp.",
+      "_resolved_from": "MiniCPM5-15B-A2.5B-Q4_K_M.gguf"
+    },
+    "Ternary-Bonsai-2.5-27B-Q2_0.gguf": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 16384,
+        "batch_size": 128,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off",
+        "--min-p",
+        "0"
+      ],
+      "notes": "Provisional Gate 1 profile. Qwen3.8-derived 27B ternary model in stock llama.cpp Q2_0 format; upstream requires min-p zero for matched sampling."
+    },
+    "ternary-bonsai-2.5:27b": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 16384,
+        "batch_size": 128,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off",
+        "--min-p",
+        "0"
+      ],
+      "notes": "Provisional Gate 1 profile. Qwen3.8-derived 27B ternary model in stock llama.cpp Q2_0 format; upstream requires min-p zero for matched sampling.",
+      "_resolved_from": "Ternary-Bonsai-2.5-27B-Q2_0.gguf"
+    },
     "Qwen3-Coder-Next-Q4_K_S.gguf": {
       "status": "tuning",
       "last_tuned_at": null,
@@ -7113,5 +7691,5 @@
       "_resolved_from": "Ripple-65B-Preview-Q4_K_M.gguf"
     }
   },
-  "imported_at": "2026-12-19T20:49:15+00:00"
+  "imported_at": "2026-12-20T01:15:35+00:00"
 }

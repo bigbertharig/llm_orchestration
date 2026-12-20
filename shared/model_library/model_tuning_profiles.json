@@ -938,6 +938,133 @@
     "smollm3:3b": {
       "_alias_of": "SmolLM3-3B-Q4_K_M.gguf"
     },
+    "cascade-3-Q4_0-experts-Q8_0.gguf": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 16384,
+        "batch_size": 128,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Provisional Gate 1 profile. Nemotron-H hybrid Mamba-attention MoE, about 30B total and 3B active. Mixed Q4_0/expert-Q8 quant selected for a one-card fit attempt."
+    },
+    "nemotron-cascade-3:30b-a3b": {
+      "_alias_of": "cascade-3-Q4_0-experts-Q8_0.gguf"
+    },
+    "SmolSwarm-9B-Q4_K_M.gguf": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 8192,
+        "batch_size": 64,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Provisional Gate 1 profile. Qwen3.5-derived 9B model trained for peer collaboration; upstream evaluation recommends thinking disabled."
+    },
+    "smolswarm:9b": {
+      "_alias_of": "SmolSwarm-9B-Q4_K_M.gguf"
+    },
+    "Nanbeige4.3-3B-Q4_K_M.gguf": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a strict benchmark assistant. Think silently and output only the final answer. Never include reasoning, analysis, or extra text. When JSON is requested, return raw JSON only with no markdown or extra text.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 8192,
+        "batch_size": 64,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Provisional Gate 1 non-thinking profile. Compact 3B non-embedding Looped Transformer trained for agentic work."
+    },
+    "nanbeige4.3:3b": {
+      "_alias_of": "Nanbeige4.3-3B-Q4_K_M.gguf"
+    },
+    "MiniCPM5-15B-A2.5B-Q4_K_M.gguf": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a strict worker assistant. Follow instructions exactly and keep output minimal. When JSON is requested, return raw JSON only with no markdown or extra text.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 16384,
+        "batch_size": 128,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off"
+      ],
+      "notes": "Provisional Gate 1 profile. Official 15B total, about 2.5B active MoE GGUF for llama.cpp."
+    },
+    "minicpm5:15b-a2.5b": {
+      "_alias_of": "MiniCPM5-15B-A2.5B-Q4_K_M.gguf"
+    },
+    "Ternary-Bonsai-2.5-27B-Q2_0.gguf": {
+      "status": "untuned",
+      "last_tuned_at": null,
+      "benchmark_suite": "phase4",
+      "system_prompt": "You are a worker assistant. Never output <think> tags, chain-of-thought, or internal reasoning. Respond with only the final answer in the exact format requested. When JSON is requested, return raw JSON with no markdown or extra text. When a short answer is requested, give only that answer.",
+      "inference": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512
+      },
+      "runtime": {
+        "ctx_size": 16384,
+        "batch_size": 128,
+        "parallel": 1,
+        "n_gpu_layers": 999
+      },
+      "extra_args": [
+        "--reasoning",
+        "off",
+        "--min-p",
+        "0"
+      ],
+      "notes": "Provisional Gate 1 profile. Qwen3.8-derived 27B ternary model in stock llama.cpp Q2_0 format; upstream requires min-p zero for matched sampling."
+    },
+    "ternary-bonsai-2.5:27b": {
+      "_alias_of": "Ternary-Bonsai-2.5-27B-Q2_0.gguf"
+    },
     "Qwen3-Coder-Next-Q4_K_S.gguf": {
       "status": "tuning",
       "last_tuned_at": null,
