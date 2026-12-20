@@ -1049,7 +1049,7 @@
         "max_tokens": 512
       },
       "runtime": {
-        "ctx_size": 16384,
+        "ctx_size": 65536,
         "batch_size": 128,
         "parallel": 1,
         "n_gpu_layers": 999
@@ -1076,7 +1076,7 @@
         "max_tokens": 512
       },
       "runtime": {
-        "ctx_size": 65536,
+        "ctx_size": 16384,
         "batch_size": 64,
         "parallel": 1,
         "n_gpu_layers": 999
