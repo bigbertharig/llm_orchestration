@@ -1,6 +1,6 @@
 {
   "schema": "orchestration-model-library/2",
-  "source_sha256": "711589f125df11b6d2c6a0c60498e8f86c5f71a22d52c95407430c2159a5cb96",
+  "source_sha256": "a9dbe37804c3a892c8b388d68c657ae741af153b3e23dc0701820449f03ef493",
   "registry": {
     "schema": "model-registry/1",
     "updated": "2026-12-20",
@@ -4068,8 +4068,8 @@
           "runtime": "managed stock llama.cpp/b12977",
           "recipe": "Stock-runtime Q2_0 on RTX 3090 Ti, full GPU offload, one slot, min-p zero",
           "default_context": 65536,
-          "context_limit": 65536,
-          "context_basis": "Enforced Gate 8 passed at exactly 65536 context on 2026-12-20. Both 10% and 90% final recall passed, with prompt lengths 6340 and 61206. Receipt: results/runtime_experiments/ternary-bonsai-2_5_27b_gate8_g0_ctx65536_20261220.json.",
+          "context_limit": 262144,
+          "context_basis": "Enforced Gate 8 passed single-chat depth at exactly 65536 context on 2026-12-20. Both 10% and 90% final recall passed, with prompt lengths 6340 and 61206. Phase 2 separately verified that the runtime can allocate through 262144 positions; that higher ceiling permits Phase 9B aggregate slot experiments but is not a single-chat depth claim. Gate 8 receipt: results/runtime_experiments/ternary-bonsai-2_5_27b_gate8_g0_ctx65536_20261220.json.",
           "limits": "Phase 2 loaded 8192 through 262144 context on GPU0, but contexts above 65536 are fit/load observations rather than depth qualifications. Phases 3-5 passed: litmus 3/3 and 74.80 tok/s decode at 16K. Phase 6 passed 20/20 without corrective Phase 7. Enforced Gate 8 fully offloaded all 65 layers, used about 9439 MiB including KV and compute buffers, passed exact-context and cleanup checks, decoded the short probe at 75.11 tok/s, and passed near-end recall at 46.10 tok/s. Archive and NVMe SHA-256: 84496171ca79d4d33fb45612a2afd8303ec494baf916281023b7dc9cb3b3b9fa."
         },
         "gguf": "ternary-bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-Q2_0.gguf",
@@ -7693,5 +7693,5 @@
       "_resolved_from": "Ripple-65B-Preview-Q4_K_M.gguf"
     }
   },
-  "imported_at": "2026-12-20T09:54:31+00:00"
+  "imported_at": "2026-12-20T19:18:24+00:00"
 }
