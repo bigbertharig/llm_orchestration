@@ -45,6 +45,18 @@ def test_qwen4_indexer_key_cache_is_included_in_context_cost():
     assert round(sum(s.kv_per_token) * 1048576 / MIB) == 13600
 
 
+def test_looped_transformer_multiplies_kv_streams_without_weights():
+    meta = {"general.architecture": "nanbeige", "nanbeige.block_count": 2,
+            "nanbeige.context_length": 524288, "nanbeige.attention.head_count": 8,
+            "nanbeige.attention.head_count_kv": 2, "nanbeige.attention.key_length": 128,
+            "nanbeige.attention.value_length": 128, "nanbeige.num_loops": 2}
+    tensors = {f"blk.{i}.attn_q.weight": MIB for i in range(2)}
+    s = fit.shape_from_header(meta, tensors, "nanbeige")
+    assert s.kv_per_token == [2 * 2 * (128 + 128) * 34 / 32] * 2
+    assert round(s.weights_mb) == 2
+    assert "looped transformer: 2 KV streams" in s.notes
+
+
 def test_sliding_window_layers_cap_their_kv(tmp_path):
     path = dense(tmp_path, n_layer=4, **{"llama.attention.sliding_window": 1024,
                                          "llama.attention.sliding_window_pattern": [1, 1, 1, 0]})
