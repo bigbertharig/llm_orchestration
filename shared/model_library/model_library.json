@@ -1,6 +1,6 @@
 {
   "schema": "orchestration-model-library/2",
-  "source_sha256": "5577a1c66132b350436f649f63405de6e8064b1ea44d14b881b16c13b0760ba8",
+  "source_sha256": "00e2a97ebf3ccf77b828ce7cc9d1b32ecffa1e072dfd58e841d667d372b0b822",
   "registry": {
     "schema": "model-registry/1",
     "updated": "2026-12-20",
@@ -7693,5 +7693,5 @@
       "_resolved_from": "Ripple-65B-Preview-Q4_K_M.gguf"
     }
   },
-  "imported_at": "2026-12-20T23:33:24+00:00"
+  "imported_at": "2026-12-21T09:10:06+00:00"
 }
