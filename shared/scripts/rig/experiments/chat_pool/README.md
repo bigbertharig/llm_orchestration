@@ -1,6 +1,9 @@
 # Offline chat placement and reservation checks
 
-Scope is an isolated Orchestration experiment. There is no service hook, second live allocator or hardware launch path. The source study is Big Bertha private revision. The existing accelerator inventory, telemetry, controller and lease store remain authoritative.
+Scope is an isolated Orchestration experiment. There is no service hook, second
+live allocator or hardware launch path. The source study is a site-private
+reference revision. The existing accelerator inventory, telemetry, controller
+and lease store remain authoritative.
 
 - placement_screen.py accepts canonical card rows with measured used_mb, explicit health_ok and stable identity. The caller supplies verified device-class names, backend capabilities and per-role peak MiB. Use the current inventory generation and a fresh whole-rig controller snapshot. A missing or stale guard, changed generation, lease or claim prevents a clear screen. A fit still requires an atomic claim and fresh runtime mapping. Never identify a moved GPU by ordinal or PCI address alone.
 - admission.py models a single host's accounting transaction using a disposable SQLite database. Reserve each parent and spare before attach. Credit memory already visible in telemetry only with evidence for the same live request. Hold uncertain outcomes until reconciliation. Never open a production database with this prototype.

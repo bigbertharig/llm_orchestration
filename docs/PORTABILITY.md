@@ -13,7 +13,7 @@ now support NVIDIA CUDA, AMD Vulkan, and mixed CUDA/Vulkan loads on the test rig
 fallback has also passed live admission and placement checks. `rig.py`, fit and observation logic, power/thermal controls,
 load-log parsing, `llama_runtime`, container preparation, health checks, and several experiments use
 `nvidia-smi`, CUDA device naming, CUDA memory overheads, or NVIDIA container behavior. GPU count is discovered, so each
-NVIDIA layout is calibrated without hard-coding Big Bertha's card indices. A native ROCm adapter and
+NVIDIA layout is calibrated without hard-coding a particular installation's card indices. A native ROCm adapter and
 Apple Silicon/Metal integration remain planned.
 
 ## Architecture
@@ -98,8 +98,8 @@ It does not grant a resource claim or launch AMD models.
 
 Supply site-private hosts, service identities, model paths, mounts, credentials, and safety limits.
 Run inventory and synthetic hardware surveys, then remeasure every offered model/runtime recipe. Do not
-copy Big Bertha's CUDA margins, power rules, topology choices, or successful placements as facts about
-another machine. The cross-repository ownership and artifact contract is maintained in Benchmarking's
+copy another installation's accelerator margins, power rules, topology choices, or successful placements
+as facts about a new machine. The cross-repository ownership and artifact contract is maintained in Benchmarking's
 [model-library contract](https://github.com/bigbertharig/benchmarking/blob/master/MODEL_LIBRARY_CONTRACT.md).
 
 ## Standalone status (2026-11-25)

@@ -10,7 +10,11 @@ This repository owns rig-side hardware discovery, physical admission, leases and
 - `rig start remote <id> --spec ...` launches a reviewed model service after admission.
 - The [rig hardware guide](../scripts/rig/README.md) is the operator and implementation reference.
 
-The controller can run on the GPU host or another local machine. The GPU host keeps authoritative hardware state in its own checkout under `shared/brain/hw/`. Code-running hosts keep separate checkouts. A mounted shared drive is optional for hardware control; Big Bertha uses one for model files and benchmark artifacts. Control requests do not travel through task files on that drive.
+The controller can run on the GPU host or another private machine. The GPU host
+keeps authoritative hardware state in its own checkout under
+`shared/brain/hw/`. Code-running hosts keep separate checkouts. A mounted
+shared drive is optional and may hold model files or benchmark artifacts.
+Control requests do not travel through task files on that drive.
 
 Benchmarking exports a versioned evidence/model library. Its identity is authoritative for that artifact; the standalone workflow also accepts explicit local models and configuration with separate provenance. `python3 shared/scripts/sync_model_library.py what-new|sync|check` imports the reviewed snapshot into `shared/model_library/`. Runtime code reads that local projection. Candidate and active models share the same source registry; active status governs normal dashboard offers, while candidate status remains available to tests.
 

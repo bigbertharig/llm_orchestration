@@ -1,9 +1,10 @@
 # Orchestration node architecture
 
 One Orchestration service owns one machine. It discovers that machine's resources, admits work,
-allocates memory and accelerators, starts local runtimes, and records lifecycle receipts. NVIDIA and
-AMD devices on Big Bertha belong to the same node and can participate in a locally supported mixed
-runtime. DGX Spark and Apple Silicon machines are separate nodes running independent llama servers.
+allocates memory and accelerators, starts local runtimes, and records lifecycle receipts. AMD and
+NVIDIA devices on one heterogeneous runtime host belong to the same node and can participate in a
+locally supported mixed runtime. DGX Spark and Apple Silicon machines are separate nodes running
+independent llama servers.
 
 ## Active contract
 
