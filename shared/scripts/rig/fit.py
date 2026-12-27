@@ -27,6 +27,7 @@ projection at load and refuses a load that would not fit, so this check can be c
 from __future__ import annotations
 
 import os
+from functools import lru_cache
 import re
 import struct
 from dataclasses import dataclass, field
@@ -296,6 +297,28 @@ def record_observation(source: str, model: str, ubatch: int, gpus: list[int], me
     return True
 
 
+@lru_cache(maxsize=1)
+def _image_at(mtime):
+    import orchestration_model_library as library
+    return library.runtime_image()
+
+
+def _current_image():
+    try:
+        import orchestration_model_library as library
+        return _image_at(library.SNAPSHOT_PATH.stat().st_mtime_ns)
+    except (ImportError, OSError, ValueError, KeyError, RuntimeError):
+        return None
+
+
+def _compatible(row, image):
+    # Historical rows predate image tags. Never mix known alternate engines.
+    return (row.get("placement") not in ("ram", "strata")
+            and row.get("engine", "llama") == "llama"
+            and row.get("runtime_backend", "cuda") == "cuda"
+            and ("runtime_image" not in row or bool(image and row["runtime_image"] == image)))
+
+
 def _points() -> dict[tuple[str, int], list[tuple[int, float]]]:
     """(GGUF, ubatch) -> [(ctx, largest compute buffer on any card)], re-read when the log changes."""
     def stamp(p) -> tuple:
@@ -305,12 +328,13 @@ def _points() -> dict[tuple[str, int], list[tuple[int, float]]]:
         except OSError:
             return (str(p), None, None)
 
-    mtime = stamp(observations.path())
+    image = _current_image()
+    mtime = (stamp(observations.path()), image)
     if _CALIBRATION["mtime"] != mtime:
         points: dict[tuple[str, int, int], list[tuple[int, float]]] = {}
         overheads: dict[int, float] = {}
         for row in observations.history("load"):
-            if row.get("placement") == "ram":
+            if not _compatible(row, image):
                 continue  # partial offload is not a full-GPU calibration
             try:
                 worst = max(float(c["compute_mb"]) for c in row["cards"])
@@ -347,8 +371,9 @@ def failed_ceiling(s: Shape, ubatch: int, card_sizes: list[int]) -> int | None:
     """The smallest context at which this GGUF ran out of memory on cards of these sizes: a plan stays below it
     until a load at or above it succeeds."""
     sizes = sorted(int(c) for c in card_sizes)
+    image = _current_image()
     fails = [int(r["planned_ctx"]) for r in observations.rows("load_failed")
-             if r.get("placement") != "ram"
+             if _compatible(r, image)
              and r.get("source") == s.source and int(r.get("ubatch") or 0) == int(ubatch) and r.get("oom")
              and sorted(int(c) for c in r.get("card_sizes") or []) == sizes and r.get("planned_ctx")]
     if not fails:
@@ -356,7 +381,7 @@ def failed_ceiling(s: Shape, ubatch: int, card_sizes: list[int]) -> int | None:
     lowest = min(fails)
     # Only a success on cards of the same sizes lifts it: a bigger context on five 1060s says nothing of the 3090.
     ok = [r for r in observations.history("load")
-          if r.get("placement") != "ram"
+          if _compatible(r, image)
           and r.get("source") == s.source and int(r.get("ubatch") or 0) == int(ubatch)
           and int(r.get("n_ctx") or 0) >= lowest
           and sorted(int(h.get("total_mb") or 0) for h in r.get("hw") or []) == sizes]
@@ -379,9 +404,10 @@ def growth_margin_mb(s: Shape, cards: list[dict[str, Any]]) -> int:
     Other layouts retain the original 512 MiB margin until depth-tested.
     """
     sizes = sorted(int(c["total_mb"]) for c in cards)
+    image = _current_image()
     growth = [max(float(v) for v in row["growth_mb"])
               for row in observations.rows("depth_memory")
-              if row.get("source") == s.source
+              if _compatible(row, image) and row.get("source") == s.source
               and sorted(int(v) for v in row.get("card_sizes") or []) == sizes
               and row.get("growth_mb") and len(row["growth_mb"]) == len(cards)]
     return max(MARGIN_MB_MIN, int(max(growth) * 4 + 0.999)) if growth else MARGIN_MB_FALLBACK

@@ -29,6 +29,8 @@ The first command downloads and verifies 1.56 GB. The second expects `4` from
 a short arithmetic prompt and unloads the model. See the [starter guide](docs/NEW_GPU_RIG.md#try-a-starter-model)
 for storage, custom prompts and larger models. Use `./rig --help` for the command list.
 
+[Review a runtime experiment or supervise a foreground job](docs/RUNTIME_REVIEW.md).
+
 ## Product boundary
 
 When a local-runtime decision is ambiguous, Orchestration owns it. Its control service and

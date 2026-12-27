@@ -9,6 +9,16 @@ assert SPEC.loader is not None
 SPEC.loader.exec_module(sync_model_library)
 
 
+def test_blocked_models_must_stay_out_of_routine_admission():
+    import pytest
+    entry = {"status": "active", "loading_stage": {"state": "blocked"}}
+    registry = {"models": {"demo": entry}}
+    with pytest.raises(ValueError, match="blocked model"):
+        sync_model_library.check_admission(registry)
+    entry["in_testing"] = True
+    sync_model_library.check_admission(registry)
+
+
 def snapshot(updated):
     return {"registry": {"updated": updated}}
 
