@@ -52,6 +52,7 @@ def would_downgrade_registry(current: dict, candidate: dict) -> bool:
 def verify_local_snapshot() -> str:
     snapshot = read_json(SNAPSHOT)
     reviewed_evidence.verify(snapshot)
+    check_admission(snapshot["registry"])
     digest = snapshot.get("source_sha256")
     if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
         raise ValueError("local Orchestration snapshot has no Benchmarking source hash")
@@ -73,12 +74,20 @@ def rendered(value: dict) -> str:
     return json.dumps(value, indent=2, ensure_ascii=True) + "\n"
 
 
+def check_admission(registry):
+    for model, entry in registry["models"].items():
+        if ((entry.get("loading_stage") or {}).get("state") == "blocked"
+                and entry.get("status") == "active" and not entry.get("in_testing")):
+            raise ValueError(f"blocked model marked for routine use: {model}")
+
+
 def build(source: Path) -> tuple[dict, ...]:
     artifact = gen.load_export(source)
     policy = gen.load_policy()
     registry = artifact["registry"]
     if registry.get("schema") != "model-registry/1":
         raise ValueError("unsupported benchmarking registry schema")
+    check_admission(registry)
     gen.validate_policy(policy, registry)
     library = gen.ExportLibrary(artifact)
     offers, errors = gen.build(policy["routes"], library, registry)
@@ -226,7 +235,9 @@ def run(args) -> int:
                 return 0
         summary = report(snapshot, catalog, access, tuning)
         previous = read_json(gen.OUTPUT_PATH) if gen.OUTPUT_PATH.is_file() else {}
-        summary["agent_scenarios_changed"] = previous.get("agent_scenarios") != controller.get("agent_scenarios")
+        summary["agent_scenarios_changed"] = (
+            read_json(gen.CATALOG_PATH).get("agent_scenarios") if gen.CATALOG_PATH.is_file() else None
+        ) != controller.get("agent_scenarios")
         summary["routes"] = changes({row["id"]: row for row in previous.get("remote_profiles", [])},
                                     {row["id"]: row for row in offers["remote_profiles"]})
         for path, data in ((gen.CATALOG_PATH, controller), (gen.OUTPUT_PATH, offers)):

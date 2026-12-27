@@ -543,7 +543,6 @@
       "tier": 2,
       "placement": "single_gpu",
       "gguf_path": "/mnt/shared/models/ternary-bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-Q2_0.gguf",
-      "in_testing": true,
       "tags": [
         "compressed",
         "dense",
