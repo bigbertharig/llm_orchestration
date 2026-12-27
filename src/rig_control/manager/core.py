@@ -1150,6 +1150,8 @@ class Manager:
         # Facts every observation of this load carries: what was asked, on which physical cards, and the estimate.
         facts = {"model": r["model"], "source": os.path.basename(r["gguf_path"]), "ubatch": min(batch, 512),
                  "use": use, "placement": plan_.get("placement", "gpu"), "gpus": gpus,
+                 "engine": spec["backend"], "runtime_backend": spec["runtime_backend"],
+                 "runtime_image": spec["image"] if spec["backend"] == "llama" else None,
                   "planned_ctx": plan_["ctx"], "tensor_split": plan_.get("tensor_split"),
                  "hw": observations.cards_from(self._obs, gpus), "owner": owner,
                  "card_sizes": [int(g["total_mb"]) for g in (self._obs or {}).get("gpus", []) if g.get("index") in gpus],

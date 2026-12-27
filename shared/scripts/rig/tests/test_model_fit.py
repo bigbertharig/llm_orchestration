@@ -19,6 +19,14 @@ import rig
 import schedule_preview
 
 
+def test_runtime_specific_calibration():
+    assert fit._compatible({}, "current")
+    assert fit._compatible({"runtime_image": "current"}, "current")
+    for row in ({"placement": "strata"}, {"engine": "magnitude"},
+                {"runtime_image": "different"}, {"runtime_backend": "vulkan"}):
+        assert not fit._compatible(row, "current")
+
+
 class Library:
     def __init__(self, status="active", strata=None):
         self.entry = {

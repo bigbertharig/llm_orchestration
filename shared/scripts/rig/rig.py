@@ -71,9 +71,12 @@ LOAD_MODES = ("bench", "remote")  # modes made of manager or published profile l
 REMOTE_PORTS = range(11434, 11442)
 REMOTE_CONTAINER_PREFIX = "rig-remote-"
 REMOTE_MEMORY_LIMIT = "20g"
-STRATA_CONTROL = Path("/data/bench-staging/strata-v0.2.10/control/bin/strata")
-STRATA_COMPONENTS = Path("/data/bench-staging/strata-v0.2.10/components")
-STRATA_HOME = Path("/data/bench-staging/strata-v0.2.10/home-rig")
+STRATA_ROOT = Path(os.environ.get("RIG_STRATA_ROOT", "/data/bench-staging/strata-v0.2.10"))
+if not STRATA_ROOT.is_absolute():
+    raise ValueError("RIG_STRATA_ROOT must be absolute")
+STRATA_CONTROL = STRATA_ROOT / "control/bin/strata"
+STRATA_COMPONENTS = STRATA_ROOT / "components"
+STRATA_HOME = STRATA_ROOT / "home-rig"
 
 # A GPU counts as free for remote placement only if nearly empty (catches strays).
 GPU_FREE_MAX_USED_MB = 1000

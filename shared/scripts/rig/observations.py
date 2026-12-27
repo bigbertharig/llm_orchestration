@@ -71,7 +71,8 @@ def history(kind: str = "load") -> Iterator[dict]:
     """Every recorded row of a kind, the same load counted once."""
     seen = set()
     for row in rows(kind):
-        key = (row.get("source"), row.get("ubatch"), row.get("n_ctx") or row.get("planned_ctx"),
+        key = (row.get("engine", "llama"), row.get("runtime_backend", "cuda"),
+               row.get("runtime_image"), row.get("placement", "gpu"), row.get("source"), row.get("ubatch"), row.get("n_ctx") or row.get("planned_ctx"),
                tuple(row.get("gpus") or []), row.get("at") if kind != "load" else None)
         if key in seen:
             continue
