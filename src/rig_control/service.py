@@ -2,7 +2,6 @@
 from __future__ import annotations
 import argparse
 import asyncio
-import fcntl
 import hmac
 import json
 import os
@@ -16,7 +15,7 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from .manager import Manager, ManagerError
-from .manager import models
+from .manager import models, fifo
 from .manager.routes import router
 from .profiles import Profiles
 from .rig import Rig, RigUnavailable
@@ -70,6 +69,7 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
 
     @asynccontextmanager
     async def lifespan(app):
+        import fcntl  # Linux controller lock is mandatory when starting the service.
         with (root / 'service.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             worker = asyncio.create_task(manager.run_reconciler()) if reconcile else None
@@ -93,6 +93,9 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
     app.state.chat = chat
     internal = FastAPI()
     internal.include_router(router(manager, profiles, model_prefix))
+    preview_enabled = os.getenv("ORCHESTRATION_FIFO_PREVIEW") == "1"
+    if preview_enabled:
+        internal.include_router(fifo.router(manager, db))
     @internal.exception_handler(ManagerError)
     async def internal_error(request, exc):
         return JSONResponse({'error': {'message': str(exc), **exc.extra}}, status_code=exc.status)
@@ -161,7 +164,13 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
             method, path = args.get('method'), args.get('path', '')
             if method not in ('GET', 'POST') or not re.fullmatch(r'/v1/manager/[A-Za-z0-9_./:-]+', path) or '..' in path:
                 raise ManagerError(400, 'Invalid manager request')
-            if method == 'POST' and not path.startswith('/v1/manager/controller/'):
+            # Preview tickets do not authorize acquiring or changing rig control.
+            if path == fifo.PREFIX or path.startswith(fifo.PREFIX + '/'):
+                if not preview_enabled or (method, path) not in {
+                    ('GET', fifo.PREFIX), ('POST', fifo.PREFIX + '/submit'), ('POST', fifo.PREFIX + '/withdraw')
+                }:
+                    raise ManagerError(404, 'FIFO preview disabled')
+            elif method == 'POST' and not path.startswith('/v1/manager/controller/'):
                 await manager._require_control()
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=internal), base_url='http://owner') as client:
                 response = await client.request(method, path, params=args.get('query'), json=args.get('body'))
