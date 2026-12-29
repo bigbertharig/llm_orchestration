@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import hmac
+import hashlib
 import json
 import os
 import re
@@ -16,6 +17,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from .manager import Manager, ManagerError
 from .manager import models, fifo
+from .manager.schedule import Schedule
 from .manager.routes import router
 from .profiles import Profiles
 from .rig import Rig, RigUnavailable
@@ -61,6 +63,7 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
             return {}
         return source.all()
     chat = ChatRuntime(manager, profiles, db)
+    schedule = Schedule(db)
     node = Node(node_id)
     tasks = set()
     fleet_target = os.getenv('ORCHESTRATION_FLEET_GATEWAY')
@@ -181,7 +184,7 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
         raise ManagerError(400, 'Unknown Orchestration operation')
 
     def read_only(op, args):
-        return (op in ('capabilities', 'snapshot', 'rig.status', 'catalog.role', 'agents.plan') or
+        return (op in ('capabilities', 'snapshot', 'rig.status', 'catalog.role', 'agents.plan', 'workload.status') or
                 op.startswith('manager.') and op[8:] in MANAGER_READS or
                 op == 'manager.http' and args.get('method') == 'GET' or
                 op == 'route.prepare' and args.get('ready_only') is True)
@@ -190,7 +193,8 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
         rid = envelope['request_id']
         response = {'schema': SCHEMA, 'request_id': rid}
         try:
-            response.update(ok=True, result=await dispatch(envelope['operation'], envelope['arguments']))
+            response.update(ok=True, result=await schedule.run(
+                envelope['operation'], envelope['arguments'], manager, dispatch))
         except (ManagerError, RigUnavailable) as exc:
             response.update(ok=False, error={'status': exc.status, 'message': str(exc), **getattr(exc, 'extra', {})})
         except (TypeError, ValueError, KeyError) as exc:
@@ -229,6 +233,9 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
         except (ValueError, TypeError) as exc:
             return JSONResponse({'error': str(exc)}, status_code=400)
         payload = json.dumps(envelope, sort_keys=True, separators=(',', ':'))
+        if envelope['operation'].startswith('workload.'):
+            # Retain replay equality without persisting the caller's workload key.
+            payload = hashlib.sha256(payload.encode()).hexdigest()
         mutation = not read_only(envelope['operation'], envelope['arguments'])
         if mutation:
             with db() as con:
