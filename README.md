@@ -7,6 +7,14 @@ placement, admission, scheduling, leases, context reservations, loading, recover
 runtime state. It works through its CLI/API without Gateway. Gateway is an optional dashboard
 that makes requests. Benchmarking evidence is optional; Harness owns agent/tool execution.
 
+## Replacing hardware
+
+If only the dashboard moves, reconnect it to the existing controller and
+verify a request. Leave active leases and runtime state on the model host.
+If the model host or its accelerators change, follow the
+[hardware replacement checklist](docs/NEW_GPU_RIG.md#replace-a-runtime-host)
+before sending work to the new devices.
+
 ## Try your first local model
 
 From the checkout on a Linux GPU host, install the CLI dependencies once.
@@ -85,8 +93,8 @@ MIT.
 
 Implemented and tested: versioned inspection, direct lifecycle and CLI wire contracts,
 immutable local profile registration, controller-owned load/observe/stop, lease cleanup and
-scoped power restoration. The November 25 Pi/GPU handoff passed real NVIDIA load, Gateway
-inference, Gateway restart, unload, shared-KV turns and power-changing campaign recovery.
-Orchestration passed 268 tests in the extended handoff. Comparative experiment source
+scoped power restoration. Past acceptance runs covered NVIDIA load, Gateway inference and
+restart, unload, shared-KV turns and power-changing campaign recovery.
+Repeat acceptance on replacement hardware. Comparative experiment source
 moved to Benchmarking with provenance. See [standalone operations](docs/STANDALONE.md)
 and the [control-plane guide](docs/CONTROL_PLANE.md).

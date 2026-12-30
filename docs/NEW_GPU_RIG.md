@@ -9,11 +9,26 @@ lifecycle API and hardware executor live in this tree. Gateway, Harness and
 Benchmarking are optional clients. No existing rig's controller state, model
 scores, SSH keys or power plan belong on a new machine.
 
+## Replace a runtime host
+
+1. Stop new admissions to the old host and let active work finish. Record
+   the reviewed source revision, runtime build, model digests and endpoints.
+2. Install on the replacement and run the preflight below. Compare device
+   count and memory with the expected hardware. Recheck mounts, drivers,
+   visibility inside containers and any power controls. Device ordinals can
+   change even when the same cards move between slots.
+3. Validate a small load, inference and release with the
+   [acceptance checklist](RIG_ACCEPTANCE.md). Verify memory returns and
+   no lease remains before increasing concurrency.
+4. Switch clients and tunnels to the new controller. Verify a real request
+   from each required client. Keep the old controller drained until the new
+   route works. For rollback, drain the replacement before restoring traffic.
+
 ## Get the source
 
-On the Linux GPU host use Git and Python 3.11+. Start from a reviewed
-release or clone the published repository directly. An existing Pi, SSH
-alias and network share are optional.
+Use Python 3.11 or newer on the Linux GPU host. Clone the repository as
+shown below, or transfer a verified release bundle from a trusted build
+machine and run both preflight commands from the extracted directory.
 
     git clone https://github.com/bigbertharig/llm_orchestration.git
     cd llm_orchestration
