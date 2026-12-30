@@ -129,4 +129,3 @@ class Schedule:
             return result
         finally:
             self.busy = None
-
