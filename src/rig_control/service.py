@@ -2,8 +2,8 @@
 from __future__ import annotations
 import argparse
 import asyncio
-import fcntl
 import hmac
+import hashlib
 import json
 import os
 import re
@@ -16,7 +16,8 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from .manager import Manager, ManagerError
-from .manager import models
+from .manager import models, fifo
+from .manager.schedule import Schedule
 from .manager.routes import router
 from .profiles import Profiles
 from .rig import Rig, RigUnavailable
@@ -62,6 +63,7 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
             return {}
         return source.all()
     chat = ChatRuntime(manager, profiles, db)
+    schedule = Schedule(db)
     node = Node(node_id)
     tasks = set()
     fleet_target = os.getenv('ORCHESTRATION_FLEET_GATEWAY')
@@ -70,6 +72,7 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
 
     @asynccontextmanager
     async def lifespan(app):
+        import fcntl  # Linux controller lock is mandatory when starting the service.
         with (root / 'service.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             worker = asyncio.create_task(manager.run_reconciler()) if reconcile else None
@@ -93,6 +96,9 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
     app.state.chat = chat
     internal = FastAPI()
     internal.include_router(router(manager, profiles, model_prefix))
+    preview_enabled = os.getenv("ORCHESTRATION_FIFO_PREVIEW") == "1"
+    if preview_enabled:
+        internal.include_router(fifo.router(manager, db))
     @internal.exception_handler(ManagerError)
     async def internal_error(request, exc):
         return JSONResponse({'error': {'message': str(exc), **exc.extra}}, status_code=exc.status)
@@ -161,7 +167,13 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
             method, path = args.get('method'), args.get('path', '')
             if method not in ('GET', 'POST') or not re.fullmatch(r'/v1/manager/[A-Za-z0-9_./:-]+', path) or '..' in path:
                 raise ManagerError(400, 'Invalid manager request')
-            if method == 'POST' and not path.startswith('/v1/manager/controller/'):
+            # Preview tickets do not authorize acquiring or changing rig control.
+            if path == fifo.PREFIX or path.startswith(fifo.PREFIX + '/'):
+                if not preview_enabled or (method, path) not in {
+                    ('GET', fifo.PREFIX), ('POST', fifo.PREFIX + '/submit'), ('POST', fifo.PREFIX + '/withdraw')
+                }:
+                    raise ManagerError(404, 'FIFO preview disabled')
+            elif method == 'POST' and not path.startswith('/v1/manager/controller/'):
                 await manager._require_control()
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=internal), base_url='http://owner') as client:
                 response = await client.request(method, path, params=args.get('query'), json=args.get('body'))
@@ -172,7 +184,7 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
         raise ManagerError(400, 'Unknown Orchestration operation')
 
     def read_only(op, args):
-        return (op in ('capabilities', 'snapshot', 'rig.status', 'catalog.role', 'agents.plan') or
+        return (op in ('capabilities', 'snapshot', 'rig.status', 'catalog.role', 'agents.plan', 'workload.status') or
                 op.startswith('manager.') and op[8:] in MANAGER_READS or
                 op == 'manager.http' and args.get('method') == 'GET' or
                 op == 'route.prepare' and args.get('ready_only') is True)
@@ -181,7 +193,8 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
         rid = envelope['request_id']
         response = {'schema': SCHEMA, 'request_id': rid}
         try:
-            response.update(ok=True, result=await dispatch(envelope['operation'], envelope['arguments']))
+            response.update(ok=True, result=await schedule.run(
+                envelope['operation'], envelope['arguments'], manager, dispatch))
         except (ManagerError, RigUnavailable) as exc:
             response.update(ok=False, error={'status': exc.status, 'message': str(exc), **getattr(exc, 'extra', {})})
         except (TypeError, ValueError, KeyError) as exc:
@@ -220,6 +233,9 @@ def create_app(*, token, state_root, node_id, rig=None, profiles_path=None,
         except (ValueError, TypeError) as exc:
             return JSONResponse({'error': str(exc)}, status_code=400)
         payload = json.dumps(envelope, sort_keys=True, separators=(',', ':'))
+        if envelope['operation'].startswith('workload.'):
+            # Retain replay equality without persisting the caller's workload key.
+            payload = hashlib.sha256(payload.encode()).hexdigest()
         mutation = not read_only(envelope['operation'], envelope['arguments'])
         if mutation:
             with db() as con:
